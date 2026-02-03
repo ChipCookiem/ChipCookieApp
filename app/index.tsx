@@ -3,16 +3,9 @@ import { Link } from 'expo-router';
 import { useState } from "react";
 
 export default function Index() {
-  const [isSignedIn, setIsSignedIn] = useState(false);
-
-  if (isSignedIn) return(
-    <View>
-      <Text>Signed in</Text>
-      <Button title="Sign out" onPress={() => setIsSignedIn(false)} />
-    </View>
-  )
-  else return (
+  return (
     <View style={styles.view}>
+      <Text style={styles.title}>Welcome to ChipCookie</Text>
       <Link href='/signin' style={styles.button}>Sign In</Link>
       <Link href='/signup' style={styles.button}>Sign Up</Link>
     </View>
@@ -21,12 +14,20 @@ export default function Index() {
 
 const styles = StyleSheet.create({
   view: {
-    margin: 'auto',
+    marginHorizontal: 'auto',
+  },
+  title: {
+    fontSize: 30,
+    marginTop: '15%',
+    marginBottom: '60%'
   },
   button: {
     borderRadius: 10,
     backgroundColor: 'gray',
+    width: 100,
     padding: 20,
-    margin: 10
+    marginHorizontal: 'auto',
+    marginVertical: 10,
+    textAlign: 'center',
   }
 });
