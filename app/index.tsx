@@ -13,8 +13,8 @@ export default function Index() {
   )
   else return (
     <View style={styles.view}>
-      <Link href='/signin'>Sign In</Link>
-      <Link href='/signup'>Sign Up</Link>
+      <Link href='/signin' style={styles.button}>Sign In</Link>
+      <Link href='/signup' style={styles.button}>Sign Up</Link>
     </View>
   );
 }
@@ -22,5 +22,11 @@ export default function Index() {
 const styles = StyleSheet.create({
   view: {
     margin: 'auto',
+  },
+  button: {
+    borderRadius: 10,
+    backgroundColor: 'gray',
+    padding: 20,
+    margin: 10
   }
 });
