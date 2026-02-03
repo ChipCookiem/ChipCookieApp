@@ -24,6 +24,10 @@ export default function Index() {
       <Link href='/aboutus' style={styles.link}>About Us</Link>
     </View>
     </View>
+
+      <Link href='/signin' style={styles.button}>Sign In</Link>
+      <Link href='/signup' style={styles.button}>Sign Up</Link>
+
     </View>
   );
 }
@@ -49,6 +53,13 @@ const styles = StyleSheet.create({
     borderWidth: 6,
     borderColor: "grey",
     backgroundColor: "white",
+    margin: 'auto',
+  },
+  button: {
+    borderRadius: 10,
+    backgroundColor: 'gray',
+    padding: 20,
+    margin: 10
   }
 
 });

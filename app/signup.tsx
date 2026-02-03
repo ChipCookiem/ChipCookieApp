@@ -1,12 +1,38 @@
-import { View, Text } from 'react-native'
+import { View, Text, TextInput, StyleSheet } from 'react-native'
 import React from 'react'
 import { Link } from 'expo-router'
 
 export default function signup() {
   return (
     <View style={{margin: "auto"}}>
-      <Text>welcome to the sign up page</Text>
-      <Link href={'/home'}>Press here to Sign up</Link>
+      <Text>First name</Text>
+      <TextInput style={styles.textInput}></TextInput>
+      <Text>Last Name</Text>
+      <TextInput style={styles.textInput}></TextInput>
+
+      <Text>Email</Text>
+      <TextInput style={styles.textInput}></TextInput>
+      <Text>Password</Text>
+      <TextInput style={styles.textInput}></TextInput>
+
+      <Link href={'/home'} style={styles.button}>Sign up</Link>
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  textInput: {
+    borderColor: 'gray',
+    borderWidth: 1,
+    marginBottom: 10,
+    width: 200,
+    height: 30
+  },
+  button: {
+    borderRadius: 10,
+    backgroundColor: 'gray',
+    padding: 20,
+    margin: 10,
+    textAlign: 'center'
+  }
+});
