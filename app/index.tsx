@@ -1,33 +1,53 @@
-import { StyleSheet, Text, View, Button } from "react-native";
 import { Link } from 'expo-router';
 import { useState } from "react";
+import { Button, StyleSheet, Text, View } from "react-native";
+
 
 export default function Index() {
   return (
     <View style={styles.view}>
-      <Text style={styles.title}>Welcome to ChipCookie</Text>
-      <Link href='/signin' style={styles.button}>Sign In</Link>
-      <Link href='/signup' style={styles.button}>Sign Up</Link>
+      <Text style={styles.title}>ChipCookie</Text>
+
+      <View style={styles.buttonContainer}>
+        <Link href='/signin' style={styles.link}>Sign In</Link>
+        <Link href='/signup' style={styles.link}>Sign Up</Link>
+
+        <Link href='/aboutus' style={styles.link}>About Us</Link>
+        <Link href='/reviews' style={styles.link}>Reviews</Link>
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   view: {
-    marginHorizontal: 'auto',
+    flex: 1,
+    backgroundColor: "#fff",
+    alignItems: 'center',
+    justifyContent: 'center',
   },
+
   title: {
-    fontSize: 30,
-    marginTop: '15%',
-    marginBottom: '60%'
-  },
-  button: {
-    borderRadius: 10,
-    backgroundColor: 'gray',
-    width: 100,
+    flex: 1,
     padding: 20,
-    marginHorizontal: 'auto',
+    fontSize: 32,
+    fontWeight: "bold",
+  },
+
+  link: {
+    fontSize: 16,
+    padding: 10,
+    borderWidth: 6,
+    borderColor: "white",
+    backgroundColor: "lightgray",
+    borderRadius: 20,
+    margin: 'auto',
     marginVertical: 10,
-    textAlign: 'center',
+    width: 100,
+    textAlign: 'center'
+  },
+
+  buttonContainer: {
+    marginBottom: '50%'
   }
 });
