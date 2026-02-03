@@ -23,6 +23,7 @@ export default function Index() {
 
     <View style={styles.view}>
       <Link href='/aboutus' style={styles.link}>About Us</Link>
+      <Link href='/reviews' style={styles.link}>Reviews</Link>
     </View>
     </View>
 
@@ -49,7 +50,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     padding: 5,
     borderWidth: 6,
-    borderColor: "grey",
+    borderColor: "white",
     backgroundColor: "white",
     margin: 'auto',
   },
