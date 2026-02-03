@@ -1,6 +1,6 @@
-import { StyleSheet, Text, View, Button } from "react-native";
 import { Link } from 'expo-router';
 import { useState } from "react";
+import { Button, StyleSheet, Text, View } from "react-native";
 
 export default function Index() {
   const [isSignedIn, setIsSignedIn] = useState(false);
