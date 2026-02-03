@@ -17,16 +17,14 @@ export default function Index() {
       <Text style={styles.title}>ChipCookie</Text>
 
   <View style={styles.view}>
-      <Link href='/signin' style={styles.link}>Sign In</Link>
-      <Link href='/signup' style={styles.link}>Sign Up</Link>
+
+      <Link href='/signin' style={styles.button}>Sign In</Link>
+      <Link href='/signup' style={styles.button}>Sign Up</Link>
 
     <View style={styles.view}>
       <Link href='/aboutus' style={styles.link}>About Us</Link>
     </View>
     </View>
-
-      <Link href='/signin' style={styles.button}>Sign In</Link>
-      <Link href='/signup' style={styles.button}>Sign Up</Link>
 
     </View>
   );
