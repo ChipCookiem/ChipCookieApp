@@ -2,6 +2,7 @@ import { Link } from 'expo-router';
 import { useState } from "react";
 import { Button, StyleSheet, Text, View } from "react-native";
 
+
 export default function Index() {
   const [isSignedIn, setIsSignedIn] = useState(false);
 
@@ -13,14 +14,41 @@ export default function Index() {
   )
   else return (
     <View style={styles.view}>
-      <Link href='/signin'>Sign In</Link>
-      <Link href='/signup'>Sign Up</Link>
+      <Text style={styles.title}>ChipCookie</Text>
+
+  <View style={styles.view}>
+      <Link href='/signin' style={styles.link}>Sign In</Link>
+      <Link href='/signup' style={styles.link}>Sign Up</Link>
+
+    <View style={styles.view}>
+      <Link href='/aboutus' style={styles.link}>About Us</Link>
+    </View>
+    </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
   view: {
-    margin: 'auto',
+    flex: 1,
+    backgroundColor: "#fff",
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  title: {
+    flex: 1,
+    padding: 20,
+    fontSize: 32,
+    fontWeight: "bold",
+  },
+
+  link: {
+    fontSize: 16,
+    padding: 5,
+    borderWidth: 6,
+    borderColor: "grey",
+    backgroundColor: "white",
   }
+
 });
