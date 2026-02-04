@@ -10,7 +10,7 @@ export default function signin() {
       <Text>Email</Text>
       <TextInput style={styles.textInput}></TextInput>
       <Text>Password</Text>
-      <TextInput style={styles.textInput}></TextInput>
+      <TextInput secureTextEntry={true} style={styles.textInput}></TextInput>
 
       <Pressable onPress={() => router.replace('/tabs/menu')} style={styles.button}>
         <Text>Sign In</Text>
