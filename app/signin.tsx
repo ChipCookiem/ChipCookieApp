@@ -1,8 +1,10 @@
-import { View, Text, TextInput, StyleSheet } from 'react-native'
+import { View, Text, TextInput, StyleSheet, Pressable } from 'react-native'
 import React from 'react'
-import { Link } from 'expo-router'
+import { useRouter } from 'expo-router'
 
 export default function signin() {
+  const router = useRouter();
+
   return (
     <View style={{margin: "auto"}}>
       <Text>Email</Text>
@@ -10,7 +12,9 @@ export default function signin() {
       <Text>Password</Text>
       <TextInput style={styles.textInput}></TextInput>
 
-      <Link href={'/home'} style={styles.button}>Sign in</Link>
+      <Pressable onPress={() => router.replace('/tabs/menu')} style={styles.button}>
+        <Text>Sign In</Text>
+      </Pressable>
     </View>
   )
 }

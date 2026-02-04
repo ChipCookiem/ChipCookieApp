@@ -11,11 +11,11 @@ export default function signup() {
       <TextInput style={styles.textInput}></TextInput>
 
       <Text>Email</Text>
-      <TextInput style={styles.textInput}></TextInput>
+      <TextInput secureTextEntry={true} style={styles.textInput}></TextInput>
       <Text>Password</Text>
       <TextInput style={styles.textInput}></TextInput>
 
-      <Link href={'/home'} style={styles.button}>Sign up</Link>
+      <Link href={'/tabs/menu'} style={styles.button}>Sign up</Link>
     </View>
   )
 }
