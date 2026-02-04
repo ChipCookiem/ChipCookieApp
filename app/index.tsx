@@ -1,19 +1,39 @@
-import { Link } from 'expo-router';
-import { useState } from "react";
-import { Button, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View, Button } from "react-native";
+import { Link} from 'expo-router';
+import { useState, useEffect } from "react";
+import { supabase } from "../lib/supabase"
 
 
 export default function Index() {
-  return (
+  const [isSignedIn, setIsSignedIn] = useState(false);
+
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data}) => {
+      setIsSignedIn(!!data.session);
+    });
+
+    const {data:sub} = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsSignedIn(!!session);
+    });
+
+    return () => {
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  if (isSignedIn) return(
+    <View>
+      <Text>Signed in</Text>
+      <Button title="Sign out" onPress={() => supabase.auth.signOut()} />
+    </View>
+  );
+  else return (
     <View style={styles.view}>
       <Text style={styles.title}>ChipCookie</Text>
 
       <View style={styles.buttonContainer}>
         <Link href='/signin' style={styles.link}>Sign In</Link>
         <Link href='/signup' style={styles.link}>Sign Up</Link>
-
-        <Link href='/aboutus' style={styles.link}>About Us</Link>
-        <Link href='/reviews' style={styles.link}>Reviews</Link>
       </View>
     </View>
   );
