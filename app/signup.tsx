@@ -11,6 +11,11 @@ export default function signup() {
   const [password, setPassword] = useState('')
 
   async function handleSignUp() {
+    if (!firstName || !lastName) {
+      Alert.alert("First and last name are required.")
+      return
+    }
+
     if (!email || !password) {
       Alert.alert("Email and password are required.")
       return
@@ -29,7 +34,6 @@ export default function signup() {
   }
 
   router.replace('/tabs/menu')
-
 }
 
   return (
@@ -39,11 +43,13 @@ export default function signup() {
       <TextInput style={styles.textInput}
       value = {firstName}
       onChangeText = {setFirstName}
+      autoCapitalize='words'
       />
       <Text>Last Name</Text>
       <TextInput style={styles.textInput}
       value = {lastName}
       onChangeText = {setLastName}
+      autoCapitalize='words'
       />
 
       <Text>Email</Text>
