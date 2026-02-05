@@ -2,6 +2,9 @@ import { View, Text, TextInput, StyleSheet, Alert, Pressable } from 'react-nativ
 import React, {useState} from 'react'
 import { Link, useRouter } from 'expo-router'
 import { supabase } from '../lib/supabase'
+import { Ionicons } from '@expo/vector-icons'
+
+
 
 export default function signup() {
   const router = useRouter()
@@ -9,8 +12,19 @@ export default function signup() {
   const [lastName, setLastName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
+  const [showPassword, setShowPassword] = useState(false)
 
   async function handleSignUp() {
+
+    if (!firstName.trim() && !lastName.trim() && !password && !email) {
+      Alert.alert("All fields are required")
+      return
+    }
+
+    if (!firstName.trim() || !lastName.trim()) {
+      Alert.alert("First and last name are required.")
+      return
+    }
     if (!email || !password) {
       Alert.alert("Email and password are required.")
       return
@@ -56,16 +70,34 @@ export default function signup() {
       />
 
       <Text>Password</Text>
-      <TextInput style={styles.textInput}
-      value = {password}
-      onChangeText = {setPassword}
-      secureTextEntry={true}
+      <View style={styles.passwordContainer}>
+        <TextInput style={styles.passwordInput}
+          value = {password}
+          onChangeText = {setPassword}
+          secureTextEntry={!showPassword}
       />
+      <Pressable
+        onPress= {() => setShowPassword(prev => !prev)}
+        style = {styles.eyeButton}
+        hitSlop={10}
+        >
+          <Ionicons
+            name ={showPassword ? 'eye' : 'eye-off'}
+            size = {20}
+            color = {"gray"}
+            />
+        </Pressable>
+      </View>
 
       <Pressable onPress={handleSignUp}>
         <Text style={styles.button}>Sign up</Text>
       </Pressable>
+
+    
+
     </View>
+
+  
   )
 }
 
@@ -83,5 +115,29 @@ const styles = StyleSheet.create({
     padding: 20,
     margin: 10,
     textAlign: 'center'
+  },
+
+  passwordContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderColor: 'gray',
+    borderWidth: 1,
+    marginBottom: 10,
+    width: 200,
+    height: 30,
+  },
+  
+  passwordInput: {
+    flex: 1,
+    height: '100%',
+    paddingHorizontal: 8,
+  },
+  
+  eyeButton: {
+    height: '100%',
+    paddingHorizontal: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
   }
-});
+  }
+);
