@@ -1,18 +1,17 @@
-import { StyleSheet, Text, View, Button } from "react-native";
-import { Link} from 'expo-router';
-import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabase"
-
+import { Link } from "expo-router";
+import { useEffect, useState } from "react";
+import { Button, StyleSheet, Text, View } from "react-native";
+//import { supabase } from "../lib/supabase"
 
 export default function Index() {
   const [isSignedIn, setIsSignedIn] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data}) => {
+    supabase.auth.getSession().then(({ data }) => {
       setIsSignedIn(!!data.session);
     });
 
-    const {data:sub} = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       setIsSignedIn(!!session);
     });
 
@@ -21,30 +20,36 @@ export default function Index() {
     };
   }, []);
 
-  if (isSignedIn) return(
-    <View>
-      <Text>Signed in</Text>
-      <Button title="Sign out" onPress={() => supabase.auth.signOut()} />
-    </View>
-  );
-  else return (
-    <View style={styles.view}>
-      <Text style={styles.title}>ChipCookie</Text>
-
-      <View style={styles.buttonContainer}>
-        <Link href='/signin' style={styles.link}>Sign In</Link>
-        <Link href='/signup' style={styles.link}>Sign Up</Link>
+  if (isSignedIn)
+    return (
+      <View>
+        <Text>Signed in</Text>
+        <Button title="Sign out" onPress={() => supabase.auth.signOut()} />
       </View>
-    </View>
-  );
+    );
+  else
+    return (
+      <View style={styles.view}>
+        <Text style={styles.title}>ChipCookie</Text>
+
+        <View style={styles.buttonContainer}>
+          <Link href="/signin" style={styles.link}>
+            Sign In
+          </Link>
+          <Link href="/signup" style={styles.link}>
+            Sign Up
+          </Link>
+        </View>
+      </View>
+    );
 }
 
 const styles = StyleSheet.create({
   view: {
     flex: 1,
     backgroundColor: "#fff",
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
 
   title: {
@@ -61,13 +66,13 @@ const styles = StyleSheet.create({
     borderColor: "white",
     backgroundColor: "lightgray",
     borderRadius: 20,
-    margin: 'auto',
+    margin: "auto",
     marginVertical: 10,
     width: 100,
-    textAlign: 'center'
+    textAlign: "center",
   },
 
   buttonContainer: {
-    marginBottom: '50%'
-  }
+    marginBottom: "50%",
+  },
 });
