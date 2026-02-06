@@ -1,18 +1,18 @@
 import { View, Text, StyleSheet } from 'react-native'
 import React from 'react'
 import { Link } from 'expo-router';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function Welcome() {
   return (
-    <View style={styles.view}>
-        <Text>Welcome</Text>
+    <SafeAreaView style={styles.view}>   
         <Text style={styles.title}>ChipCookie</Text>
 
         <View style={styles.buttonContainer}>
-        <Link href='./signin' style={styles.link}>Sign In</Link>
-        <Link href='./signup' style={styles.link}>Sign Up</Link>
+          <Link href='./signin' style={styles.link}>Sign In</Link>
+          <Link href='./signup' style={styles.link}>Sign Up</Link>
         </View>
-    </View>
+    </SafeAreaView>
   );
 }
 

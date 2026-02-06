@@ -1,57 +1,17 @@
-import { View, Text, TextInput, Alert, StyleSheet, Button } from 'react-native'
-import React, {useState} from 'react'
+import { View, StyleSheet, Button } from 'react-native'
+import React from 'react'
 import { supabase } from '@/lib/supabase'
+import { useRouter } from 'expo-router'
 
 export default function settings() {
-  const [firstName, setFirstName] = useState('')
-    const [lastName, setLastName] = useState('')
-    const [email, setEmail] = useState('')
-    const [password, setPassword] = useState('')
-
-    async function handleChange() {
-      if (!firstName || !lastName) {
-        Alert.alert("First and last name are required.")
-        return
-      }
-      
-      if (!email || !password) {
-        Alert.alert("Email and password are required.")
-        return
-      }
-    }
+  const router = useRouter();
 
   return (
     <View> 
-      <Text>Change user information</Text>
-      <Text>First name</Text>
-        <TextInput style={styles.textInput} //refector this into a reusable component
-        value = {firstName}
-        onChangeText = {setFirstName}
-        autoCapitalize='words'
-        />
-        <Text>Last Name</Text>
-        <TextInput style={styles.textInput}
-        value = {lastName}
-        onChangeText = {setLastName}
-        autoCapitalize='words'
-        />
-
-        <Text>Email</Text>
-        <TextInput style={styles.textInput}
-        value = {email}
-        onChangeText = {setEmail}
-        autoCapitalize = "none"
-        keyboardType = "email-address"
-        />
-
-        <Text>Password</Text>
-        <TextInput style={styles.textInput}
-        value = {password}
-        onChangeText = {setPassword}
-        secureTextEntry={true}
-        />
-
-        <Button title="Sign out" onPress={() => supabase.auth.signOut()} />
+      <Button title="Sign out" onPress={() => {
+        supabase.auth.signOut(); 
+        router.back();
+        }} />
     </View>
   )
 }

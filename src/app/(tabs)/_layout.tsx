@@ -2,6 +2,8 @@ import { View, Text, Button, StyleSheet, Pressable } from 'react-native'
 import React, { useEffect, useState } from 'react'
 import { Link, Redirect, Tabs, useRouter } from 'expo-router'
 import { supabase } from '@/lib/supabase';
+import Welcome from '../welcome';
+import RootLayout from '../_layout';
 
 export default function TabLayout() {
   const [isSignedIn, setIsSignedIn] = useState<boolean | null>(null);
@@ -26,7 +28,7 @@ export default function TabLayout() {
   }
 
   if (!isSignedIn) {
-    return ( <Redirect href={'/welcome'} /> );
+    return ( <Welcome/> );
   }
 
   return (
