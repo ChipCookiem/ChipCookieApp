@@ -10,7 +10,7 @@ export default function settings() {
     <View> 
       <Button title="Sign out" onPress={() => {
         supabase.auth.signOut(); 
-        router.back();
+        router.dismissAll()
         }} />
     </View>
   )
