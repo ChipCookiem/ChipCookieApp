@@ -1,107 +1,148 @@
-import { Link } from "expo-router";
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { router } from "expo-router";
+import React, { useState } from "react";
+import {
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { supabase } from "../lib/supabase";
 
 export default function SignIn() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  async function handleSignIn() {
+    if (!email.trim() || !password) {
+      Alert.alert("Missing info", "Enter email and password.");
+      return;
+    }
+
+    setLoading(true);
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: email.trim(),
+      password,
+    });
+
+    setLoading(false);
+
+    if (error) {
+      Alert.alert("Login failed", error.message);
+      return;
+    }
+
+    router.replace("/(tabs)/menu");
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.card}>
-        {/* Title */}
-        <Text style={styles.title}>ChipCookie</Text>
-        <Text style={styles.subtitle}>Sign in to continue</Text>
+        <Text style={styles.title}>Welcome Back</Text>
+        <Text style={styles.subtitle}>Sign in to ChipCookie</Text>
 
-        {/* Email */}
         <Text style={styles.label}>Email</Text>
         <TextInput
-          style={styles.textInput}
+          style={styles.input}
           placeholder="you@example.com"
-          placeholderTextColor="#666"
+          placeholderTextColor="#7A6A5A"
+          value={email}
+          onChangeText={setEmail}
           autoCapitalize="none"
         />
 
-        {/* Password */}
         <Text style={styles.label}>Password</Text>
         <TextInput
-          style={styles.textInput}
+          style={styles.input}
           placeholder="••••••••"
-          placeholderTextColor="#666"
+          placeholderTextColor="#7A6A5A"
+          value={password}
+          onChangeText={setPassword}
           secureTextEntry
         />
 
-        {/* Button */}
-        <Link href={"/home"} style={styles.button}>
-          Sign In
-        </Link>
+        <Pressable
+          style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+          onPress={handleSignIn}
+        >
+          <Text style={styles.buttonText}>
+            {loading ? "Signing in..." : "Sign In"}
+          </Text>
+        </Pressable>
+
+        <Pressable onPress={() => router.push("/signup")}>
+          <Text style={styles.link}>Create an account</Text>
+        </Pressable>
       </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  /* White background screen */
   screen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#FFFFFF", // white
     justifyContent: "center",
-    alignItems: "center",
+    padding: 18,
   },
 
-  /* Grey box */
   card: {
-    backgroundColor: "#EFEFEF",
-    width: "85%",
-    padding: 24,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#D0D0D0",
+    backgroundColor: "#F3E7D3", // beige
+    borderRadius: 22,
+    padding: 22,
   },
 
-  /* Title */
   title: {
-    fontSize: 32,
+    fontSize: 26,
     fontWeight: "800",
-    color: "#111",
+    color: "#3B2A1A", // dark
     textAlign: "center",
   },
 
   subtitle: {
-    fontSize: 14,
-    color: "#666",
+    fontSize: 13,
+    color: "#5C4A3A",
     textAlign: "center",
-    marginBottom: 20,
+    marginBottom: 18,
   },
 
-  /* Labels */
   label: {
-    fontSize: 14,
+    color: "#3B2A1A",
     fontWeight: "600",
-    color: "#111",
-    marginBottom: 6,
     marginTop: 10,
+    marginBottom: 4,
   },
 
-  /* Bigger inputs */
-  textInput: {
+  input: {
     backgroundColor: "#FFFFFF",
-    borderColor: "#D0D0D0",
-    borderWidth: 1,
     borderRadius: 12,
-    height: 48,
-    paddingHorizontal: 14,
-    fontSize: 16,
-    color: "#111",
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
   },
 
-  /* Bigger button */
   button: {
-    backgroundColor: "#111",
+    backgroundColor: "#6B3F1D", // brown
     borderRadius: 14,
     paddingVertical: 14,
-    marginTop: 20,
-    textAlign: "center",
-    fontSize: 17,
-    fontWeight: "700",
+    marginTop: 18,
+    alignItems: "center",
+  },
+
+  buttonText: {
     color: "#FFFFFF",
+    fontWeight: "800",
+    fontSize: 16,
+  },
+
+  link: {
+    textAlign: "center",
+    marginTop: 14,
+    color: "#6B3F1D",
+    fontWeight: "700",
   },
 });

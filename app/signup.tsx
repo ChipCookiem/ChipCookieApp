@@ -1,7 +1,5 @@
-import { useRouter } from "expo-router";
+import { router } from "expo-router";
 import React, { useState } from "react";
-//import { supabase } from '../lib/supabase'
-
 import {
   Alert,
   Pressable,
@@ -10,86 +8,171 @@ import {
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { supabase } from "../lib/supabase";
 
-export default function signup() {
-  const router = useRouter();
+export default function Signup() {
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   async function handleSignUp() {
-    if (!email || !password) {
-      Alert.alert("Email and password are required.");
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !password) {
+      Alert.alert("Missing info", "Please fill out all fields.");
       return;
     }
+
+    setLoading(true);
 
     const { error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
-        data: { firstName, lastName },
+        data: { first_name: firstName.trim(), last_name: lastName.trim() },
       },
     });
+
+    setLoading(false);
+
     if (error) {
       Alert.alert("Sign up failed", error.message);
       return;
     }
 
-    router.replace("/home");
+    // ✅ After signup go to landing tabs (menu)
+    router.replace("/(tabs)/menu");
   }
 
   return (
-    <View style={{ margin: "auto" }}>
-      <Text>First name</Text>
-      <TextInput
-        style={styles.textInput}
-        value={firstName}
-        onChangeText={setFirstName}
-      />
-      <Text>Last Name</Text>
-      <TextInput
-        style={styles.textInput}
-        value={lastName}
-        onChangeText={setLastName}
-      />
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.card}>
+        <Text style={styles.title}>Create Account</Text>
+        <Text style={styles.subtitle}>Join ChipCookie to start ordering</Text>
 
-      <Text>Email</Text>
-      <TextInput
-        style={styles.textInput}
-        value={email}
-        onChangeText={setEmail}
-        autoCapitalize="none"
-        keyboardType="email-address"
-      />
+        <Text style={styles.label}>First Name</Text>
+        <TextInput
+          style={styles.textInput}
+          value={firstName}
+          onChangeText={setFirstName}
+          placeholder="First name"
+          placeholderTextColor="#666"
+        />
 
-      <Text>Password</Text>
-      <TextInput
-        style={styles.textInput}
-        value={password}
-        onChangeText={setPassword}
-      />
+        <Text style={styles.label}>Last Name</Text>
+        <TextInput
+          style={styles.textInput}
+          value={lastName}
+          onChangeText={setLastName}
+          placeholder="Last name"
+          placeholderTextColor="#666"
+        />
 
-      <Pressable onPress={handleSignUp}>
-        <Text style={styles.button}>Sign up</Text>
-      </Pressable>
-    </View>
+        <Text style={styles.label}>Email</Text>
+        <TextInput
+          style={styles.textInput}
+          value={email}
+          onChangeText={setEmail}
+          placeholder="you@example.com"
+          placeholderTextColor="#666"
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+
+        <Text style={styles.label}>Password</Text>
+        <TextInput
+          style={styles.textInput}
+          value={password}
+          onChangeText={setPassword}
+          placeholder="••••••••"
+          placeholderTextColor="#666"
+          secureTextEntry
+        />
+
+        <Pressable
+          onPress={handleSignUp}
+          disabled={loading}
+          style={({ pressed }) => [
+            styles.button,
+            pressed && { opacity: 0.85 },
+            loading && { opacity: 0.6 },
+          ]}
+        >
+          <Text style={styles.buttonText}>
+            {loading ? "Creating..." : "Sign Up"}
+          </Text>
+        </Pressable>
+
+        <Pressable onPress={() => router.back()} style={{ marginTop: 14 }}>
+          <Text style={styles.backText}>← Back</Text>
+        </Pressable>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  textInput: {
-    borderColor: "gray",
-    borderWidth: 1,
-    marginBottom: 10,
-    width: 200,
-    height: 30,
+  screen: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    padding: 18,
   },
-  button: {
-    borderRadius: 10,
-    backgroundColor: "gray",
-    padding: 20,
-    margin: 10,
+
+  card: {
+    backgroundColor: "#F3E7D3",
+    borderRadius: 22,
+    padding: 22,
+  },
+
+  title: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#3B2A1A",
     textAlign: "center",
+  },
+
+  subtitle: {
+    fontSize: 13,
+    color: "#5C4A3A",
+    textAlign: "center",
+    marginBottom: 18,
+  },
+
+  label: {
+    color: "#3B2A1A",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
+  },
+
+  input: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
+  },
+
+  button: {
+    backgroundColor: "#6B3F1D",
+    borderRadius: 14,
+    paddingVertical: 14,
+    marginTop: 18,
+    alignItems: "center",
+  },
+
+  buttonText: {
+    color: "#FFFFFF",
+    fontWeight: "800",
+    fontSize: 16,
+  },
+
+  backText: {
+    textAlign: "center",
+    marginTop: 14,
+    color: "#6B3F1D",
+    fontWeight: "700",
   },
 });
