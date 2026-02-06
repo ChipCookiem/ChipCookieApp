@@ -1,0 +1,50 @@
+import { View, Text, StyleSheet } from 'react-native'
+import React from 'react'
+import { Link } from 'expo-router';
+
+export default function Welcome() {
+  return (
+    <View style={styles.view}>
+        <Text>Welcome</Text>
+        <Text style={styles.title}>ChipCookie</Text>
+
+        <View style={styles.buttonContainer}>
+        <Link href='./signin' style={styles.link}>Sign In</Link>
+        <Link href='./signup' style={styles.link}>Sign Up</Link>
+        </View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  view: {
+    flex: 1,
+    backgroundColor: "#fff",
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  title: {
+    flex: 1,
+    padding: 20,
+    fontSize: 32,
+    fontWeight: "bold",
+  },
+
+  link: {
+    fontSize: 16,
+    padding: 10,
+    borderWidth: 6,
+    borderColor: "white",
+    backgroundColor: "lightgray",
+    borderRadius: 20,
+    margin: 'auto',
+    marginVertical: 10,
+    width: 100,
+    textAlign: 'center'
+  },
+
+  buttonContainer: {
+    marginBottom: '50%'
+  }
+});

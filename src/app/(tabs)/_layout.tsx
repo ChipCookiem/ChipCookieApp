@@ -1,11 +1,11 @@
-import { StyleSheet, Text, View, Button } from "react-native";
-import { Link} from 'expo-router';
-import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabase"
+import { View, Text, Button, StyleSheet, Pressable } from 'react-native'
+import React, { useEffect, useState } from 'react'
+import { Link, Redirect, Tabs, useRouter } from 'expo-router'
+import { supabase } from '@/lib/supabase';
 
-
-export default function Index() {
-  const [isSignedIn, setIsSignedIn] = useState(false);
+export default function TabLayout() {
+  const [isSignedIn, setIsSignedIn] = useState<boolean | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data}) => {
@@ -21,21 +21,21 @@ export default function Index() {
     };
   }, []);
 
-  if (isSignedIn) return(
-    <View>
-      <Text>Signed in</Text>
-      <Button title="Sign out" onPress={() => supabase.auth.signOut()} />
-    </View>
-  );
-  else return (
-    <View style={styles.view}>
-      <Text style={styles.title}>ChipCookie</Text>
+  if (isSignedIn === null) {
+    return (<Text>Loading</Text>)
+  }
 
-      <View style={styles.buttonContainer}>
-        <Link href='/signin' style={styles.link}>Sign In</Link>
-        <Link href='/signup' style={styles.link}>Sign Up</Link>
-      </View>
-    </View>
+  if (!isSignedIn) {
+    return ( <Redirect href={'/welcome'} /> );
+  }
+
+  return (
+    <Tabs screenOptions={{
+      headerRight: () => <Button title='settings' onPress={() => router.push('/settings')} /> //refactor this into a icon component
+    }} >
+      <Tabs.Screen name='index' options={{title: "Menu"}} />
+      <Tabs.Screen name='orderHistory' options={{title: "Order History"}} />
+    </Tabs>
   );
 }
 

@@ -1,8 +1,8 @@
-import { View, Text, TextInput, StyleSheet, Alert, Pressable } from 'react-native'
-import React, {useState} from 'react'
-import { Link, useRouter } from 'expo-router'
-import { supabase } from '../lib/supabase'
 import { Ionicons } from '@expo/vector-icons'
+import { useRouter } from 'expo-router'
+import React, { useState } from 'react'
+import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
+import { supabase } from '../../lib/supabase'
 
 
 
@@ -42,7 +42,7 @@ export default function signup() {
     return
   }
 
-  router.replace('/tabs/menu')
+  router.replace('/(tabs)')
 }
 
   return (
