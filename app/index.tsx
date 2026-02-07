@@ -1,7 +1,7 @@
-import { StyleSheet, Text, View, Button } from "react-native";
-import { Link} from 'expo-router';
-import { useState, useEffect } from "react";
-import { supabase } from "../lib/supabase"
+import { Link } from 'expo-router';
+import { useEffect, useState } from "react";
+import { Button, StyleSheet, Text, View } from "react-native";
+import { supabase } from "../lib/supabase";
 
 
 export default function Index() {
@@ -17,7 +17,7 @@ export default function Index() {
     });
 
     return () => {
-      sub.subscription.unsubscribe();
+      sub.subscription.unsubscribe(); 
     };
   }, []);
 
@@ -34,6 +34,7 @@ export default function Index() {
       <View style={styles.buttonContainer}>
         <Link href='/signin' style={styles.link}>Sign In</Link>
         <Link href='/signup' style={styles.link}>Sign Up</Link>
+        <Link href='/aboutus' style={styles.link}>About Us</Link>
       </View>
     </View>
   );
@@ -61,10 +62,17 @@ const styles = StyleSheet.create({
     borderColor: "white",
     backgroundColor: "lightgray",
     borderRadius: 20,
-    margin: 'auto',
+    margin: "auto",
     marginVertical: 10,
     width: 100,
     textAlign: 'center'
+  },
+  
+  button: {
+    borderRadius: 10,
+    backgroundColor: 'gray',
+    padding: 20,
+    margin: 10
   },
 
   buttonContainer: {
