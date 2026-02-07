@@ -11,6 +11,7 @@ export default function RootLayout() {
         <Stack.Screen name="signup" options={{title: "Sign in", headerBackButtonDisplayMode: 'generic'}} />
         <Stack.Screen name="aboutus" options={{title: "About Us", headerBackButtonDisplayMode: 'generic'}} />
         <Stack.Screen name="reviews" options={{title: "Reviews", headerBackButtonDisplayMode: 'generic'}} />
+        <Stack.Screen name='verifyEmail' options={{title: "Verify Email", headerBackButtonDisplayMode: 'generic'}} />
         <Stack.Screen name="(tabs)" options={{title: "Tabs", headerBackButtonDisplayMode: 'minimal', headerShown: false}} />
     </Stack>
   )
