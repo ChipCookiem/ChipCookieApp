@@ -1,6 +1,8 @@
 import { supabase } from "@/lib/supabase";
 import { router } from "expo-router";
 import React, { useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+
 import {
   Alert,
   Pressable,
@@ -17,6 +19,7 @@ export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false)
 
   async function handleSignUp() {
     if (!firstName.trim() || !lastName.trim() || !email.trim() || !password) {
@@ -80,14 +83,32 @@ export default function Signup() {
         />
 
         <Text style={styles.label}>Password</Text>
+        <View style={styles.passwordRow}>
         <TextInput
-          style={styles.input}
+          style={styles.passwordInput}
           value={password}
           onChangeText={setPassword}
           placeholder="••••••••"
           placeholderTextColor="#666"
-          secureTextEntry
+          secureTextEntry={!showPassword}
         />
+        <Pressable
+          onPress={() => setShowPassword((v) => !v)}
+          style={styles.eyeButton}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+
+          >
+            <Ionicons
+            name={showPassword ? "eye" : "eye-off"}
+            size={20}
+            color="#6B3F1D"
+            />
+          </Pressable>
+
+
+        </View>
 
         <Pressable
           onPress={handleSignUp}
@@ -174,4 +195,27 @@ const styles = StyleSheet.create({
     color: "#6B3F1D",
     fontWeight: "700",
   },
+
+  passwordRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
+    height: 48,
+  },
+  
+  passwordInput: {
+    flex: 1,
+    padding: 12,
+    paddingVertical: 0,
+  },
+  
+  eyeButton: {
+    paddingHorizontal: 12,
+    height: "100%",
+    justifyContent: "center",
+  },
+  
 });
