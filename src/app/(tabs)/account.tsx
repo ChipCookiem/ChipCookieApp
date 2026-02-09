@@ -9,7 +9,6 @@ export default function Account() {
 
   function handleLogout() {
     supabase.auth.signOut(); 
-    router.dismissAll();
   }
 
   return (

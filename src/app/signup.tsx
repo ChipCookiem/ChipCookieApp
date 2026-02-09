@@ -57,6 +57,7 @@ export default function Signup() {
           onChangeText={setFirstName}
           placeholder="First name"
           placeholderTextColor="#666"
+          autoCapitalize='words'
         />
 
         <Text style={styles.label}>Last Name</Text>
@@ -66,6 +67,7 @@ export default function Signup() {
           onChangeText={setLastName}
           placeholder="Last name"
           placeholderTextColor="#666"
+          autoCapitalize='words'
         />
 
         <Text style={styles.label}>Email</Text>
