@@ -1,185 +1,84 @@
-import { router } from "expo-router";
-import { useEffect, useRef } from "react";
-import {
-    Animated,
-    Dimensions,
-    Pressable,
-    StyleSheet,
-    Text,
-    View,
-} from "react-native";
+import React from "react";
+import { FlatList, Image, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-const { height } = Dimensions.get("window");
+const COLORS = {
+  WHITE: "#FFFFFF",
+  BEIGE: "#F3E7D3",
+  BROWN: "#6B3F1D",
+  DARK: "#3B2A1A",
+};
 
-export default function AuthLanding() {
-  const logoY = useRef(new Animated.Value(0)).current;
-  const logoScale = useRef(new Animated.Value(1)).current;
+type MenuItem = {
+  id: string;
+  name: string;
+  description: string;
+  image: any;
+};
 
-  const panelY = useRef(new Animated.Value(40)).current;
-  const panelOpacity = useRef(new Animated.Value(0)).current;
+const MENU_ITEMS: MenuItem[] = [
+  {
+    id: "1",
+    name: "Chocolate Chip",
+    description: "Classic buttery cookie packed with chocolate chips.",
+    image: require("../../assets/images/chocolatechip.png"),
+  },
+];
 
-  useEffect(() => {
-    const timeout = setTimeout(() => {
-      Animated.parallel([
-        Animated.timing(logoY, {
-          toValue: -height * 0.25,
-          duration: 650,
-          useNativeDriver: true,
-        }),
-        Animated.timing(logoScale, {
-          toValue: 0.9,
-          duration: 650,
-          useNativeDriver: true,
-        }),
-      ]).start(() => {
-        Animated.parallel([
-          Animated.timing(panelOpacity, {
-            toValue: 1,
-            duration: 350,
-            useNativeDriver: true,
-          }),
-          Animated.timing(panelY, {
-            toValue: 0,
-            duration: 350,
-            useNativeDriver: true,
-          }),
-        ]).start();
-      });
-    }, 450);
-
-    return () => clearTimeout(timeout);
-  }, []);
-
+export default function Menu() {
   return (
     <SafeAreaView style={styles.screen}>
-      {/* LOGO AREA */}
-      <View style={styles.center}>
-        <Animated.View
-          style={[
-            styles.logoWrap,
-            {
-              transform: [{ translateY: logoY }, { scale: logoScale }],
-            },
-          ]}
-        >
-          <Text style={styles.emoji}>🍪</Text>
+      <Text style={styles.header}>Menu</Text>
 
-          <Text style={styles.title}>ChipCookie</Text>
-
-          <Text style={styles.tagline}>Fresh cookies. Fast pickup.</Text>
-        </Animated.View>
-      </View>
-
-      {/* POPUP BAR */}
-      <Animated.View
-        style={[
-          styles.popup,
-          {
-            opacity: panelOpacity,
-            transform: [{ translateY: panelY }],
-          },
-        ]}
-      >
-        <Text style={styles.welcome}>Welcome</Text>
-
-        <Text style={styles.subtitle}>
-          Sign in or create an account to continue.
-        </Text>
-
-        <View style={styles.buttons}>
-          <Pressable
-            style={({ pressed }) => [styles.btn, pressed && { opacity: 0.85 }]}
-            onPress={() => router.push("/menu/signin")}
-          >
-            <Text style={styles.btnText}>Sign In</Text>
-          </Pressable>
-
-          <Pressable
-            style={({ pressed }) => [styles.btn, pressed && { opacity: 0.85 }]}
-            onPress={() => router.push("/menu/signup")}
-          >
-            <Text style={styles.btnText}>Sign Up</Text>
-          </Pressable>
-        </View>
-      </Animated.View>
+      <FlatList
+        data={MENU_ITEMS}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item }) => (
+          <View style={styles.card}>
+            <Image source={item.image} style={styles.image} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.name}>{item.name}</Text>
+              <Text style={styles.desc}>{item.description}</Text>
+            </View>
+          </View>
+        )}
+        contentContainerStyle={{ paddingBottom: 24 }}
+      />
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#ff4d6d",
-  },
-
-  center: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    paddingHorizontal: 20,
-  },
-
-  logoWrap: {
-    alignItems: "center",
-  },
-
-  emoji: {
-    fontSize: 64,
-    marginBottom: 4,
-  },
-
-  title: {
-    fontSize: 34,
+  screen: { flex: 1, backgroundColor: COLORS.WHITE, padding: 18 },
+  header: {
+    fontSize: 28,
     fontWeight: "900",
-    color: "white",
-  },
-
-  tagline: {
-    marginTop: 6,
-    fontSize: 14,
-    color: "rgba(255,255,255,0.9)",
-  },
-
-  // Beige panel
-  popup: {
-    backgroundColor: "#F3E7D3",
-    borderTopLeftRadius: 24,
-    borderTopRightRadius: 24,
-    paddingHorizontal: 18,
-    paddingTop: 16,
-    paddingBottom: 26,
-  },
-
-  welcome: {
-    fontSize: 18,
-    fontWeight: "800",
-    color: "#3B2A1A",
-    marginBottom: 4,
-  },
-
-  subtitle: {
-    fontSize: 13,
-    color: "rgba(59,42,26,0.75)",
+    color: COLORS.DARK,
     marginBottom: 14,
   },
 
-  buttons: {
+  card: {
+    backgroundColor: COLORS.BEIGE,
+    borderRadius: 18,
+    padding: 14,
     flexDirection: "row",
-    gap: 12,
-  },
-
-  btn: {
-    flex: 1,
-    backgroundColor: "#6B3F1D",
-    paddingVertical: 14,
-    borderRadius: 14,
     alignItems: "center",
+    gap: 12,
+    marginBottom: 12,
   },
 
-  btnText: {
-    color: "white",
-    fontWeight: "800",
-    fontSize: 16,
+  image: {
+    width: 78,
+    height: 78,
+    borderRadius: 14,
+    backgroundColor: "#fff",
+  },
+
+  name: { fontSize: 18, fontWeight: "900", color: COLORS.DARK },
+  desc: {
+    marginTop: 4,
+    fontSize: 13,
+    color: "rgba(59,42,26,0.75)",
+    lineHeight: 18,
   },
 });

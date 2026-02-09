@@ -40,8 +40,6 @@ export default function Signup() {
       Alert.alert("Sign up failed", error.message);
       return;
     }
-
-    // ✅ After signup go to landing tabs (menu)
     router.replace("/(tabs)/menu");
   }
 
