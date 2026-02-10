@@ -33,10 +33,12 @@ export default function TabLayout() {
 
   return (
     <Tabs screenOptions={{
-      headerRight: () => <Button title='settings' onPress={() => router.push('/settings')} /> //refactor this into a icon component
+      //headerRight: () => <Button title='settings' onPress={() => router.push('/settings')} /> //refactor this into a icon component
     }} >
       <Tabs.Screen name='index' options={{title: "Menu"}} />
-      <Tabs.Screen name='orderHistory' options={{title: "Order History"}} />
+      <Tabs.Screen name='previous' options={{title: "Order History"}} />
+      <Tabs.Screen name='order' options={{title: "Order"}} />
+      <Tabs.Screen name='account' options={{title: "Account"}} />
     </Tabs>
   );
 }

@@ -1,145 +1,184 @@
-import { Ionicons } from '@expo/vector-icons'
-import { useRouter } from 'expo-router'
-import React, { useState } from 'react'
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native'
-import { supabase } from '../../lib/supabase'
+import { supabase } from "@/lib/supabase";
+import { router } from "expo-router";
+import React, { useState } from "react";
+import {
+  Alert,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
-
-
-export default function signup() {
-  const router = useRouter()
-  const [firstName, setFirstName] = useState('')
-  const [lastName, setLastName] = useState('')
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [showPassword, setShowPassword] = useState(false)
+export default function Signup() {
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
 
   async function handleSignUp() {
-
-    if (!firstName.trim() && !lastName.trim() && !password && !email) {
-      Alert.alert("All fields are required")
-      return
+    if (!firstName.trim() || !lastName.trim() || !email.trim() || !password) {
+      Alert.alert("Missing info", "Please fill out all fields.");
+      return;
     }
 
-    if (!firstName.trim() || !lastName.trim()) {
-      Alert.alert("First and last name are required.")
-      return
+    setLoading(true);
+
+    const { error } = await supabase.auth.signUp({
+      email: email.trim(),
+      password,
+      options: {
+        data: { first_name: firstName.trim(), last_name: lastName.trim() },
+      },
+    });
+
+    setLoading(false);
+
+    if (error) {
+      Alert.alert("Sign up failed", error.message);
+      return;
     }
     if (!email || !password) {
       Alert.alert("Email and password are required.")
       return
     }
   
-  const { error } = await supabase.auth.signUp({
-    email: email.trim(),
-    password, 
-    options: {
-      data: { firstName, lastName },
-    },
-  })
-  if (error) {
-    Alert.alert('Sign up failed', error.message)
-    return
-
-  }
   router.replace({pathname: '/verifyEmail', params: {email: email}});
   //router.replace('/(tabs)')
 }
 
   return (
-    
-    <View style={{margin: "auto"}}>
-      <Text>First name</Text>
-      <TextInput style={styles.textInput}
-      value = {firstName}
-      onChangeText = {setFirstName}
-      autoCapitalize='words'
-      />
-      <Text>Last Name</Text>
-      <TextInput style={styles.textInput}
-      value = {lastName}
-      onChangeText = {setLastName}
-      autoCapitalize='words'
-      />
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.card}>
+        <Text style={styles.title}>Create Account</Text>
+        <Text style={styles.subtitle}>Join ChipCookie to start ordering</Text>
 
-      <Text>Email</Text>
-      <TextInput style={styles.textInput}
-      value = {email}
-      onChangeText = {setEmail}
-      autoCapitalize = "none"
-      keyboardType = "email-address"
-      
-      />
+        <Text style={styles.label}>First Name</Text>
+        <TextInput
+          style={styles.input}
+          value={firstName}
+          onChangeText={setFirstName}
+          placeholder="First name"
+          placeholderTextColor="#666"
+          autoCapitalize='words'
+        />
 
-      <Text>Password</Text>
-      <View style={styles.passwordContainer}>
-        <TextInput style={styles.passwordInput}
-          value = {password}
-          onChangeText = {setPassword}
-          secureTextEntry={!showPassword}
-      />
-      <Pressable
-        onPress= {() => setShowPassword(prev => !prev)}
-        style = {styles.eyeButton}
-        hitSlop={10}
+        <Text style={styles.label}>Last Name</Text>
+        <TextInput
+          style={styles.input}
+          value={lastName}
+          onChangeText={setLastName}
+          placeholder="Last name"
+          placeholderTextColor="#666"
+          autoCapitalize='words'
+        />
+
+        <Text style={styles.label}>Email</Text>
+        <TextInput
+          style={styles.input}
+          value={email}
+          onChangeText={setEmail}
+          placeholder="you@example.com"
+          placeholderTextColor="#666"
+          autoCapitalize="none"
+          keyboardType="email-address"
+        />
+
+        <Text style={styles.label}>Password</Text>
+        <TextInput
+          style={styles.input}
+          value={password}
+          onChangeText={setPassword}
+          placeholder="••••••••"
+          placeholderTextColor="#666"
+          secureTextEntry
+        />
+
+        <Pressable
+          onPress={handleSignUp}
+          disabled={loading}
+          style={({ pressed }) => [
+            styles.button,
+            pressed && { opacity: 0.85 },
+            loading && { opacity: 0.6 },
+          ]}
         >
-          <Ionicons
-            name ={showPassword ? 'eye' : 'eye-off'}
-            size = {20}
-            color = {"gray"}
-            />
+          <Text style={styles.buttonText}>
+            {loading ? "Creating..." : "Sign Up"}
+          </Text>
+        </Pressable>
+
+        <Pressable onPress={() => router.back()} style={{ marginTop: 14 }}>
+          <Text style={styles.backText}>← Back</Text>
         </Pressable>
       </View>
-
-      <Pressable onPress={handleSignUp}>
-        <Text style={styles.button}>Sign up</Text>
-      </Pressable>
-
-    
-
-    </View>
-
-  
-  )
+    </SafeAreaView>
+  );
 }
 
 const styles = StyleSheet.create({
-  textInput: {
-    borderColor: 'gray',
-    borderWidth: 1,
-    marginBottom: 10,
-    width: 200,
-    height: 30
-  },
-  button: {
-    borderRadius: 10,
-    backgroundColor: 'gray',
-    padding: 20,
-    margin: 10,
-    textAlign: 'center'
+  screen: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+    justifyContent: "center",
+    padding: 18,
   },
 
-  passwordContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    borderColor: 'gray',
+  card: {
+    backgroundColor: "#F3E7D3",
+    borderRadius: 22,
+    padding: 22,
+  },
+
+  title: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#3B2A1A",
+    textAlign: "center",
+  },
+
+  subtitle: {
+    fontSize: 13,
+    color: "#5C4A3A",
+    textAlign: "center",
+    marginBottom: 18,
+  },
+
+  label: {
+    color: "#3B2A1A",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
+  },
+
+  input: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    padding: 12,
     borderWidth: 1,
-    marginBottom: 10,
-    width: 200,
-    height: 30,
+    borderColor: "#D7C3A6",
   },
-  
-  passwordInput: {
-    flex: 1,
-    height: '100%',
-    paddingHorizontal: 8,
+
+  button: {
+    backgroundColor: "#6B3F1D",
+    borderRadius: 14,
+    paddingVertical: 14,
+    marginTop: 18,
+    alignItems: "center",
   },
-  
-  eyeButton: {
-    height: '100%',
-    paddingHorizontal: 8,
-    justifyContent: 'center',
-    alignItems: 'center',
-  }
-  }
-);
+
+  buttonText: {
+    color: "#FFFFFF",
+    fontWeight: "800",
+    fontSize: 16,
+  },
+
+  backText: {
+    textAlign: "center",
+    marginTop: 14,
+    color: "#6B3F1D",
+    fontWeight: "700",
+  },
+});
