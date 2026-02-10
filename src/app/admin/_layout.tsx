@@ -3,12 +3,13 @@ import { supabase } from "@/lib/supabase";
 import { Redirect, Tabs } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Text } from "react-native";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 
 type AdminStatus = "loading" | "admin" | "redirect";
 
 export default function AdminTabLayout() {
   const [status, setStatus] = useState<AdminStatus>("loading");
-  const [redirectTo, setRedirectTo] = useState<"/welcome" | "/(tabs)">(
+  const [redirectTo, setRedirectTo] = useState<"/welcome" | "/menu">(
     "/welcome"
   );
 
@@ -21,7 +22,7 @@ export default function AdminTabLayout() {
       }
 
       if (!isAdminEmail(email)) {
-        setRedirectTo("/(tabs)");
+        setRedirectTo("/menu");
         setStatus("redirect");
         return;
       }
@@ -54,8 +55,28 @@ export default function AdminTabLayout() {
 
   return (
     <Tabs>
-      <Tabs.Screen name="menu-editor" options={{ title: "Menu Editor" }} />
-      <Tabs.Screen name="account" options={{ title: "Account" }} />
+      <Tabs.Screen
+        name="menu-editor"
+        options={{
+          title: "Menu Editor",
+          tabBarIcon: ({ color, size }) => (
+            <MaterialCommunityIcons
+              name="file-edit-outline"
+              size={size}
+              color={color}
+            />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="account"
+        options={{
+          title: "Account",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person-outline" size={size} color={color} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }

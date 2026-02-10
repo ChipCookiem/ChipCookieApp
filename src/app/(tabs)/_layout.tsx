@@ -14,7 +14,6 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        sceneContainerStyle: { backgroundColor: COLORS.WHITE },
         tabBarStyle: {
           backgroundColor: COLORS.WHITE,
           borderTopColor: COLORS.BEIGE,
