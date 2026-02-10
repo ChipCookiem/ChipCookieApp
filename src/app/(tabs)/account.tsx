@@ -7,14 +7,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function Account() {
   const router = useRouter();
 
-<<<<<<< HEAD
-  function handleLogout() {
-    supabase.auth.signOut(); 
-=======
   async function handleLogout() {
     await supabase.auth.signOut();
     router.replace("/welcome");
->>>>>>> origin/main
   }
 
   return (

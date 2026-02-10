@@ -1,4 +1,4 @@
-import { View, Text, Alert, Button, TextInput } from 'react-native'
+import { View, Text, Alert, Button, TextInput, Image } from 'react-native'
 import React, { useState } from 'react'
 import * as ImagePicker from 'expo-image-picker';
 
@@ -41,7 +41,7 @@ export default function CreateItem() {
         />
         <Text>Item Image</Text>
         <Button title="Pick an image from camera roll" onPress={pickImage} />
-        {image && <Image source={{ uri: image }} style={styles.image} />}
+        {image && <Image source={{ uri: image }} />}
         <Text>Item Image</Text>
     </View>
   )

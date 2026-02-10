@@ -54,10 +54,9 @@ export default function AdminTabLayout() {
   }
 
   return (
-    <Tabs screenOptions={{
-      headerRight: () => <Button title="+" onPress={() => router.push('/createItem')} />
-    }}>
+    <Tabs>
       <Tabs.Screen name="menu-editor" options={{ title: "Menu Editor" }} />
+      <Tabs.Screen name="createItem" options={{ title: "Create Item" }} />
       <Tabs.Screen name="account" options={{ title: "Account" }} />
     </Tabs>
   );

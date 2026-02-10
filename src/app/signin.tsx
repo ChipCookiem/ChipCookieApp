@@ -43,11 +43,11 @@ export default function SignIn() {
       data.user?.email ?? data.session?.user?.email ?? email.trim();
 
     if (isAdminEmail(signedInEmail)) {
-      router.replace("/admin");
+      router.replace("/admin/menu-editor");
       return;
     }
 
-    router.replace("/(tabs)");
+    router.replace("/(tabs)/menu");
   }
 
   return (

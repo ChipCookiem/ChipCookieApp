@@ -30,8 +30,7 @@ export default function verifyEmail() {
           return;
         }
     
-        router.replace('/(tabs)');
-        router.dismiss();
+        router.replace('/(tabs)/menu');
     }
 
     return (
