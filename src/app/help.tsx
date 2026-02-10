@@ -1,0 +1,127 @@
+import React, { useState } from 'react';
+import { StyleSheet, Text, TextInput, View } from 'react-native';
+
+export default function Help() {
+
+  const [feedback, setFeedback] = useState("");
+  return (
+    <View style={styles.view}>
+      <View style={styles.card}>
+      <Text style={styles.title}>Help Center</Text>
+      <Text style={styles.subtext}>At ChipCookie we are always here to help!</Text>
+    </View>
+
+    <View style={styles.subsection}>
+      <Text style={styles.subtitle}>Frequently asked questions</Text>
+      <Text style={styles.subtitletwo}>Question 1</Text>
+      <Text style={styles.questiontext}>question answer</Text>
+      <Text style={styles.subtitletwo}>Question 2</Text>
+      <Text style={styles.questiontext}>question answer</Text>
+    </View>
+
+    <View style={styles.bottomcard}>
+      <Text style={styles.title}>Want to ask a question or leave some feedback?</Text>
+      <Text style={styles.subtext}>Let us know below!</Text>
+      
+       <Text style={styles.label}>Feedback</Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Type here"
+                placeholderTextColor="#7A6A5A"
+                value={feedback}
+                onChangeText={setFeedback}
+                secureTextEntry
+              />
+      
+    </View>
+
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  view: {
+    backgroundColor: "#fff",
+    alignItems: 'center',
+    justifyContent: 'flex-start',
+    flex: 1,
+  },
+
+  title: {
+    alignItems: 'center',
+    fontSize: 22,
+    fontWeight: 700,
+    textAlign: 'center',
+  }, 
+
+  subtext: {
+    alignItems: 'center',
+    fontSize: 12,
+    marginBottom: 10,
+  },
+
+  card: {
+    backgroundColor: "#EFEFEF",
+    width: "85%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+  },
+
+  subsection: {
+    alignItems: 'flex-start',
+    width: '100%'
+  },
+
+  subtitle: {
+    fontSize: 20,
+    color: 'black',
+    textAlign: 'left',
+    marginTop: 30,
+    marginLeft: 15,
+  },
+  subtitletwo: {
+    fontSize: 20,
+    color: 'black',
+    textAlign: 'left',
+    marginTop: 15,
+    marginLeft: 15,
+  },
+   questiontext: {
+    fontSize: 20,
+    color: 'black',
+    textAlign: 'left',
+    marginTop: 15,
+    marginLeft: 15,
+  },
+
+  bottomcard: {
+    position: 'absolute',
+    backgroundColor: "#EFEFEF",
+    width: "85%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    bottom: 20,
+  },
+
+  label: {
+    color: "#3B2A1A",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
+  },
+  
+  input: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
+  },
+
+});
