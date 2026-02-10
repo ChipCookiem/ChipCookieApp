@@ -7,7 +7,6 @@ export default function aboutus() {
     <View style={styles.view}>
         <Text style={styles.title}>Our Reviews</Text>
         <Text style={styles.subtext}>Read what our loyal customers have to say!</Text>
-        <Link href='/home' style={styles.link}>Home</Link>
         </View>
     
   )

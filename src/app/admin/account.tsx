@@ -1,3 +1,4 @@
+import { supabase } from "@/lib/supabase";
 import { useRouter } from "expo-router";
 import React from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
@@ -6,16 +7,18 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function Account() {
   const router = useRouter();
 
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    router.replace("/welcome");
+  }
+
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.card}>
         <Text style={styles.title}>Account</Text>
         <Text style={styles.sub}>Profile/settings UI goes here.</Text>
 
-        <Pressable
-          style={styles.logoutBtn}
-          onPress={() => router.replace("/signin")}
-        >
+        <Pressable style={styles.logoutBtn} onPress={handleLogout}>
           <Text style={styles.logoutText}>Logout</Text>
         </Pressable>
       </View>

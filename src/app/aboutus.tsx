@@ -9,7 +9,6 @@ export default function aboutus() {
         <Text style={styles.subtext}>
 ChipCookie is a small at home bake to order business, we cater to anyone in need of a sweet treat! Maryam started her business………..
  </Text>
-        <Link href='/home' style={styles.link}>Home</Link>
         </View>
     
   )

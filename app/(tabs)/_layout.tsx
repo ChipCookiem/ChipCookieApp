@@ -16,7 +16,6 @@ export default function TabsLayout() {
           let iconName: any;
 
           if (route.name === "menu") {
-            // List / lines menu icon
             iconName = focused ? "list" : "list-outline";
           } else if (route.name === "order") {
             iconName = focused ? "cart" : "cart-outline";
@@ -29,12 +28,11 @@ export default function TabsLayout() {
           return <Ionicons name={iconName} size={22} color={color} />;
         },
 
-        // Keep your ChipCookie theme
         tabBarActiveTintColor: COLORS.BROWN,
         tabBarInactiveTintColor: COLORS.DARK,
 
         tabBarStyle: {
-          backgroundColor: COLORS.BEIGE, // ✅ Beige bar stays
+          backgroundColor: COLORS.BEIGE,
           borderTopWidth: 0,
           elevation: 0,
         },
