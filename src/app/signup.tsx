@@ -25,7 +25,6 @@ export default function signup() {
       Alert.alert("First and last name are required.")
       return
     }
-<<<<<<< Updated upstream
     if (!email || !password) {
       Alert.alert("Email and password are required.")
       return
@@ -41,14 +40,10 @@ export default function signup() {
   if (error) {
     Alert.alert('Sign up failed', error.message)
     return
-=======
 
-    router.replace({pathname: '/verifyEmail', params: {email: email}});
-    //router.replace('/(tabs)')
->>>>>>> Stashed changes
   }
-
-  router.replace('/(tabs)')
+  router.replace({pathname: '/verifyEmail', params: {email: email}});
+  //router.replace('/(tabs)')
 }
 
   return (
