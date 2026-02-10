@@ -1,6 +1,8 @@
+import { isAdminEmail } from "@/lib/admin";
 import { supabase } from "@/lib/supabase";
 import { router } from "expo-router";
 import React, { useState } from "react";
+import {Ionicons} from "@expo/vector-icons";
 import {
   Alert,
   Pressable,
@@ -15,6 +17,7 @@ export default function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   async function handleSignIn() {
     if (!email.trim() || !password) {
@@ -24,7 +27,7 @@ export default function SignIn() {
 
     setLoading(true);
 
-    const { error } = await supabase.auth.signInWithPassword({
+    const { data, error } = await supabase.auth.signInWithPassword({
       email: email.trim(),
       password,
     });
@@ -33,6 +36,14 @@ export default function SignIn() {
 
     if (error) {
       Alert.alert("Login failed", error.message);
+      return;
+    }
+
+    const signedInEmail =
+      data.user?.email ?? data.session?.user?.email ?? email.trim();
+
+    if (isAdminEmail(signedInEmail)) {
+      router.replace("/admin/menu-editor");
       return;
     }
 
@@ -56,19 +67,40 @@ export default function SignIn() {
         />
 
         <Text style={styles.label}>Password</Text>
+        <View style = {styles.passwordRow}>
         <TextInput
-          style={styles.input}
+          style={styles.passwordInput}
           placeholder="••••••••"
           placeholderTextColor="#7A6A5A"
           value={password}
+          secureTextEntry={!showPassword}
           onChangeText={setPassword}
-          secureTextEntry
+          textAlignVertical= "center"
+          multiline = {false}
         />
 
         <Pressable
+        onPress={() => setShowPassword((v) => !v)}
+        style={styles.eyeButton}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+        >
+
+          <Ionicons
+          name={showPassword ? "eye" : "eye-off"}
+          size={20}
+          color="#6B3F1D"
+          />
+    </Pressable>
+
+    </View>
+
+    <Pressable
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
           onPress={handleSignIn}
-        >
+          >
+
           <Text style={styles.buttonText}>
             {loading ? "Signing in..." : "Sign In"}
           </Text>
@@ -145,5 +177,29 @@ const styles = StyleSheet.create({
     color: "#6B3F1D",
     fontWeight: "700",
   },
+  passwordRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
+    height: 48,
+  },
+
+  passwordInput: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 0,
+    fontSize: 16,
+  },
+
+  eyeButton: {
+    paddingHorizontal: 12,
+    height: "100%",
+    justifyContent: "center",
+  },
+
+
 
 });
