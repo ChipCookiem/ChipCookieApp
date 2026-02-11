@@ -6,7 +6,7 @@ import { supabase } from '@/lib/supabase';
 export default function CreateItem() {
     const [itemName, setItemName] = useState<string>("");
     const [description, setDescription] = useState<string>("");
-    const [price, setPrice] = useState<string>("0.00");
+    const [price, setPrice] = useState<string>("");
     const [itemImage, setItemImage] = useState<string>("");
     const [nutritionLabel, setNuritionLabel] = useState<string>("");
 
