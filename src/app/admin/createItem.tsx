@@ -2,13 +2,14 @@ import { View, Text, Alert, TextInput, Image, StyleSheet, Pressable, ScrollView 
 import React, { useState } from 'react'
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '@/lib/supabase';
+import { decode } from 'base64-arraybuffer';
 
 export default function CreateItem() {
     const [itemName, setItemName] = useState<string>("");
     const [description, setDescription] = useState<string>("");
     const [price, setPrice] = useState<string>("");
-    const [itemImage, setItemImage] = useState<string>("");
-    const [nutritionLabel, setNuritionLabel] = useState<string>("");
+    const [itemImage, setItemImage] = useState<ImagePicker.ImagePickerAsset>();
+    const [nutritionLabel, setNuritionLabel] = useState<ImagePicker.ImagePickerAsset>();
 
     type Folder = "nutrition_labels" | "menu_items";
     
@@ -17,7 +18,7 @@ export default function CreateItem() {
 
         if (!permissionResult.granted) {
             Alert.alert('Permission required', 'Permission to access the media library is required.');
-            return "";
+            return undefined;
         }
 
         let result = await ImagePicker.launchImageLibraryAsync({
@@ -25,19 +26,14 @@ export default function CreateItem() {
             allowsEditing: false,
             aspect: [4, 3],
             quality: 1,
+            base64: true
         });
 
         if (!result.canceled) {
-            return result.assets[0].uri;
+            return result.assets[0];
         }
-        return "";
+        return undefined;
     };
-
-    const uriToBlob = async (uri: string) => {
-        const response = await fetch(uri)
-        const blob = await response.blob()
-        return blob
-    }
 
     const getPublicURL = (imageName: string) => {
         const { data: publicUrlData } = supabase.storage
@@ -48,13 +44,13 @@ export default function CreateItem() {
         return itemImageUrl;
     }
 
-    const uploadImage = async (folder: Folder, imageName: string, imageUri: string) => {
+    const uploadImage = async (folder: Folder, imageName: string, imageFile: ImagePicker.ImagePickerAsset) => {
         const { data: uploadData, error: uploadError } = await supabase.storage
         .from('images') 
-        .upload(`${folder}/${imageName}`, await uriToBlob(imageUri), { 
+        .upload(`${folder}/${imageName}.png`, decode(imageFile.base64!), { 
             cacheControl: '3600',
             contentType: 'image/png',
-            upsert: false,
+            upsert: false
         });
 
         if (uploadError) {
@@ -64,18 +60,25 @@ export default function CreateItem() {
     }
 
     async function handleUpload() {
+        // Check for missing form fields
+        if (!itemName || !description || !price || !itemImage || !nutritionLabel) {
+          Alert.alert("Missing fields", "One or more fields are missing data");
+          return;
+        }
+
+        // Define image file names
         const itemImageName = `item-${Date.now()}`;
         const nutritionLabelName = `nutrition-${Date.now()}`;
         
-        // 1. Upload the image to Supabase Storage
+        // Upload the image to Supabase Storage
         await uploadImage("menu_items", itemImageName, itemImage);
         await uploadImage("nutrition_labels", nutritionLabelName, nutritionLabel);
 
-        // 2. Retrieve the public URL of the uploaded image
+        // Retrieve the public URL of the uploaded image
         const itemImageURL = getPublicURL(itemImageName);
         const nutritionLabelURL = getPublicURL(nutritionLabelName);
 
-        // 3. Insert the image URL and other data into the database table
+        // Insert the image URL and other data into the database table
         const { data: insertData, error: insertError } = await supabase
             .from('menu_items') 
             .insert([
@@ -96,8 +99,8 @@ export default function CreateItem() {
     }
 
     const clearItem = () => {
-        setItemImage("");
-        setNuritionLabel("");
+        setItemImage(undefined);
+        setNuritionLabel(undefined);
         setItemName("");
         setDescription("");
     }
@@ -140,13 +143,13 @@ export default function CreateItem() {
                 <Pressable onPress={async () => setItemImage(await pickImage())} style={styles.button} >
                     <Text style={styles.buttonText}>Choose Item Image</Text>
                 </Pressable>
-                {itemImage && <Image source={{ uri: itemImage }} style={styles.image}/>}
+                {itemImage && <Image source={{ uri: itemImage.uri }} style={styles.image}/>}
 
                 {/* nutrition label */}
                 <Pressable onPress={async () => setNuritionLabel(await pickImage())} style={styles.button} >
                     <Text style={styles.buttonText}>Choose Nutrition Label</Text>
                 </Pressable>
-                {nutritionLabel && <Image source={{ uri: nutritionLabel }} style={styles.image} />}
+                {nutritionLabel && <Image source={{ uri: nutritionLabel.uri }} style={styles.image} />}
 
                 {/* submit button */}
                 <Pressable onPress={handleUpload} style={styles.button} >
