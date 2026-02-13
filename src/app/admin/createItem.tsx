@@ -35,10 +35,10 @@ export default function CreateItem() {
         return undefined;
     };
 
-    const getPublicURL = (imageName: string) => {
+    const getPublicURL = (folder: Folder, imageName: string) => {
         const { data: publicUrlData } = supabase.storage
         .from('images')
-        .getPublicUrl(`public/${imageName}`);
+        .getPublicUrl(`${folder}/${imageName}`);
         
         const itemImageUrl = publicUrlData.publicUrl;
         return itemImageUrl;
@@ -47,7 +47,7 @@ export default function CreateItem() {
     const uploadImage = async (folder: Folder, imageName: string, imageFile: ImagePicker.ImagePickerAsset) => {
         const { data: uploadData, error: uploadError } = await supabase.storage
         .from('images') 
-        .upload(`${folder}/${imageName}.png`, decode(imageFile.base64!), { 
+        .upload(`${folder}/${imageName}`, decode(imageFile.base64!), { 
             cacheControl: '3600',
             contentType: 'image/png',
             upsert: false
@@ -55,7 +55,6 @@ export default function CreateItem() {
 
         if (uploadError) {
             console.error('Upload error:', uploadError);
-            return;
         }
     }
 
@@ -67,16 +66,16 @@ export default function CreateItem() {
         }
 
         // Define image file names
-        const itemImageName = `item-${Date.now()}`;
-        const nutritionLabelName = `nutrition-${Date.now()}`;
+        const itemImageName = `item-${Date.now()}.png`;
+        const nutritionLabelName = `nutrition-${Date.now()}.png`;
         
         // Upload the image to Supabase Storage
         await uploadImage("menu_items", itemImageName, itemImage);
         await uploadImage("nutrition_labels", nutritionLabelName, nutritionLabel);
 
         // Retrieve the public URL of the uploaded image
-        const itemImageURL = getPublicURL(itemImageName);
-        const nutritionLabelURL = getPublicURL(nutritionLabelName);
+        const itemImageURL = getPublicURL("menu_items", itemImageName);
+        const nutritionLabelURL = getPublicURL("nutrition_labels", nutritionLabelName);
 
         // Insert the image URL and other data into the database table
         const { data: insertData, error: insertError } = await supabase
@@ -113,7 +112,7 @@ export default function CreateItem() {
                 <Text style={styles.label}>Name</Text>
                 <TextInput 
                     style={styles.input}
-                    autoCapitalize='sentences'
+                    autoCapitalize='words'
                     placeholder='Chocolate Chip Cookies'
                     value={itemName}
                     onChangeText={setItemName}
@@ -133,7 +132,7 @@ export default function CreateItem() {
                 <TextInput 
                     style={styles.input}
                     autoCapitalize='sentences'
-                    placeholder='$0.00'
+                    placeholder='0.00'
                     keyboardType='numeric'
                     value={price}
                     onChangeText={setPrice}
