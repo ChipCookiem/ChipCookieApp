@@ -50,6 +50,7 @@ export default function MenuEditor() {
       data={items}
       renderItem={({item}) => 
         <MenuItemCard name={item.name} src={item.item_image_url} />}
+      horizontal={false}
       numColumns={2}
     />
   );

@@ -21,6 +21,7 @@ const styles = StyleSheet.create({
     height: 170,
     flex: 1,
     margin: 10,
+    maxWidth: '45%'
   },
   title: {
     color: 'black',
