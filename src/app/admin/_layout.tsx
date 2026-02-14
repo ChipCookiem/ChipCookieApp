@@ -56,6 +56,15 @@ export default function AdminTabLayout() {
   return (
     <Tabs>
       <Tabs.Screen
+        name="orders"
+        options={{
+          title: "Orders",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="receipt-outline" size={size} color={color} />
+          ),
+        }}
+      />
+      <Tabs.Screen
         name="menu-editor"
         options={{
           title: "Menu Editor",
