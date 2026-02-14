@@ -30,10 +30,15 @@ export default function Help() {
                 placeholderTextColor="#7A6A5A"
                 value={feedback}
                 onChangeText={setFeedback}
-                secureTextEntry
+                numberOfLines={4}
+                maxLength={50}
+                multiline={true}
               />
       
     </View>
+
+    
+    <Text style={styles.subtext}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
 
     </View>
   );
@@ -58,6 +63,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     fontSize: 12,
     marginBottom: 10,
+    textAlign: 'center',
   },
 
   card: {
@@ -89,6 +95,7 @@ const styles = StyleSheet.create({
     marginTop: 15,
     marginLeft: 15,
   },
+  
    questiontext: {
     fontSize: 20,
     color: 'black',
@@ -98,7 +105,6 @@ const styles = StyleSheet.create({
   },
 
   bottomcard: {
-    position: 'absolute',
     backgroundColor: "#EFEFEF",
     width: "85%",
     padding: 18,
@@ -107,6 +113,7 @@ const styles = StyleSheet.create({
     borderColor: "#D0D0D0",
     alignItems: "center",
     bottom: 20,
+    marginTop: 100,
   },
 
   label: {
@@ -122,6 +129,14 @@ const styles = StyleSheet.create({
     padding: 12,
     borderWidth: 1,
     borderColor: "#D7C3A6",
+    margin: 12,
+    width: "100%",
+    minHeight: 80,
   },
+
+  image: {
+    width: 48,
+    height: 48,
+  }
 
 });
