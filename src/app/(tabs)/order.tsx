@@ -1,6 +1,8 @@
-import { MENU_ITEMS } from "@/data/menuItems";
+import { CartItem, useCart } from "@/lib/cart";
 import { supabase } from "@/lib/supabase";
-import React, { useMemo, useState } from "react";
+import { Ionicons } from "@expo/vector-icons";
+import { useRouter } from "expo-router";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
@@ -14,19 +16,64 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const FOOTER_HEIGHT = 96;
 
+type MenuItemRow = {
+  id: number;
+  name: string;
+  price: number | null;
+  item_image_url: string | null;
+  is_active: boolean | null;
+};
+
 export default function Order() {
+  const router = useRouter();
+  const { addItems, totalCount: cartCount } = useCart();
+  const [menuItems, setMenuItems] = useState<MenuItemRow[]>([]);
   const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const [submitting, setSubmitting] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadMenu = async () => {
+      const { data, error } = await supabase
+        .from("menu_items")
+        .select("id,name,price,item_image_url,is_active")
+        .eq("is_active", true)
+        .order("id", { ascending: true });
+
+      if (!isMounted) {
+        return;
+      }
+
+      if (error) {
+        setErrorMessage("Unable to load menu items.");
+        setMenuItems([]);
+        setLoading(false);
+        return;
+      }
+
+      setMenuItems(data ?? []);
+      setErrorMessage(null);
+      setLoading(false);
+    };
+
+    loadMenu();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const selectedItems = useMemo(
     () =>
-      MENU_ITEMS.filter((item) => (quantities[item.id] ?? 0) > 0).map(
-        (item) => ({
+      menuItems
+        .filter((item) => (quantities[String(item.id)] ?? 0) > 0)
+        .map((item) => ({
           ...item,
-          quantity: quantities[item.id],
-        })
-      ),
-    [quantities]
+          quantity: quantities[String(item.id)],
+        })),
+    [menuItems, quantities]
   );
 
   const totalCount = useMemo(
@@ -37,7 +84,7 @@ export default function Order() {
   const totalPrice = useMemo(
     () =>
       selectedItems.reduce(
-        (sum, item) => sum + item.price * item.quantity,
+        (sum, item) => sum + (item.price ?? 0) * item.quantity,
         0
       ),
     [selectedItems]
@@ -56,86 +103,75 @@ export default function Order() {
     });
   };
 
-  const handleSubmitOrder = async () => {
-    if (totalCount === 0 || submitting) {
+  const handleAddToCart = async () => {
+    if (totalCount === 0) {
       return;
     }
 
-    setSubmitting(true);
+    const cartItems: CartItem[] = selectedItems.map((item) => ({
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      item_image_url: item.item_image_url,
+      quantity: item.quantity,
+    }));
 
-    const { data: sessionData, error: sessionError } =
-      await supabase.auth.getSession();
-
-    if (sessionError || !sessionData.session?.user) {
-      setSubmitting(false);
-      Alert.alert("Sign in required", "Please sign in to place an order.");
-      return;
-    }
-
-    const userId = sessionData.session.user.id;
-
-    const { data: order, error: orderError } = await supabase
-      .from("orders")
-      .insert({
-        user_id: userId,
-        status: "pending",
-        notes: null,
-      })
-      .select("id")
-      .single();
-
-    if (orderError || !order) {
-      setSubmitting(false);
-      Alert.alert("Order failed", "Could not create the order.");
-      return;
-    }
-
-    const orderItemsPayload = selectedItems.map((item) => {
-      const menuItemId = Number(item.id);
-      return {
-        order_id: order.id,
-        menu_item_id: Number.isNaN(menuItemId) ? item.id : menuItemId,
-        quantity: item.quantity,
-        unit_price: item.price,
-      };
-    });
-
-    const { error: itemsError } = await supabase
-      .from("order_items")
-      .insert(orderItemsPayload);
-
-    if (itemsError) {
-      setSubmitting(false);
-      Alert.alert("Order failed", "Could not add order items.");
-      return;
-    }
-
+    await addItems(cartItems);
     setQuantities({});
-    setSubmitting(false);
-    Alert.alert("Order placed", "Your order has been submitted.");
+    Alert.alert("Added to cart", "Your items are in the cart.");
   };
 
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.header}>
-        <Text style={styles.title}>Order</Text>
-        <Text style={styles.sub}>Select how many cookies you want.</Text>
+        <View>
+          <Text style={styles.title}>Order</Text>
+          <Text style={styles.sub}>Select how many cookies you want.</Text>
+        </View>
+        <Pressable
+          style={({ pressed }) => [
+            styles.cartButton,
+            pressed && { opacity: 0.75 },
+          ]}
+          onPress={() => router.push("/cart")}
+        >
+          <Ionicons name="cart" size={20} color="#3B2A1A" />
+          {cartCount > 0 ? (
+            <View style={styles.cartBadge}>
+              <Text style={styles.cartBadgeText}>{cartCount}</Text>
+            </View>
+          ) : null}
+        </Pressable>
       </View>
 
+      {loading ? <Text style={styles.statusText}>Loading menu...</Text> : null}
+      {errorMessage ? (
+        <Text style={styles.statusText}>{errorMessage}</Text>
+      ) : null}
+
       <FlatList
-        data={MENU_ITEMS}
-        keyExtractor={(item) => item.id}
+        data={menuItems}
+        keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
         renderItem={({ item }) => {
-          const qty = quantities[item.id] ?? 0;
+          const qty = quantities[String(item.id)] ?? 0;
           return (
             <View style={styles.itemCard}>
-              <Image source={item.image} style={styles.itemImage} />
+              {item.item_image_url ? (
+                <Image
+                  source={{ uri: item.item_image_url }}
+                  style={styles.itemImage}
+                />
+              ) : (
+                <View style={styles.itemImagePlaceholder}>
+                  <Text style={styles.placeholderText}>No Image</Text>
+                </View>
+              )}
               <View style={styles.itemInfo}>
                 <View style={styles.itemHeaderRow}>
                   <Text style={styles.itemName}>{item.name}</Text>
                   <Text style={styles.itemPrice}>
-                    {formatCurrency(item.price)}
+                    {item.price !== null ? formatCurrency(item.price) : "—"}
                   </Text>
                 </View>
                 <View style={styles.stepper}>
@@ -145,7 +181,7 @@ export default function Order() {
                       pressed && { opacity: 0.75 },
                       qty === 0 && styles.stepperButtonDisabled,
                     ]}
-                    onPress={() => updateQuantity(item.id, -1)}
+                    onPress={() => updateQuantity(String(item.id), -1)}
                     disabled={qty === 0}
                   >
                     <Text style={styles.stepperText}>−</Text>
@@ -158,7 +194,7 @@ export default function Order() {
                       styles.stepperButton,
                       pressed && { opacity: 0.75 },
                     ]}
-                    onPress={() => updateQuantity(item.id, 1)}
+                    onPress={() => updateQuantity(String(item.id), 1)}
                   >
                     <Text style={styles.stepperText}>+</Text>
                   </Pressable>
@@ -184,13 +220,13 @@ export default function Order() {
           style={({ pressed }) => [
             styles.submitButton,
             pressed && { opacity: 0.85 },
-            (totalCount === 0 || submitting) && styles.submitButtonDisabled,
+            totalCount === 0 && styles.submitButtonDisabled,
           ]}
-          onPress={handleSubmitOrder}
-          disabled={totalCount === 0 || submitting}
+          onPress={handleAddToCart}
+          disabled={totalCount === 0}
         >
           <Text style={styles.submitButtonText}>
-            {submitting ? "Submitting..." : "Place Order"}
+            Add to Cart
           </Text>
         </Pressable>
       </View>
@@ -207,6 +243,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
   title: {
     fontSize: 26,
@@ -216,6 +255,31 @@ const styles = StyleSheet.create({
   sub: {
     marginTop: 6,
     color: "#5C4A3A",
+  },
+  cartButton: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: "#F3E7D3",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  cartBadge: {
+    position: "absolute",
+    top: -4,
+    right: -4,
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: "#6B3F1D",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 4,
+  },
+  cartBadgeText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "800",
   },
   listContent: {
     paddingHorizontal: 18,
@@ -234,6 +298,17 @@ const styles = StyleSheet.create({
     height: 64,
     borderRadius: 14,
     marginRight: 14,
+  },
+  itemImagePlaceholder: {
+    width: 64,
+    height: 64,
+    borderRadius: 14,
+    marginRight: 14,
+    backgroundColor: "#FDF7EE",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#E4D5C3",
   },
   itemInfo: {
     flex: 1,
@@ -311,6 +386,16 @@ const styles = StyleSheet.create({
     fontSize: 13,
     fontWeight: "600",
     color: "#6B3F1D",
+  },
+  statusText: {
+    paddingHorizontal: 18,
+    color: "rgba(59,42,26,0.7)",
+    marginBottom: 4,
+  },
+  placeholderText: {
+    fontSize: 10,
+    color: "rgba(59,42,26,0.6)",
+    textAlign: "center",
   },
   submitButton: {
     backgroundColor: "#6B3F1D",

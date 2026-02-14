@@ -1,3 +1,4 @@
+import { CartProvider } from "@/lib/cart";
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
@@ -11,56 +12,63 @@ const COLORS = {
 
 export default function TabsLayout() {
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        sceneContainerStyle: { backgroundColor: COLORS.WHITE },
-        tabBarStyle: {
-          backgroundColor: COLORS.WHITE,
-          borderTopColor: COLORS.BEIGE,
-          height: 80,
-          paddingTop: 10,
-        },
-        tabBarActiveTintColor: COLORS.BROWN,
-        tabBarInactiveTintColor: COLORS.DARK,
-      }}
-    >
-      <Tabs.Screen
-        name="menu"
-        options={{
-          title: "Menu",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="restaurant" size={size} color={color} />
-          ),
+    <CartProvider>
+      <Tabs
+        screenOptions={{
+          headerShown: false,
+          tabBarStyle: {
+            backgroundColor: COLORS.WHITE,
+            borderTopColor: COLORS.BEIGE,
+            height: 80,
+            paddingTop: 10,
+          },
+          tabBarActiveTintColor: COLORS.BROWN,
+          tabBarInactiveTintColor: COLORS.DARK,
         }}
-      />
-      <Tabs.Screen
-        name="order"
-        options={{
-          title: "Order",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="cart" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="previous"
-        options={{
-          title: "Previous",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="time" size={size} color={color} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="account"
-        options={{
-          title: "Account",
-          tabBarIcon: ({ color, size }) => (
-            <Ionicons name="person" size={size} color={color} />
-          ),
-        }}
-      />
-    </Tabs>
+      >
+        <Tabs.Screen
+          name="menu"
+          options={{
+            title: "Menu",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="restaurant" size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="order"
+          options={{
+            title: "Order",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="cart" size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="previous"
+          options={{
+            title: "Previous",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="time" size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="account"
+          options={{
+            title: "Account",
+            tabBarIcon: ({ color, size }) => (
+              <Ionicons name="person" size={size} color={color} />
+            ),
+          }}
+        />
+        <Tabs.Screen
+          name="cart"
+          options={{
+            href: null,
+          }}
+        />
+      </Tabs>
+    </CartProvider>
   );
 }
