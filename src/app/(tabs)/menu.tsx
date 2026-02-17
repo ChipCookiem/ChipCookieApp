@@ -1,6 +1,14 @@
 import React from "react";
-import { FlatList, Image, StyleSheet, Text, View } from "react-native";
+import {
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useCart } from "../../context/CartContext";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -14,6 +22,7 @@ type MenuItem = {
   name: string;
   description: string;
   image: any;
+  price: number;
 };
 
 const MENU_ITEMS: MenuItem[] = [
@@ -22,10 +31,13 @@ const MENU_ITEMS: MenuItem[] = [
     name: "Chocolate Chip",
     description: "Classic buttery cookie packed with chocolate chips.",
     image: require("../../../assets/images/chocolatechip.png"),
+    price: 1.5,
   },
 ];
 
 export default function MenuScreen() {
+  const { addItem } = useCart();
+
   return (
     <SafeAreaView style={styles.screen}>
       <Text style={styles.header}>Menu</Text>
@@ -37,9 +49,24 @@ export default function MenuScreen() {
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Image source={item.image} style={styles.image} />
+
             <View style={{ flex: 1 }}>
               <Text style={styles.name}>{item.name}</Text>
               <Text style={styles.desc}>{item.description}</Text>
+
+              <Text style={styles.price}>${item.price.toFixed(2)}</Text>
+
+              <Pressable
+                onPress={() =>
+                  addItem({ id: item.id, name: item.name, price: item.price })
+                }
+                style={({ pressed }) => [
+                  styles.addBtn,
+                  pressed && { opacity: 0.85 },
+                ]}
+              >
+                <Text style={styles.addBtnText}>Add to cart</Text>
+              </Pressable>
             </View>
           </View>
         )}
@@ -86,5 +113,25 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "rgba(59,42,26,0.75)",
     lineHeight: 18,
+  },
+
+  price: {
+    marginTop: 6,
+    fontWeight: "800",
+    color: COLORS.DARK,
+  },
+
+  addBtn: {
+    marginTop: 10,
+    backgroundColor: COLORS.BROWN,
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    alignSelf: "flex-start",
+  },
+
+  addBtnText: {
+    color: "#FFFFFF",
+    fontWeight: "900",
   },
 });
