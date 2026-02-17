@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import {
   Alert,
   FlatList,
+  Modal,
   Pressable,
   StyleSheet,
   Text,
@@ -22,6 +23,8 @@ export default function OrderScreen() {
   const { items, totalCount, totalPrice, setItemQuantity, clearCart, refresh } =
     useCart();
   const [submitting, setSubmitting] = useState(false);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [placedOrderNumber, setPlacedOrderNumber] = useState<string>("");
   const taxRate = 0.06;
   const taxes = totalPrice * taxRate;
   const grandTotal = totalPrice + taxes;
@@ -57,7 +60,7 @@ export default function OrderScreen() {
         status: "pending",
         notes: null,
       })
-      .select("id")
+      .select("*")
       .single();
 
     if (orderError || !order) {
@@ -93,11 +96,43 @@ export default function OrderScreen() {
 
     await clearCart();
     setSubmitting(false);
-    Alert.alert("Order placed", "Your order has been submitted.");
+    const orderNumber = String(order.order_number ?? order.id ?? "");
+    setPlacedOrderNumber(orderNumber);
+    setShowSuccessModal(true);
   };
 
   return (
     <SafeAreaView style={styles.screen}>
+      <Modal
+        transparent
+        visible={showSuccessModal}
+        animationType="fade"
+        onRequestClose={() => setShowSuccessModal(false)}
+      >
+        <View style={styles.successOverlay}>
+          <View style={styles.successCard}>
+            <Text style={styles.successTitle}>Order received!</Text>
+            <Text style={styles.successBody}>
+              We got your order and our team is getting everything ready. Your
+              order is officially in the oven!
+            </Text>
+            <View style={styles.orderBadge}>
+              <Text style={styles.orderBadgeLabel}>Order #</Text>
+              <Text style={styles.orderBadgeValue}>{placedOrderNumber}</Text>
+            </View>
+            <Pressable
+              style={({ pressed }) => [
+                styles.successButton,
+                pressed && { opacity: 0.9 },
+              ]}
+              onPress={() => setShowSuccessModal(false)}
+            >
+              <Text style={styles.successButtonText}>Awesome!</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
       <Text style={styles.header}>Your Cart</Text>
 
       {items.length === 0 ? (
@@ -250,4 +285,67 @@ const styles = StyleSheet.create({
     backgroundColor: "#B8A690",
   },
   checkoutText: { color: "#fff", fontWeight: "900", fontSize: 16 },
+
+  successOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(23,17,10,0.45)",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  successCard: {
+    backgroundColor: COLORS.BEIGE,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 2,
+    borderColor: "rgba(107,63,29,0.2)",
+  },
+  successTitle: {
+    color: COLORS.DARK,
+    fontSize: 27,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+  successBody: {
+    marginTop: 10,
+    color: "rgba(59,42,26,0.86)",
+    textAlign: "center",
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "600",
+  },
+  orderBadge: {
+    marginTop: 16,
+    backgroundColor: COLORS.WHITE,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(107,63,29,0.25)",
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    alignItems: "center",
+  },
+  orderBadgeLabel: {
+    color: "rgba(59,42,26,0.65)",
+    fontSize: 12,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.7,
+  },
+  orderBadgeValue: {
+    marginTop: 4,
+    color: COLORS.BROWN,
+    fontSize: 22,
+    fontWeight: "900",
+  },
+  successButton: {
+    marginTop: 18,
+    backgroundColor: COLORS.BROWN,
+    borderRadius: 14,
+    paddingVertical: 13,
+    alignItems: "center",
+  },
+  successButtonText: {
+    color: COLORS.WHITE,
+    fontSize: 16,
+    fontWeight: "900",
+  },
 });
