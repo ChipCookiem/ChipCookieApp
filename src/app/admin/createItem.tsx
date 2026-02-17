@@ -1,4 +1,4 @@
-import { View, Text, Alert, TextInput, Image, StyleSheet, Pressable, ScrollView } from 'react-native'
+import { View, Text, Alert, TextInput, Image, StyleSheet, Pressable, ScrollView, Switch } from 'react-native'
 import React, { useState } from 'react'
 import * as ImagePicker from 'expo-image-picker';
 import { supabase } from '@/lib/supabase';
@@ -10,6 +10,7 @@ export default function CreateItem() {
   const [price, setPrice] = useState<string>("");
   const [itemImage, setItemImage] = useState<ImagePicker.ImagePickerAsset>();
   const [nutritionLabel, setNuritionLabel] = useState<ImagePicker.ImagePickerAsset>();
+  const [isHidden, setIsHidden] = useState(false);
   
   const pickImage = async () => {
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
@@ -69,13 +70,14 @@ export default function CreateItem() {
     const { data: insertData, error: insertError } = await supabase
       .from('menu_items') 
       .insert([
-      { 
+        { 
           name: itemName, 
           description: description, 
           price: price,
           item_image_url: itemImageURL,
-          nutrition_label_url: nutritionLabelURL
-      },
+          nutrition_label_url: nutritionLabelURL,
+          is_active: !isHidden 
+        },
       ]);
 
     if (insertError) {
@@ -107,6 +109,7 @@ export default function CreateItem() {
     setPrice("");
     setItemImage(undefined);
     setNuritionLabel(undefined);
+    setIsHidden(false);
   }
 
   return (
@@ -142,6 +145,14 @@ export default function CreateItem() {
               keyboardType='numeric'
               value={price}
               onChangeText={setPrice}
+          />
+
+          <Text style={styles.label}>Hidden</Text>
+          <Switch 
+            value={isHidden} 
+            onValueChange={setIsHidden} 
+            trackColor={{false: 'gray', true: 'green'}} //for android
+            ios_backgroundColor={'gray'} // for ios
           />
 
           {/* Item image */}
@@ -204,6 +215,7 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginTop: 10,
     marginBottom: 4,
+    marginRight: 5,
   },
 
   input: {
@@ -269,6 +281,11 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     margin: 'auto'
+  },
+
+  switchContainer: {
+    flexDirection: 'row',
+    marginTop: 18,
   }
 
 });
