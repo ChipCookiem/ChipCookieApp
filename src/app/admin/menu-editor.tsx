@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import MenuItemCard from "@/src/components/menu-item-card";
 import React, { useEffect, useState } from "react";
-import { FlatList, ScrollView, StyleSheet, Text, View } from "react-native";
+import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type MenuItem = { 
@@ -17,6 +17,7 @@ type MenuItem = {
 
 export default function MenuEditor() {
   const [items, setItems] = useState<MenuItem[] | null>();
+  const [search, setSearch] = useState("");
 
   async function loadMenuItems() {
     //fetch data from menu-items table
@@ -29,7 +30,14 @@ export default function MenuEditor() {
       setItems(null);
       return;
     }
-    setItems(data);
+    
+    if (!search) {
+      setItems(data);
+      return;
+    }
+
+    const filteredData = data.filter(item => item.name.toLowerCase().includes(search.toLowerCase()))
+    setItems(filteredData);
   }
 
   useEffect(() => {
@@ -45,18 +53,30 @@ export default function MenuEditor() {
   }
 
   return (
-    <FlatList 
-      contentContainerStyle={styles.itemsList}
-      data={items}
-      renderItem={({item}) => 
-        <MenuItemCard name={item.name} src={item.item_image_url} />}
-      horizontal={false}
-      numColumns={2}
-    />
+    <View style={styles.container}>
+      <TextInput 
+        onChangeText={setSearch} 
+        value={search} 
+        placeholder="Search"
+        autoCorrect={true}
+        style={styles.input}
+      />
+      <FlatList
+        data={items}
+        renderItem={({item}) => 
+          <MenuItemCard name={item.name} src={item.item_image_url} />}
+        horizontal={false}
+        numColumns={2}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: 'white'
+  },
   card: {
     backgroundColor: "#F3E7D3",
     borderRadius: 22,
@@ -69,8 +89,11 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 10,
   },
-  itemsList: {
-    flex: 1,
-    backgroundColor: 'white',
-  }
+  input: {
+    backgroundColor: "#ffffff",
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
+  },
 });
