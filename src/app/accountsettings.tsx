@@ -10,15 +10,17 @@ export default function Account_Settings() {
     const [newEmail, setnewEmail] = useState("");
     const [password, setPassword] = useState("");
     const [newPassword, setnewPassword] = useState("")
+    const [confirmnewPassword, setconfirmnewPassword] = useState("");
     const [isChangingEmail, setIsChangingEmail] = useState(false);
     const [isChangingPassword, setIsChangingPassword] = useState(false);
+    
    
     async function handlenewEmail() {
         setIsChangingEmail(true);
 
         const {error} =await supabase.auth.updateUser({
             email: newEmail.trim(),
-    });
+        })
 
     if (error) {
           Alert.alert("Your email was not updated. Please try again later.", error.message);
@@ -30,6 +32,32 @@ export default function Account_Settings() {
         });
         setIsChangingEmail(false);
     }
+
+
+
+    async function handlenewPassword() {
+        setIsChangingPassword(true);
+
+        const {error} =await supabase.auth.updateUser({
+            password: newPassword.trim(),
+    });
+
+    if (error) {
+          Alert.alert("Your password was not updated. Please try again later.", error.message);
+          return;
+        }
+    if(!password || !newPassword || !confirmnewPassword){
+        Alert.alert("Please fill in all boxes")
+    }
+
+    if(newPassword !== confirmnewPassword){
+        Alert.alert("Passwords do not match")
+    }
+
+         Alert.alert("Password changed!");
+
+        setIsChangingPassword(false);
+    };
 
 
 
@@ -50,7 +78,6 @@ export default function Account_Settings() {
           placeholderTextColor="#7A6A5A"
           value={currentemail}
           onChangeText={setcurrentEmail}
-          secureTextEntry
         />
         
         <Text style={styles.label}>New email</Text>
@@ -60,7 +87,6 @@ export default function Account_Settings() {
           placeholderTextColor="#7A6A5A"
           value={newEmail}
           onChangeText={setnewEmail}
-          secureTextEntry
         />
 
         <Pressable
@@ -80,7 +106,7 @@ export default function Account_Settings() {
             <Text style={styles.label}>Current password</Text>
         <TextInput
           style={styles.input}
-          placeholder="••••••••"
+          placeholder="••••••••••••••••••••••"
           placeholderTextColor="#7A6A5A"
           value={password}
           onChangeText={setPassword}
@@ -90,25 +116,31 @@ export default function Account_Settings() {
         <Text style={styles.label}>New password</Text>
         <TextInput
           style={styles.input}
-          placeholder="••••••••"
+          placeholder="••••••••••••••••••••••"
           placeholderTextColor="#7A6A5A"
-          value={password}
-          onChangeText={setPassword}
+          value={newPassword}
+          onChangeText={setnewPassword}
           secureTextEntry
         />
 
-        <Text style={styles.subtext}>Password requirements go here</Text>
 
         <Text style={styles.label}>Confirm new password</Text>
         <TextInput
           style={styles.input}
-          placeholder="••••••••"
+          placeholder="••••••••••••••••••••••"
           placeholderTextColor="#7A6A5A"
-          value={password}
-          onChangeText={setPassword}
+          value={confirmnewPassword}
+          onChangeText={setconfirmnewPassword}
           secureTextEntry
         />
-        <Text style={styles.subtext}>if they match go here</Text>
+         <Pressable
+                  style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+                  onPress={handlenewPassword}
+                >
+                  <Text style={styles.label}>
+                    { isChangingPassword ? "Changing..." : "Update"}
+                  </Text>
+                </Pressable>
 
 
         
@@ -152,9 +184,11 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginBottom: 10,
     textAlign: 'center',
+    fontWeight: 700,
   },
 
   input: {
+    width: 170,
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 12,
