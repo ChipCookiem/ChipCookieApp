@@ -22,6 +22,9 @@ export default function OrderScreen() {
   const { items, totalCount, totalPrice, setItemQuantity, clearCart, refresh } =
     useCart();
   const [submitting, setSubmitting] = useState(false);
+  const taxRate = 0.06;
+  const taxes = totalPrice * taxRate;
+  const grandTotal = totalPrice + taxes;
 
   useEffect(() => {
     refresh();
@@ -135,9 +138,21 @@ export default function OrderScreen() {
 
           <View style={styles.summary}>
             <View style={styles.summaryRow}>
-              <Text style={styles.summaryLabel}>Total</Text>
+              <Text style={styles.summaryLabel}>Subtotal</Text>
               <Text style={styles.summaryValue}>
                 {formatCurrency(totalPrice)}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Taxes (6%)</Text>
+              <Text style={styles.summaryValue}>
+                {formatCurrency(taxes)}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.totalLabel}>Total</Text>
+              <Text style={styles.totalValue}>
+                {formatCurrency(grandTotal)}
               </Text>
             </View>
             <Text style={styles.summaryCount}>
@@ -221,6 +236,8 @@ const styles = StyleSheet.create({
   summaryLabel: { color: COLORS.DARK, fontWeight: "700" },
   summaryValue: { color: COLORS.DARK, fontWeight: "800" },
   summaryCount: { color: "rgba(59,42,26,0.75)" },
+  totalLabel: { color: COLORS.DARK, fontWeight: "900", fontSize: 16 },
+  totalValue: { color: COLORS.DARK, fontWeight: "900", fontSize: 16 },
 
   checkoutBtn: {
     marginTop: 12,
