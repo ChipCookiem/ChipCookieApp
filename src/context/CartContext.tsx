@@ -1,58 +1,193 @@
-import React, { createContext, useContext, useMemo, useState } from "react";
+import { supabase } from "@/lib/supabase";
+import React, {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
-type CartItem = {
-  id: string;
+export type CartItem = {
+  id: number;
   name: string;
-  price: number;
-  qty: number;
+  price: number | null;
+  item_image_url: string | null;
+  quantity: number;
 };
 
 type CartContextType = {
   items: CartItem[];
-  addItem: (item: { id: string; name: string; price: number }) => void;
-  removeItem: (id: string) => void;
-  clearCart: () => void;
-  subtotal: number;
+  totalCount: number;
+  totalPrice: number;
+  addItems: (items: CartItem[]) => Promise<void>;
+  setItemQuantity: (id: number, quantity: number) => Promise<void>;
+  clearCart: () => Promise<void>;
+  refresh: () => Promise<void>;
 };
 
 const CartContext = createContext<CartContextType | null>(null);
 
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
+  const [userId, setUserId] = useState<string | null>(null);
 
-  const addItem: CartContextType["addItem"] = (item) => {
-    setItems((prev) => {
-      const existing = prev.find((x) => x.id === item.id);
-      if (existing) {
-        return prev.map((x) =>
-          x.id === item.id ? { ...x, qty: x.qty + 1 } : x,
-        );
+  const loadCart = useCallback(async (uid: string) => {
+    const { data, error } = await supabase
+      .from("cart_items")
+      .select(
+        "menu_item_id, quantity, menu_items ( id, name, price, item_image_url )"
+      )
+      .eq("user_id", uid)
+      .order("menu_item_id", { ascending: true });
+
+    if (error) {
+      return;
+    }
+
+    const nextItems =
+      data?.map((row) => ({
+        id: row.menu_items?.id ?? row.menu_item_id,
+        name: row.menu_items?.name ?? "Item",
+        price: row.menu_items?.price ?? 0,
+        item_image_url: row.menu_items?.item_image_url ?? null,
+        quantity: row.quantity,
+      })) ?? [];
+
+    setItems(nextItems);
+  }, []);
+
+  useEffect(() => {
+    let mounted = true;
+
+    supabase.auth.getSession().then(({ data }) => {
+      if (!mounted) return;
+      const uid = data.session?.user.id ?? null;
+      setUserId(uid);
+      if (uid) {
+        loadCart(uid);
+      } else {
+        setItems([]);
       }
-      return [...prev, { ...item, qty: 1 }];
     });
-  };
 
-  const removeItem: CartContextType["removeItem"] = (id) => {
-    setItems((prev) =>
-      prev
-        .map((x) => (x.id === id ? { ...x, qty: x.qty - 1 } : x))
-        .filter((x) => x.qty > 0),
+    const { data: sub } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        const uid = session?.user.id ?? null;
+        setUserId(uid);
+        if (uid) {
+          loadCart(uid);
+        } else {
+          setItems([]);
+        }
+      }
     );
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, [loadCart]);
+
+  const addItems = async (newItems: CartItem[]) => {
+    setItems((prev) => {
+      const next = [...prev];
+      newItems.forEach((incoming) => {
+        const index = next.findIndex((item) => item.id === incoming.id);
+        if (index === -1) {
+          next.push({ ...incoming });
+        } else {
+          const existing = next[index];
+          next[index] = {
+            ...existing,
+            quantity: existing.quantity + incoming.quantity,
+            price: incoming.price ?? existing.price,
+            name: incoming.name,
+            item_image_url: incoming.item_image_url ?? existing.item_image_url,
+          };
+        }
+      });
+      return next.filter((item) => item.quantity > 0);
+    });
+
+    if (!userId) {
+      return;
+    }
+
+    const payload = newItems.map((item) => ({
+      user_id: userId,
+      menu_item_id: item.id,
+      quantity: item.quantity,
+    }));
+
+    await supabase
+      .from("cart_items")
+      .upsert(payload, { onConflict: "user_id,menu_item_id" });
   };
 
-  const clearCart = () => setItems([]);
+  const setItemQuantity = async (id: number, quantity: number) => {
+    setItems((prev) => {
+      const next = prev.map((item) =>
+        item.id === id ? { ...item, quantity } : item
+      );
+      return next.filter((item) => item.quantity > 0);
+    });
 
-  const subtotal = useMemo(
-    () => items.reduce((sum, x) => sum + x.price * x.qty, 0),
-    [items],
+    if (!userId) {
+      return;
+    }
+
+    if (quantity <= 0) {
+      await supabase
+        .from("cart_items")
+        .delete()
+        .eq("user_id", userId)
+        .eq("menu_item_id", id);
+      return;
+    }
+
+    await supabase
+      .from("cart_items")
+      .upsert(
+        { user_id: userId, menu_item_id: id, quantity },
+        { onConflict: "user_id,menu_item_id" }
+      );
+  };
+
+  const clearCart = async () => {
+    setItems([]);
+    if (!userId) {
+      return;
+    }
+    await supabase.from("cart_items").delete().eq("user_id", userId);
+  };
+
+  const refresh = async () => {
+    if (!userId) {
+      return;
+    }
+    await loadCart(userId);
+  };
+
+  const totalCount = useMemo(
+    () => items.reduce((sum, item) => sum + item.quantity, 0),
+    [items]
+  );
+
+  const totalPrice = useMemo(
+    () =>
+      items.reduce((sum, item) => sum + (item.price ?? 0) * item.quantity, 0),
+    [items]
   );
 
   const value: CartContextType = {
     items,
-    addItem,
-    removeItem,
+    totalCount,
+    totalPrice,
+    addItems,
+    setItemQuantity,
     clearCart,
-    subtotal,
+    refresh,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;

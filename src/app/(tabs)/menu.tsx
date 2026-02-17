@@ -1,4 +1,5 @@
-import React from "react";
+import { supabase } from "@/lib/supabase";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   FlatList,
   Image,
@@ -8,7 +9,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useCart } from "../../context/CartContext";
+import { CartItem, useCart } from "../../context/CartContext";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -17,59 +18,169 @@ const COLORS = {
   DARK: "#3B2A1A",
 };
 
-type MenuItem = {
-  id: string;
+type MenuItemRow = {
+  id: number;
   name: string;
-  description: string;
-  image: any;
-  price: number;
+  description: string | null;
+  price: number | null;
+  item_image_url: string | null;
+  is_active: boolean | null;
 };
 
-const MENU_ITEMS: MenuItem[] = [
-  {
-    id: "1",
-    name: "Chocolate Chip",
-    description: "Classic buttery cookie packed with chocolate chips.",
-    image: require("../../../assets/images/chocolatechip.png"),
-    price: 1.5,
-  },
-];
-
 export default function MenuScreen() {
-  const { addItem } = useCart();
+  const { addItems } = useCart();
+  const [items, setItems] = useState<MenuItemRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [quantities, setQuantities] = useState<Record<number, number>>({});
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadMenu = async () => {
+      const { data, error } = await supabase
+        .from("menu_items")
+        .select("id,name,description,price,item_image_url,is_active")
+        .eq("is_active", true)
+        .order("id", { ascending: true });
+
+      if (!isMounted) {
+        return;
+      }
+
+      if (error) {
+        setErrorMessage("Unable to load menu items.");
+        setItems([]);
+        setLoading(false);
+        return;
+      }
+
+      setItems(data ?? []);
+      setErrorMessage(null);
+      setLoading(false);
+    };
+
+    loadMenu();
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
+  const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
+
+  const updateQuantity = (id: number, delta: number) => {
+    setQuantities((prev) => {
+      const next = Math.max(0, (prev[id] ?? 0) + delta);
+      if (next === 0) {
+        const { [id]: _removed, ...rest } = prev;
+        return rest;
+      }
+      return { ...prev, [id]: next };
+    });
+  };
+
+  const handleAddToCart = async (item: MenuItemRow) => {
+    const qty = quantities[item.id] ?? 0;
+    if (qty === 0) {
+      return;
+    }
+
+    const cartItem: CartItem = {
+      id: item.id,
+      name: item.name,
+      price: item.price ?? 0,
+      item_image_url: item.item_image_url,
+      quantity: qty,
+    };
+
+    await addItems([cartItem]);
+    setQuantities((prev) => {
+      const { [item.id]: _removed, ...rest } = prev;
+      return rest;
+    });
+  };
 
   return (
     <SafeAreaView style={styles.screen}>
       <Text style={styles.header}>Menu</Text>
 
+      {loading ? <Text style={styles.statusText}>Loading menu...</Text> : null}
+      {errorMessage ? (
+        <Text style={styles.statusText}>{errorMessage}</Text>
+      ) : null}
+
       <FlatList
         style={{ backgroundColor: COLORS.WHITE }}
-        data={MENU_ITEMS}
-        keyExtractor={(item) => item.id}
-        renderItem={({ item }) => (
-          <View style={styles.card}>
-            <Image source={item.image} style={styles.image} />
+        data={items}
+        keyExtractor={(item) => item.id.toString()}
+        renderItem={({ item }) => {
+          const qty = quantities[item.id] ?? 0;
+          return (
+            <View style={styles.card}>
+              {item.item_image_url ? (
+                <Image source={{ uri: item.item_image_url }} style={styles.image} />
+              ) : (
+                <View style={styles.imagePlaceholder}>
+                  <Text style={styles.placeholderText}>No Image</Text>
+                </View>
+              )}
 
-            <View style={{ flex: 1 }}>
-              <Text style={styles.name}>{item.name}</Text>
-              <Text style={styles.desc}>{item.description}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.name}>{item.name}</Text>
+                {item.description ? (
+                  <Text style={styles.desc}>{item.description}</Text>
+                ) : null}
 
-              <Text style={styles.price}>${item.price.toFixed(2)}</Text>
+                <View style={styles.priceRow}>
+                  <Text style={styles.price}>
+                    {item.price !== null ? formatCurrency(item.price) : "—"}
+                  </Text>
+                </View>
 
-              <Pressable
-                onPress={() =>
-                  addItem({ id: item.id, name: item.name, price: item.price })
-                }
-                style={({ pressed }) => [
-                  styles.addBtn,
-                  pressed && { opacity: 0.85 },
-                ]}
-              >
-                <Text style={styles.addBtnText}>Add to cart</Text>
-              </Pressable>
+                <View style={styles.controlsRow}>
+                  <View style={styles.stepper}>
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.stepperButton,
+                        pressed && { opacity: 0.75 },
+                        qty === 0 && styles.stepperButtonDisabled,
+                      ]}
+                      onPress={() => updateQuantity(item.id, -1)}
+                      disabled={qty === 0}
+                    >
+                      <Text style={styles.stepperText}>−</Text>
+                    </Pressable>
+
+                    <Text style={styles.quantity}>{qty}</Text>
+
+                    <Pressable
+                      style={({ pressed }) => [
+                        styles.stepperButton,
+                        pressed && { opacity: 0.75 },
+                      ]}
+                      onPress={() => updateQuantity(item.id, 1)}
+                    >
+                      <Text style={styles.stepperText}>+</Text>
+                    </Pressable>
+                  </View>
+
+                  <Pressable
+                    onPress={() => handleAddToCart(item)}
+                    style={({ pressed }) => [
+                      styles.addBtn,
+                      pressed && { opacity: 0.85 },
+                      qty === 0 && styles.addBtnDisabled,
+                    ]}
+                    disabled={qty === 0}
+                  >
+                    <Text style={styles.addBtnText}>Add to cart</Text>
+                  </Pressable>
+                </View>
+              </View>
             </View>
-          </View>
-        )}
+          );
+        }}
         contentContainerStyle={{
           paddingBottom: 24,
           backgroundColor: COLORS.WHITE,
@@ -105,6 +216,21 @@ const styles = StyleSheet.create({
     borderRadius: 14,
     backgroundColor: "#fff",
   },
+  imagePlaceholder: {
+    width: 78,
+    height: 78,
+    borderRadius: 14,
+    backgroundColor: "#FDF7EE",
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "#E4D5C3",
+  },
+  placeholderText: {
+    fontSize: 11,
+    color: "rgba(59,42,26,0.6)",
+    textAlign: "center",
+  },
 
   name: { fontSize: 18, fontWeight: "900", color: COLORS.DARK },
 
@@ -115,23 +241,66 @@ const styles = StyleSheet.create({
     lineHeight: 18,
   },
 
-  price: {
+  priceRow: {
     marginTop: 6,
+  },
+  price: {
+    fontSize: 14,
     fontWeight: "800",
+    color: COLORS.BROWN,
+  },
+
+  controlsRow: {
+    marginTop: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  stepper: {
+    flexDirection: "row",
+    alignItems: "center",
+  },
+  stepperButton: {
+    width: 30,
+    height: 30,
+    borderRadius: 10,
+    backgroundColor: COLORS.BROWN,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  stepperButtonDisabled: {
+    backgroundColor: "#B8A690",
+  },
+  stepperText: {
+    color: "#FFFFFF",
+    fontSize: 18,
+    fontWeight: "800",
+  },
+  quantity: {
+    width: 30,
+    textAlign: "center",
+    fontSize: 14,
+    fontWeight: "700",
     color: COLORS.DARK,
   },
 
   addBtn: {
-    marginTop: 10,
     backgroundColor: COLORS.BROWN,
     paddingVertical: 10,
     paddingHorizontal: 12,
     borderRadius: 12,
-    alignSelf: "flex-start",
   },
-
+  addBtnDisabled: {
+    backgroundColor: "#B8A690",
+  },
   addBtnText: {
     color: "#FFFFFF",
     fontWeight: "900",
+  },
+
+  statusText: {
+    marginBottom: 10,
+    color: "rgba(59,42,26,0.7)",
   },
 });
