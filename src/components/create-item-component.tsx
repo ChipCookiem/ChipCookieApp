@@ -1,38 +1,42 @@
-import { View, Text, Alert, TextInput, Image, StyleSheet, Pressable, ScrollView, Switch } from 'react-native'
-import React, { useState } from 'react'
-import * as ImagePicker from 'expo-image-picker';
-import { supabase } from '@/lib/supabase';
 import { getPublicURL, uploadImage } from '@/lib/image-upload';
+import { supabase } from '@/lib/supabase';
+import * as ImagePicker from 'expo-image-picker';
+import { router, useLocalSearchParams } from 'expo-router';
+import React, { useEffect, useState } from 'react';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { MenuItem, useAdminContext } from '../components/adminContext';
+import { pickImage } from '@/lib/image-upload';
 
 export default function CreateItem() {
   const [itemName, setItemName] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [price, setPrice] = useState<string>("");
-  const [itemImage, setItemImage] = useState<ImagePicker.ImagePickerAsset>();
-  const [nutritionLabel, setNuritionLabel] = useState<ImagePicker.ImagePickerAsset>();
-  const [isHidden, setIsHidden] = useState(false);
-  
-  const pickImage = async () => {
-    const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
+  const [itemImageFile, setItemImageFile] = useState<ImagePicker.ImagePickerAsset>();
+  const [nutritionLabelFile, setNuritionLabelFile] = useState<ImagePicker.ImagePickerAsset>();
+  const [itemImageURL, setItemImageURL] = useState<string>();
+  const [nutritionLabelURL, setNuritionLabelURL] = useState<string>();
+  const [isHidden, setIsHidden] = useState<boolean>(false);
+  const { items } = useAdminContext();
+  const { id } = useLocalSearchParams(); //load existing ID 
 
-    if (!permissionResult.granted) {
-        Alert.alert('Permission required', 'Permission to access the media library is required.');
-        return undefined;
-    }
+  const loadExistingItem = () => {    
+    const item: MenuItem = items.find((i: MenuItem) => i.id === Number(id));
+    
+    setItemName(item.name);
+    setDescription(item.description);
+    setPrice(`${item.price}`);
+    setIsHidden(!item.is_active);
+    setItemImageURL(item.item_image_url);
+    setNuritionLabelURL(item.nutrition_label_url);
+  }
 
-    let result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ['images'],
-        allowsEditing: true,
-        aspect: [4, 3],
-        quality: 1,
-        base64: true
-    });
-
-    if (!result.canceled) {
-        return result.assets[0];
-    }
-    return undefined;
-  };
+  //upon rendering the view, load input fields with menu item data based on the menu item ID passed in 
+  useEffect(() => {
+    console.log(id);
+    
+    if (!id) return; 
+    loadExistingItem();
+  }, []);
 
   async function confirmUpload() {
     Alert.alert("Confirm", "Are you sure you want to upload this item?", [
@@ -49,8 +53,14 @@ export default function CreateItem() {
 
   async function handleItemUpload() {
     // Check for missing form fields
-    if (!itemName || !description || !price || !itemImage || !nutritionLabel) {
+    if (!itemName || !description || !price || !itemImageFile || !nutritionLabelFile) {
       Alert.alert("Missing fields", "One or more fields are missing data");
+      return;
+    }
+
+    //check price is a number
+     if (Number.isNaN(price)) {
+      Alert.alert("Price error", "Price should be a number");
       return;
     }
 
@@ -58,33 +68,76 @@ export default function CreateItem() {
     const itemImageName = `item-${Date.now()}.png`;
     const nutritionLabelName = `nutrition-${Date.now()}.png`;
     
-    // Upload the image to Supabase Storage
-    await uploadImage("menu_items", itemImageName, itemImage);
-    await uploadImage("nutrition_labels", nutritionLabelName, nutritionLabel);
+    //if an existing item has not been loaded (item is being created, not edited)...
+    //upload the images and then insert the data. 
+    if (!id) {
+      await uploadImage("menu_items", itemImageName, itemImageFile);
+      await uploadImage("nutrition_labels", nutritionLabelName, nutritionLabelFile);
 
-    // Retrieve the public URL of the uploaded image
-    const itemImageURL = getPublicURL("menu_items", itemImageName);
-    const nutritionLabelURL = getPublicURL("nutrition_labels", nutritionLabelName);
+      const itemImageURL = getPublicURL("menu_items", itemImageName);
+      const nutritionLabelURL = getPublicURL("nutrition_labels", nutritionLabelName);
 
-    // Insert the image URL and other data into the database table
-    const { data: insertData, error: insertError } = await supabase
-      .from('menu_items') 
-      .insert([
-        { 
+      // Insert the image URL and other data into the database table
+      const { data: insertData, error: insertError } = await supabase
+        .from('menu_items') 
+        .insert([
+          { 
+            name: itemName, 
+            description: description, 
+            price: price,
+            item_image_url: itemImageURL,
+            nutrition_label_url: nutritionLabelURL,
+            is_active: !isHidden 
+          },
+        ]);
+  
+      if (insertError) {
+          console.error('Database insert error:', insertError);
+      } else {
+          Alert.alert("Upload success!", `${itemName} has been sucessfully created.`);
+          clearItem();
+      }
+      return;
+    } //end if
+
+    //the item exists (the item is being edited)...
+    //Step 1: remove the existing images if they have been modified
+    if (itemImageFile) {
+      const itemImageNameInStorage = itemImageURL?.split('/').at(-1);
+      await supabase.storage.from('images').remove([`menu_items/${itemImageNameInStorage}`]);
+
+      //upload item image
+      await uploadImage("menu_items", itemImageName, itemImageFile);
+      setItemImageURL(getPublicURL("menu_items", itemImageName));
+    }
+    if (nutritionLabelFile) {
+      const nutritionLabelNameInStorage = nutritionLabelURL?.split('/').at(-1);
+      await supabase.storage.from('images').remove([`nutrition_labels/${nutritionLabelNameInStorage}`]);
+
+      //upload nutrition label
+      await uploadImage("nutrition_labels", nutritionLabelName, nutritionLabelFile);
+      setNuritionLabelURL(getPublicURL("nutrition_labels", nutritionLabelName));
+    }
+  
+    //step 2: update the item information in the DB
+    const { data: updateData, error: updateError } = await supabase
+      .from('menu_items')
+      .update([
+        {
           name: itemName, 
           description: description, 
           price: price,
           item_image_url: itemImageURL,
           nutrition_label_url: nutritionLabelURL,
           is_active: !isHidden 
-        },
-      ]);
+        }
+      ])
+      .eq("id", id) // item to update 
 
-    if (insertError) {
-        console.error('Database insert error:', insertError);
+    if (updateError) {
+      console.error('Database insert error:', updateError);
     } else {
-        console.log('Successfully uploaded image and data!');
-        clearItem();
+      Alert.alert("Upload success!", `${itemName} has been sucessfully updated.`, [{text: "Dismiss", onPress: () => router.back()}]);
     }
   }
 
@@ -107,9 +160,11 @@ export default function CreateItem() {
     setItemName("");
     setDescription("");
     setPrice("");
-    setItemImage(undefined);
-    setNuritionLabel(undefined);
+    setItemImageFile(undefined);
+    setNuritionLabelFile(undefined);
     setIsHidden(false);
+    setItemImageURL("");
+    setNuritionLabelURL("");
   }
 
   return (
@@ -136,10 +191,9 @@ export default function CreateItem() {
               onChangeText={setDescription}
           />
 
-          <Text style={styles.label}>Price</Text>
+          <Text style={styles.label}>Price (USD)</Text>
           <TextInput 
               style={styles.input}
-              autoCapitalize='sentences'
               placeholder='0.00'
               placeholderTextColor="#7A6A5A"
               keyboardType='numeric'
@@ -156,16 +210,20 @@ export default function CreateItem() {
           />
 
           {/* Item image */}
-          <Pressable onPress={async () => setItemImage(await pickImage())} style={styles.button} >
+          <Pressable onPress={async () => setItemImageFile(await pickImage())} style={styles.button} >
               <Text style={styles.buttonText}>Choose Item Image</Text>
           </Pressable>
-          {itemImage && <Image source={{ uri: itemImage.uri }} style={styles.image}/>}
+          {itemImageURL && !itemImageFile ? //if there is an existing URL and no new item has been chosen, display the image using the exisiting URL
+            <Image src={itemImageURL} style={styles.image} />
+            : itemImageFile && <Image source={{ uri: itemImageFile.uri }} style={styles.image}/>}
 
           {/* nutrition label */}
-          <Pressable onPress={async () => setNuritionLabel(await pickImage())} style={styles.button} >
+          <Pressable onPress={async () => setNuritionLabelFile(await pickImage())} style={styles.button} >
               <Text style={styles.buttonText}>Choose Nutrition Label</Text>
           </Pressable>
-          {nutritionLabel && <Image source={{ uri: nutritionLabel.uri }} style={styles.image} />}
+          {nutritionLabelURL && !nutritionLabelFile ? //if there is an existing URL and no new nutrition label has been chosen, display the lebl using the exisiting URL
+            <Image src={nutritionLabelURL} style={styles.image} />
+            : nutritionLabelFile && <Image source={{ uri: nutritionLabelFile.uri }} style={styles.image} />}
 
           {/* submit button */}
           <Pressable onPress={confirmUpload} style={styles.button} >

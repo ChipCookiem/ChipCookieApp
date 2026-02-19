@@ -1,23 +1,19 @@
 import { supabase } from "@/lib/supabase";
 import MenuItemCard from "@/src/components/menu-item-card";
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { FlatList, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Dropdown } from 'react-native-element-dropdown';
+import { useAdminContext } from "../../../components/adminContext";
 
-type MenuItem = { 
-  id: number, 
-  name: string, 
-  description: string, 
-  is_active: boolean,
-  created_at: string,
-  updated_at: string,
-  item_image_url: string,
-  nutrition_label_url: string
-};
+const dropdownOptions = [
+  {label: "Brownie", value: '1'},
+  {label: "Cookie", value: '2'}
+];
 
 export default function MenuEditor() {
-  const [items, setItems] = useState<MenuItem[] | null>();
   const [search, setSearch] = useState("");
+  const { items, setItems } = useAdminContext();
 
   async function loadMenuItems() {
     //fetch data from menu-items table
@@ -30,11 +26,6 @@ export default function MenuEditor() {
       setItems(null);
       return;
     }
-    
-    if (!search) {
-      setItems(data);
-      return;
-    }
 
     const filteredData = data.filter(item => item.name.toLowerCase().includes(search.toLowerCase()))
     setItems(filteredData);
@@ -42,7 +33,7 @@ export default function MenuEditor() {
 
   useEffect(() => {
     loadMenuItems();
-  })
+  }, [])
 
   if (!items) {
     return (
@@ -54,17 +45,29 @@ export default function MenuEditor() {
 
   return (
     <View style={styles.container}>
-      <TextInput 
-        onChangeText={setSearch} 
-        value={search} 
-        placeholder="Search"
-        autoCorrect={true}
-        style={styles.input}
-      />
+      <View style={styles.topBar}>
+        <TextInput 
+          onChangeText={setSearch} 
+          value={search} 
+          placeholder="Search"
+          autoCorrect={true}
+          style={styles.input}
+        />
+        <Dropdown 
+          labelField="label"
+          valueField="value"
+          data={dropdownOptions}
+          onChange={() => {}}
+          style={styles.dropdown}
+        />
+      </View>
       <FlatList
         data={items}
         renderItem={({item}) => 
-          <MenuItemCard name={item.name} src={item.item_image_url} />}
+          <Pressable style={styles.card} onPress={() => router.push({pathname: '/admin/edit-item', params: {id: item.id}})}>
+            <MenuItemCard name={item.name} src={item.item_image_url} />
+          </Pressable>
+        }
         horizontal={false}
         numColumns={2}
       />
@@ -78,9 +81,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'white'
   },
   card: {
-    backgroundColor: "#F3E7D3",
-    borderRadius: 22,
-    padding: 22,
+    width: '50%',
     alignItems: "center",
   },
   subtitle: {
@@ -91,9 +92,16 @@ const styles = StyleSheet.create({
   },
   input: {
     backgroundColor: "#ffffff",
-    borderRadius: 12,
     padding: 12,
-    borderWidth: 1,
+    borderWidth: 5,
     borderColor: "#D7C3A6",
+    width: '80%'
   },
+  topBar: {
+    flexDirection: 'row',
+  },
+  dropdown: {
+    width: '20%',
+    backgroundColor: '#D7C3A6'
+  }
 });

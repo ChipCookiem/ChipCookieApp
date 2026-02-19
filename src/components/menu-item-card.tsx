@@ -17,11 +17,10 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: "#F3E7D3", // beige
     borderRadius: 22,
-    width: 170,
+    width: '90%',
     height: 170,
     flex: 1,
     margin: 10,
-    maxWidth: '45%'
   },
   title: {
     color: 'black',
