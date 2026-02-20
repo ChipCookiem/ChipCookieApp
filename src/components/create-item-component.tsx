@@ -13,8 +13,8 @@ export default function CreateItem() {
   const [price, setPrice] = useState<string>("");
   const [itemImageFile, setItemImageFile] = useState<ImagePicker.ImagePickerAsset>();
   const [nutritionLabelFile, setNuritionLabelFile] = useState<ImagePicker.ImagePickerAsset>();
-  const [itemImageURL, setItemImageURL] = useState<string>();
-  const [nutritionLabelURL, setNuritionLabelURL] = useState<string>();
+  const [itemImageURL, setItemImageURL] = useState<string>("");
+  const [nutritionLabelURL, setNuritionLabelURL] = useState<string>("");
   const [isHidden, setIsHidden] = useState<boolean>(false);
   const { items } = useAdminContext();
   const { id } = useLocalSearchParams(); //load existing ID 
@@ -32,8 +32,6 @@ export default function CreateItem() {
 
   //upon rendering the view, load input fields with menu item data based on the menu item ID passed in 
   useEffect(() => {
-    console.log(id);
-    
     if (!id) return; 
     loadExistingItem();
   }, []);
@@ -53,10 +51,16 @@ export default function CreateItem() {
 
   async function handleItemUpload() {
     // Check for missing form fields
-    if (!itemName || !description || !price || !itemImageFile || !nutritionLabelFile) {
+    if (!itemName || !description || !price) {
       Alert.alert("Missing fields", "One or more fields are missing data");
       return;
     }
+
+    //if the item is being created rather than edited (no existing ID is present), check for missing image files
+    if (id && (!itemImageURL || !nutritionLabelURL)) {
+      Alert.alert("Missing fields", "One or more images are missing");
+      return;
+    };
 
     //check price is a number
      if (Number.isNaN(price)) {
@@ -71,6 +75,10 @@ export default function CreateItem() {
     //if an existing item has not been loaded (item is being created, not edited)...
     //upload the images and then insert the data. 
     if (!id) {
+      if (!itemImageFile || !nutritionLabelFile) {
+        Alert.alert("Missing fields", "One or more images are missing");
+        return;
+      }
       await uploadImage("menu_items", itemImageName, itemImageFile);
       await uploadImage("nutrition_labels", nutritionLabelName, nutritionLabelFile);
 
@@ -102,13 +110,15 @@ export default function CreateItem() {
 
     //the item exists (the item is being edited)...
     //Step 1: remove the existing images if they have been modified
+    let newNutritionLabelURL;
+    let newItemImageURL;
     if (itemImageFile) {
       const itemImageNameInStorage = itemImageURL?.split('/').at(-1);
       await supabase.storage.from('images').remove([`menu_items/${itemImageNameInStorage}`]);
 
       //upload item image
       await uploadImage("menu_items", itemImageName, itemImageFile);
-      setItemImageURL(getPublicURL("menu_items", itemImageName));
+      newItemImageURL = getPublicURL("menu_items", itemImageName);
     }
     if (nutritionLabelFile) {
       const nutritionLabelNameInStorage = nutritionLabelURL?.split('/').at(-1);
@@ -116,7 +126,7 @@ export default function CreateItem() {
 
       //upload nutrition label
       await uploadImage("nutrition_labels", nutritionLabelName, nutritionLabelFile);
-      setNuritionLabelURL(getPublicURL("nutrition_labels", nutritionLabelName));
+      newNutritionLabelURL = getPublicURL("nutrition_labels", nutritionLabelName);
     }
   
     //step 2: update the item information in the DB
@@ -127,8 +137,8 @@ export default function CreateItem() {
           name: itemName, 
           description: description, 
           price: price,
-          item_image_url: itemImageURL,
-          nutrition_label_url: nutritionLabelURL,
+          item_image_url: newItemImageURL,
+          nutrition_label_url: newNutritionLabelURL,
           is_active: !isHidden 
         }
       ])

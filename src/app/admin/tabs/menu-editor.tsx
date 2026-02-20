@@ -21,7 +21,6 @@ export default function MenuEditor() {
       .from('menu_items')
       .select()
       
-    //console.log(data);
     if (!data) {
       setItems(null);
       return;
