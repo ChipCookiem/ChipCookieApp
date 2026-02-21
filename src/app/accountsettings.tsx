@@ -1,7 +1,10 @@
 import { supabase } from "@/lib/supabase";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+
 
 export default function Account_Settings() {
 
@@ -11,6 +14,7 @@ export default function Account_Settings() {
     const [password, setPassword] = useState("");
     const [newPassword, setnewPassword] = useState("")
     const [confirmnewPassword, setconfirmnewPassword] = useState("");
+    const [showPassword, setShowPassword]=useState(false);
     const [isChangingEmail, setIsChangingEmail] = useState(false);
     const [isChangingPassword, setIsChangingPassword] = useState(false);
     
@@ -73,7 +77,7 @@ export default function Account_Settings() {
          <Text style={styles.subtext}>Change your email below</Text>
              <Text style={styles.label}>Current email</Text>
         <TextInput
-          style={styles.input}
+          style={styles.emailInputBox}
           placeholder="johnsmith@gmail.com"
           placeholderTextColor="#7A6A5A"
           value={currentemail}
@@ -82,7 +86,7 @@ export default function Account_Settings() {
         
         <Text style={styles.label}>New email</Text>
         <TextInput
-          style={styles.input}
+          style={styles.emailInputBox}
           placeholder="johnsmith@gmail.com"
           placeholderTextColor="#7A6A5A"
           value={newEmail}
@@ -104,6 +108,7 @@ export default function Account_Settings() {
         <View style={styles.card}>
             <Text style={styles.subtext}>Change your password below</Text>
             <Text style={styles.label}>Current password</Text>
+            <View style={styles.passwordBox}>
         <TextInput
           style={styles.input}
           placeholder="••••••••••••••••••••••"
@@ -112,27 +117,77 @@ export default function Account_Settings() {
           onChangeText={setPassword}
           secureTextEntry
         />
-        
+        <Pressable
+        onPress={() => setShowPassword((v) => !v)}
+        style={styles.eyeButton}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+        >
+
+          <Ionicons
+          name={showPassword ? "eye" : "eye-off"}
+          size={20}
+          color="#6B3F1D"
+          />
+    </Pressable>
+        </View>
+
         <Text style={styles.label}>New password</Text>
+        <View style={styles.passwordBox}>
         <TextInput
           style={styles.input}
           placeholder="••••••••••••••••••••••"
           placeholderTextColor="#7A6A5A"
           value={newPassword}
           onChangeText={setnewPassword}
-          secureTextEntry
+          secureTextEntry={!showPassword}
         />
+          <Pressable
+        onPress={() => setShowPassword((v) => !v)}
+        style={styles.eyeButton}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+        >
+
+          <Ionicons
+          name={showPassword ? "eye" : "eye-off"}
+          size={20}
+          color="#6B3F1D"
+          />
+    </Pressable>
+    </View>
 
 
+        
         <Text style={styles.label}>Confirm new password</Text>
+        <View style={styles.passwordBox}>
         <TextInput
           style={styles.input}
           placeholder="••••••••••••••••••••••"
           placeholderTextColor="#7A6A5A"
           value={confirmnewPassword}
           onChangeText={setconfirmnewPassword}
-          secureTextEntry
+          secureTextEntry={!showPassword}
         />
+
+         <Pressable
+        onPress={() => setShowPassword((v) => !v)}
+        style={styles.eyeButton}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+        >
+
+          <Ionicons
+          name={showPassword ? "eye" : "eye-off"}
+          size={20}
+          color="#6B3F1D"
+          />
+    </Pressable>
+    </View>
+
          <Pressable
                   style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
                   onPress={handlenewPassword}
@@ -194,6 +249,9 @@ const styles = StyleSheet.create({
     padding: 12,
     borderWidth: 1,
     borderColor: "#D7C3A6",
+    flex: 1,
+    color: '#000',
+    paddingLeft: 12,
   },
 
   label: {
@@ -211,5 +269,34 @@ const styles = StyleSheet.create({
     alignItems: "center",
     paddingHorizontal: 20,
   },
+
+  eyeButton: {
+    padding: 12,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+
+  passwordBox:{
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: "#FFFFFF",
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
+    width: 220,
+  },
+
+  emailInputBox: {
+    width: 220,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: "#FFFFFF",
+    borderRadius: 5,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
+    padding: 12,
+  }
+
+
 })
 

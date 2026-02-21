@@ -1,10 +1,17 @@
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 
-export default function Help() {
 
-  const [feedback, setFeedback] = useState("");
+  
+  const KeyboardAvoidingComponent = () => {
+    const [feedback, setFeedback] = useState("");
   return (
+    <KeyboardAvoidingView 
+    style={{flex: 1}}
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height'} >
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <ScrollView contentContainerStyle={styles.view}>
+
     <View style={styles.view}>
       <View style={styles.card}>
       <Text style={styles.title}>Help Center</Text>
@@ -13,10 +20,10 @@ export default function Help() {
 
     <View style={styles.subsection}>
       <Text style={styles.subtitle}>Frequently asked questions</Text>
-      <Text style={styles.subtitletwo}>Question 1</Text>
-      <Text style={styles.questiontext}>question answer</Text>
-      <Text style={styles.subtitletwo}>Question 2</Text>
-      <Text style={styles.questiontext}>question answer</Text>
+      <Text style={styles.subtitletwo}>Are your cookies fresh?</Text>
+      <Text style={styles.questiontext}>At ChipCookie we bake to order meaning no cookies will be baked till you order. This also ensures no cookie goes unloved!</Text>
+      <Text style={styles.subtitletwo}>Can I change my pickup date or time?</Text>
+      <Text style={styles.questiontext}>At ChipCookie we are here to help you in anyway. Please contant Chipcookie@gmail.com for more help.</Text>
     </View>
 
     <View style={styles.bottomcard}>
@@ -41,8 +48,13 @@ export default function Help() {
     <Text style={styles.subtext}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
 
     </View>
+    </ScrollView>
+    </TouchableWithoutFeedback>
+    </KeyboardAvoidingView>
   );
-}
+};
+
+export default KeyboardAvoidingComponent;
 
 const styles = StyleSheet.create({
   view: {
@@ -67,7 +79,7 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#F3E7D3",
     width: "85%",
     padding: 18,
     borderRadius: 18,
@@ -97,7 +109,7 @@ const styles = StyleSheet.create({
   },
   
    questiontext: {
-    fontSize: 20,
+    fontSize: 12,
     color: 'black',
     textAlign: 'left',
     marginTop: 15,
@@ -105,7 +117,7 @@ const styles = StyleSheet.create({
   },
 
   bottomcard: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#F3E7D3",
     width: "85%",
     padding: 18,
     borderRadius: 18,
@@ -137,6 +149,5 @@ const styles = StyleSheet.create({
   image: {
     width: 48,
     height: 48,
-  }
-
+  },
 });
