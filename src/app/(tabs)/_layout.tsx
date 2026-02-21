@@ -55,6 +55,19 @@ export default function TabsLayout() {
       />
 
       <Tabs.Screen
+        name="previous/[orderID]"
+        options={{
+          href: null,
+        }}
+      />
+      <Tabs.Screen
+        name="previous/[orderId]"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
         name="account"
         options={{
           title: "Account",

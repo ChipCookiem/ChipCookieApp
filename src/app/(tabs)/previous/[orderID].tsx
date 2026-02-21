@@ -1,7 +1,8 @@
-import React, { useMemo } from "react";
-import { View, Text, Pressable, ScrollView, Alert } from "react-native";
-import { useLocalSearchParams, router } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
+import { router, useLocalSearchParams } from "expo-router";
+import React, { useMemo, useState } from "react";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { useCart } from "../../../context/CartContext";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -17,6 +18,7 @@ type Order = {
   items: OrderItem[];
 };
 
+// Still mock data for now
 const ORDERS: Order[] = [
   {
     id: "1001",
@@ -49,8 +51,22 @@ function money(n: number) {
   return `$${n.toFixed(2)}`;
 }
 
+function cookieId(name: string) {
+  return name
+    .trim()
+    .toLowerCase()
+    .replace(/&/g, "and")
+    .replace(/'/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
 export default function PreviousOrderDetailsScreen() {
   const { orderId } = useLocalSearchParams<{ orderId: string }>();
+  const { addItem, clearCart } = useCart();
+
+  const [confirmVisible, setConfirmVisible] = useState(false);
 
   const order = useMemo(() => ORDERS.find((o) => o.id === orderId), [orderId]);
 
@@ -100,18 +116,19 @@ export default function PreviousOrderDetailsScreen() {
     );
   }
 
-  const handleOrderAgain = () => {
-    Alert.alert(
-      "Order again",
-      "Next step: we’ll add these items into your cart automatically and send you to the Order tab.",
-      [
-        { text: "Cancel", style: "cancel" },
-        {
-          text: "Go to Order",
-          onPress: () => router.push("/(tabs)/order"),
-        },
-      ],
-    );
+  const confirmReorder = () => {
+    // Replace current cart with this order
+    clearCart();
+
+    for (const it of order.items) {
+      const id = cookieId(it.name);
+      for (let i = 0; i < it.qty; i++) {
+        addItem({ id, name: it.name, price: it.price });
+      }
+    }
+
+    setConfirmVisible(false);
+    router.push("/order");
   };
 
   return (
@@ -242,7 +259,7 @@ export default function PreviousOrderDetailsScreen() {
 
         {/* Order Again Button */}
         <Pressable
-          onPress={handleOrderAgain}
+          onPress={() => setConfirmVisible(true)}
           style={({ pressed }) => ({
             marginTop: 14,
             backgroundColor: COLORS.BROWN,
@@ -259,6 +276,86 @@ export default function PreviousOrderDetailsScreen() {
           </Text>
         </Pressable>
       </ScrollView>
+
+      {/* Themed Modal (replaces Alert) */}
+      <Modal
+        transparent
+        visible={confirmVisible}
+        animationType="fade"
+        onRequestClose={() => setConfirmVisible(false)}
+      >
+        <Pressable
+          onPress={() => setConfirmVisible(false)}
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(59, 42, 26, 0.45)",
+            justifyContent: "center",
+            padding: 18,
+          }}
+        >
+          <Pressable
+            onPress={() => {}}
+            style={{
+              backgroundColor: COLORS.WHITE,
+              borderRadius: 20,
+              padding: 18,
+              borderWidth: 2,
+              borderColor: COLORS.BEIGE,
+            }}
+          >
+            <Text
+              style={{ fontSize: 18, fontWeight: "900", color: COLORS.DARK }}
+            >
+              Add this full order to cart?
+            </Text>
+
+            <Text
+              style={{
+                marginTop: 8,
+                fontSize: 14,
+                color: COLORS.DARK,
+                opacity: 0.75,
+              }}
+            >
+              This will replace your current cart with all items from this
+              previous order.
+            </Text>
+
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+              <Pressable
+                onPress={() => setConfirmVisible(false)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 14,
+                  borderWidth: 2,
+                  borderColor: COLORS.BEIGE,
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: COLORS.DARK, fontWeight: "900" }}>
+                  Cancel
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={confirmReorder}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 14,
+                  backgroundColor: COLORS.BROWN,
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: COLORS.WHITE, fontWeight: "900" }}>
+                  Add to cart
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }

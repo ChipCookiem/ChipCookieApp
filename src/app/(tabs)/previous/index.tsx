@@ -1,10 +1,10 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import {
-    SafeAreaView,
-    useSafeAreaInsets,
+  SafeAreaView,
+  useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useCart } from "../../../context/CartContext";
 
@@ -79,25 +79,28 @@ export default function PreviousOrdersScreen() {
   const insets = useSafeAreaInsets();
   const { addItem, clearCart } = useCart();
 
-  const handleReorder = (order: Order) => {
-    // clean "order again" behavior: replace cart with this previous order
+  const [selectedOrder, setSelectedOrder] = React.useState<Order | null>(null);
+  const [confirmVisible, setConfirmVisible] = React.useState(false);
+
+  const openConfirm = (order: Order) => {
+    setSelectedOrder(order);
+    setConfirmVisible(true);
+  };
+
+  const confirmAddToCart = () => {
+    if (!selectedOrder) return;
+
     clearCart();
 
-    for (const it of order.items) {
+    for (const it of selectedOrder.items) {
       const id = cookieId(it.name);
       for (let i = 0; i < it.qty; i++) {
         addItem({ id, name: it.name, price: it.price });
       }
     }
 
-    Alert.alert(
-      "Added to cart",
-      `Order #${order.id} has been added to your cart.`,
-      [
-        { text: "Stay", style: "cancel" },
-        { text: "Go to Checkout", onPress: () => router.push("/(tabs)/order") },
-      ],
-    );
+    setConfirmVisible(false);
+    router.push("/order");
   };
 
   return (
@@ -125,7 +128,7 @@ export default function PreviousOrdersScreen() {
             opacity: 0.7,
           }}
         >
-          Tap an order to add it to your cart and checkout.
+          Tap an order to add it to your cart.
         </Text>
       </View>
 
@@ -144,7 +147,7 @@ export default function PreviousOrdersScreen() {
           return (
             <Pressable
               key={order.id}
-              onPress={() => handleReorder(order)}
+              onPress={() => openConfirm(order)}
               style={({ pressed }) => ({
                 backgroundColor: COLORS.BEIGE,
                 borderRadius: 18,
@@ -308,6 +311,109 @@ export default function PreviousOrdersScreen() {
           </View>
         )}
       </ScrollView>
+
+      {/* Themed Confirm Modal */}
+      <Modal
+        transparent
+        visible={confirmVisible}
+        animationType="fade"
+        onRequestClose={() => setConfirmVisible(false)}
+      >
+        <Pressable
+          onPress={() => setConfirmVisible(false)}
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(59, 42, 26, 0.45)",
+            justifyContent: "center",
+            padding: 18,
+          }}
+        >
+          <Pressable
+            onPress={() => {}}
+            style={{
+              backgroundColor: COLORS.WHITE,
+              borderRadius: 20,
+              padding: 18,
+              borderWidth: 2,
+              borderColor: COLORS.BEIGE,
+            }}
+          >
+            <Text
+              style={{ fontSize: 18, fontWeight: "900", color: COLORS.DARK }}
+            >
+              Add this full order to cart?
+            </Text>
+
+            <Text
+              style={{
+                marginTop: 8,
+                fontSize: 14,
+                color: COLORS.DARK,
+                opacity: 0.75,
+              }}
+            >
+              This will replace your current cart with all items from this
+              previous order.
+            </Text>
+
+            {!!selectedOrder && (
+              <View
+                style={{
+                  marginTop: 14,
+                  backgroundColor: COLORS.BEIGE,
+                  borderRadius: 14,
+                  padding: 12,
+                  borderWidth: 1,
+                  borderColor: "rgba(0,0,0,0.06)",
+                }}
+              >
+                <Text style={{ fontWeight: "900", color: COLORS.DARK }}>
+                  Order #{selectedOrder.id}
+                </Text>
+                <Text
+                  style={{ marginTop: 4, color: COLORS.DARK, opacity: 0.75 }}
+                >
+                  {getOrderItemCount(selectedOrder)} item(s) •{" "}
+                  {money(getOrderTotal(selectedOrder))}
+                </Text>
+              </View>
+            )}
+
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+              <Pressable
+                onPress={() => setConfirmVisible(false)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 14,
+                  borderWidth: 2,
+                  borderColor: COLORS.BEIGE,
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: COLORS.DARK, fontWeight: "900" }}>
+                  Cancel
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={confirmAddToCart}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 14,
+                  backgroundColor: COLORS.BROWN,
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: COLORS.WHITE, fontWeight: "900" }}>
+                  Add to cart
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </SafeAreaView>
   );
 }
