@@ -4,7 +4,7 @@ import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Dropdown } from 'react-native-element-dropdown';
-import { useAdminContext } from "../../../components/adminContext";
+import { useAdminContext, MenuItem } from "../../../components/adminContext";
 
 const dropdownOptions = [
   {label: "Brownie", value: '1'},
@@ -14,25 +14,6 @@ const dropdownOptions = [
 export default function MenuEditor() {
   const [search, setSearch] = useState("");
   const { items, setItems } = useAdminContext();
-
-  async function loadMenuItems() {
-    //fetch data from menu-items table
-    const { data, error } = await supabase
-      .from('menu_items')
-      .select()
-      
-    if (!data) {
-      setItems(null);
-      return;
-    }
-
-    const filteredData = data.filter(item => item.name.toLowerCase().includes(search.toLowerCase()))
-    setItems(filteredData);
-  }
-
-  useEffect(() => {
-    loadMenuItems();
-  }, [])
 
   if (!items) {
     return (
