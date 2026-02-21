@@ -27,7 +27,7 @@ export default function Account() {
 
         <Pressable 
          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
-         onPress={() => router.push("/notifications")}
+         onPress={() => router.push("/reviews")}
         >
           <Text style={styles.logoutText}>Notifications</Text>
         </Pressable>

@@ -1,5 +1,6 @@
+import { router } from "expo-router";
 import React, { useState } from 'react';
-import { StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 export default function Help() {
 
@@ -13,11 +14,12 @@ export default function Help() {
 
     <View style={styles.subsection}>
       <Text style={styles.subtitle}>Frequently asked questions</Text>
-      <Text style={styles.subtitletwo}>Question 1</Text>
-      <Text style={styles.questiontext}>question answer</Text>
-      <Text style={styles.subtitletwo}>Question 2</Text>
-      <Text style={styles.questiontext}>question answer</Text>
+      <Text style={styles.subtitletwo}>Are your cookies fresh?</Text>
+      <Text style={styles.questiontext}>All our cookies are baked to order! So no cookie sits unloved!</Text>
+      <Text style={styles.subtitletwo}>Can I change my pickup date or time?</Text>
+      <Text style={styles.questiontext}>At ChipCookie we aim to serve the customer. To change pickup date or time please contact ChipCookie@gmail.com</Text>
     </View>
+  
 
     <View style={styles.bottomcard}>
       <Text style={styles.title}>Want to ask a question or leave some feedback?</Text>
@@ -34,6 +36,12 @@ export default function Help() {
                 maxLength={50}
                 multiline={true}
               />
+      <Pressable 
+            style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+               onPress={() => router.push("/help")}
+               >
+             <Text style={styles.subtext}>Sumbit!</Text>
+            </Pressable>
       
     </View>
 
@@ -95,9 +103,9 @@ const styles = StyleSheet.create({
     marginTop: 15,
     marginLeft: 15,
   },
-  
+
    questiontext: {
-    fontSize: 20,
+    fontSize: 12,
     color: 'black',
     textAlign: 'left',
     marginTop: 15,
@@ -137,6 +145,16 @@ const styles = StyleSheet.create({
   image: {
     width: 48,
     height: 48,
-  }
+  },
+
+
+  button: {
+    backgroundColor: "#D7C3A6",
+    borderRadius: 10,
+    paddingVertical: 5,
+    marginTop: 18,
+    alignItems: "center",
+    paddingHorizontal: 20,
+  },
 
 });
