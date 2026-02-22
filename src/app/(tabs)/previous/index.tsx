@@ -4,6 +4,8 @@ import {
   BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
+import { useFocusEffect } from "@react-navigation/native";
+import { supabase } from "@/lib/supabase";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, Text, View } from "react-native";
 import {
@@ -25,34 +27,20 @@ type Order = {
   items: OrderItem[];
 };
 
-const ORDERS: Order[] = [
-  {
-    id: "1001",
-    placedAt: "Feb 14, 2026 • 6:21 PM",
-    items: [
-      { name: "chocolate chip", qty: 2, price: 1.5 },
-      { name: "double chocolate", qty: 1, price: 1.5 },
-      { name: "peanut butter", qty: 1, price: 1.5 },
-    ],
-  },
-  {
-    id: "1002",
-    placedAt: "Feb 9, 2026 • 2:05 PM",
-    items: [
-      { name: "oatmeal", qty: 2, price: 1.5 },
-      { name: "double chocolate", qty: 2, price: 1.5 },
-    ],
-  },
-  {
-    id: "1003",
-    placedAt: "Jan 28, 2026 • 8:40 PM",
-    items: [
-      { name: "peanut butter", qty: 1, price: 1.5 },
-      { name: "chocolate chip", qty: 1, price: 1.5 },
-      { name: "chocolate chip s'more", qty: 2, price: 1.5 },
-    ],
-  },
-];
+function formatPlacedAt(createdAt: string | null) {
+  if (!createdAt) {
+    return "Date unavailable";
+  }
+
+  const date = new Date(createdAt);
+  return date.toLocaleString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+}
 
 function getOrderTotal(order: Order) {
   return order.items.reduce((sum, it) => sum + it.qty * it.price, 0);
@@ -68,9 +56,107 @@ function money(n: number) {
 
 export default function PreviousOrdersScreen() {
   const insets = useSafeAreaInsets();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const sheetRef = useRef<BottomSheetModal>(null);
   const snapPoints = useMemo(() => ["92%"], []);
+
+  const loadOrders = useCallback(async () => {
+    setLoading(true);
+    setErrorMessage(null);
+
+    const { data: sessionData, error: sessionError } =
+      await supabase.auth.getSession();
+
+    if (sessionError || !sessionData.session?.user) {
+      setOrders([]);
+      setErrorMessage("Sign in to view your previous orders.");
+      setLoading(false);
+      return;
+    }
+
+    const userId = sessionData.session.user.id;
+
+    const { data: ordersRows, error: ordersError } = await supabase
+      .from("orders")
+      .select("*")
+      .eq("user_id", userId);
+
+    if (ordersError) {
+      setOrders([]);
+      setErrorMessage("Unable to load previous orders right now.");
+      setLoading(false);
+      return;
+    }
+
+    const orderIds = (ordersRows ?? []).map((row: any) => row.id);
+
+    const { data: orderItemsRows, error: orderItemsError } = orderIds.length
+      ? await supabase
+          .from("order_items")
+          .select("order_id,menu_item_id,quantity,unit_price")
+          .in("order_id", orderIds)
+      : { data: [], error: null };
+
+    if (orderItemsError) {
+      console.warn("Previous orders item fetch failed", orderItemsError);
+    }
+
+    const menuItemIds = Array.from(
+      new Set(
+        (orderItemsRows ?? [])
+          .map((row: any) => row.menu_item_id)
+          .filter((id: unknown) => id != null),
+      ),
+    );
+
+    const { data: menuRows, error: menuError } = menuItemIds.length
+      ? await supabase.from("menu_items").select("id,name").in("id", menuItemIds)
+      : { data: [], error: null };
+
+    if (menuError) {
+      console.warn("Previous orders menu fetch failed", menuError);
+    }
+
+    const menuNameById = new Map(
+      (menuRows ?? []).map((menu: any) => [menu.id, menu.name]),
+    );
+
+    const itemsByOrderId = new Map<string, OrderItem[]>();
+    (orderItemsRows ?? []).forEach((itemRow: any) => {
+      const nextItem: OrderItem = {
+        name: menuNameById.get(itemRow.menu_item_id) ?? "Cookie",
+        qty: itemRow.quantity ?? 0,
+        price: itemRow.unit_price ?? 0,
+      };
+      const existing = itemsByOrderId.get(itemRow.order_id) ?? [];
+      existing.push(nextItem);
+      itemsByOrderId.set(itemRow.order_id, existing);
+    });
+
+    const sortedOrdersRows = [...(ordersRows ?? [])].sort((a: any, b: any) => {
+      const aTime = a?.created_at ? new Date(a.created_at).getTime() : 0;
+      const bTime = b?.created_at ? new Date(b.created_at).getTime() : 0;
+      return bTime - aTime;
+    });
+
+    const mappedOrders: Order[] = sortedOrdersRows.map((orderRow: any) => ({
+      id: String(orderRow.order_number ?? orderRow.id),
+      placedAt: formatPlacedAt(orderRow.created_at ?? null),
+      items: itemsByOrderId.get(orderRow.id) ?? [],
+    }));
+
+    setOrders(mappedOrders);
+    setLoading(false);
+  }, []);
+
+  useFocusEffect(
+    useCallback(() => {
+      loadOrders();
+    }, [loadOrders]),
+  );
 
   const openSheet = useCallback((order: Order) => {
     setSelectedOrder(order);
@@ -137,7 +223,19 @@ export default function PreviousOrdersScreen() {
           gap: 12,
         }}
       >
-        {ORDERS.map((order) => {
+        {loading ? (
+          <Text style={{ color: "rgba(59,42,26,0.72)", fontSize: 14 }}>
+            Loading your previous orders...
+          </Text>
+        ) : null}
+
+        {errorMessage ? (
+          <Text style={{ color: "rgba(59,42,26,0.72)", fontSize: 14 }}>
+            {errorMessage}
+          </Text>
+        ) : null}
+
+        {orders.map((order) => {
           const total = getOrderTotal(order);
           const count = getOrderItemCount(order);
 
@@ -279,7 +377,7 @@ export default function PreviousOrdersScreen() {
           );
         })}
 
-        {ORDERS.length === 0 && (
+        {!loading && !errorMessage && orders.length === 0 && (
           <View
             style={{
               backgroundColor: COLORS.BEIGE,
