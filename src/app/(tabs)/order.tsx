@@ -20,8 +20,15 @@ const COLORS = {
 };
 
 export default function OrderScreen() {
-  const { items, totalCount, totalPrice, setItemQuantity, clearCart, refresh } =
-    useCart();
+  const {
+    items,
+    totalCount,
+    totalPrice,
+    setItemQuantity,
+    clearCart,
+    refresh,
+    notifyOrderPlaced,
+  } = useCart();
   const [submitting, setSubmitting] = useState(false);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [placedOrderNumber, setPlacedOrderNumber] = useState<string>("");
@@ -95,6 +102,7 @@ export default function OrderScreen() {
     }
 
     await clearCart();
+    notifyOrderPlaced();
     setSubmitting(false);
     const orderNumber = String(order.order_number ?? order.id ?? "");
     setPlacedOrderNumber(orderNumber);

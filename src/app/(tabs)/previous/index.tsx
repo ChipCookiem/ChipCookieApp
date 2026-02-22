@@ -12,6 +12,7 @@ import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
+import { useCart } from "../../../context/CartContext";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -56,6 +57,7 @@ function money(n: number) {
 
 export default function PreviousOrdersScreen() {
   const insets = useSafeAreaInsets();
+  const { clearPreviousOrdersBadge } = useCart();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -154,8 +156,9 @@ export default function PreviousOrdersScreen() {
 
   useFocusEffect(
     useCallback(() => {
+      clearPreviousOrdersBadge();
       loadOrders();
-    }, [loadOrders]),
+    }, [clearPreviousOrdersBadge, loadOrders]),
   );
 
   const openSheet = useCallback((order: Order) => {
