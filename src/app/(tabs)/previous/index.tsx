@@ -1,12 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import React from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import {
-    SafeAreaView,
-    useSafeAreaInsets,
+  BottomSheetBackdrop,
+  BottomSheetModal,
+  BottomSheetScrollView,
+} from "@gorhom/bottom-sheet";
+import React, { useCallback, useMemo, useRef, useState } from "react";
+import { Pressable, ScrollView, Text, View } from "react-native";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
 } from "react-native-safe-area-context";
-import { useCart } from "../../../context/CartContext";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -63,42 +66,39 @@ function money(n: number) {
   return `$${n.toFixed(2)}`;
 }
 
-// makes a stable id from the cookie name
-function cookieId(name: string) {
-  return name
-    .trim()
-    .toLowerCase()
-    .replace(/&/g, "and")
-    .replace(/'/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/-+/g, "-")
-    .replace(/^-|-$/g, "");
-}
-
 export default function PreviousOrdersScreen() {
   const insets = useSafeAreaInsets();
-  const { addItem, clearCart } = useCart();
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const sheetRef = useRef<BottomSheetModal>(null);
+  const snapPoints = useMemo(() => ["92%"], []);
 
-  const handleReorder = (order: Order) => {
-    // clean "order again" behavior: replace cart with this previous order
-    clearCart();
+  const openSheet = useCallback((order: Order) => {
+    setSelectedOrder(order);
+    requestAnimationFrame(() => {
+      sheetRef.current?.present();
+    });
+  }, []);
 
-    for (const it of order.items) {
-      const id = cookieId(it.name);
-      for (let i = 0; i < it.qty; i++) {
-        addItem({ id, name: it.name, price: it.price });
-      }
-    }
+  const closeSheet = useCallback(() => {
+    sheetRef.current?.dismiss();
+  }, []);
 
-    Alert.alert(
-      "Added to cart",
-      `Order #${order.id} has been added to your cart.`,
-      [
-        { text: "Stay", style: "cancel" },
-        { text: "Go to Checkout", onPress: () => router.push("/(tabs)/order") },
-      ],
-    );
-  };
+  const handleDismiss = useCallback(() => {
+    setSelectedOrder(null);
+  }, []);
+
+  const renderBackdrop = useCallback(
+    (props: any) => (
+      <BottomSheetBackdrop
+        {...props}
+        appearsOnIndex={0}
+        disappearsOnIndex={-1}
+        opacity={0.28}
+        pressBehavior="close"
+      />
+    ),
+    [],
+  );
 
   return (
     <SafeAreaView
@@ -125,7 +125,7 @@ export default function PreviousOrdersScreen() {
             opacity: 0.7,
           }}
         >
-          Tap an order to add it to your cart and checkout.
+          Tap an order to view full details.
         </Text>
       </View>
 
@@ -144,7 +144,7 @@ export default function PreviousOrdersScreen() {
           return (
             <Pressable
               key={order.id}
-              onPress={() => handleReorder(order)}
+              onPress={() => openSheet(order)}
               style={({ pressed }) => ({
                 backgroundColor: COLORS.BEIGE,
                 borderRadius: 18,
@@ -308,6 +308,149 @@ export default function PreviousOrdersScreen() {
           </View>
         )}
       </ScrollView>
+
+      <BottomSheetModal
+        ref={sheetRef}
+        snapPoints={snapPoints}
+        enableDynamicSizing={false}
+        enablePanDownToClose
+        backdropComponent={renderBackdrop}
+        onDismiss={handleDismiss}
+        handleIndicatorStyle={{ backgroundColor: "rgba(59,42,26,0.24)" }}
+        backgroundStyle={{
+          backgroundColor: COLORS.WHITE,
+          borderTopLeftRadius: 24,
+          borderTopRightRadius: 24,
+        }}
+      >
+        {selectedOrder ? (
+          <View
+            style={{
+              flex: 1,
+              paddingHorizontal: 18,
+              paddingBottom: Math.max(insets.bottom, 14),
+            }}
+          >
+            <Text style={{ fontSize: 22, fontWeight: "900", color: COLORS.DARK }}>
+              Order #{selectedOrder.id}
+            </Text>
+            <Text
+              style={{
+                marginTop: 4,
+                color: "rgba(59,42,26,0.72)",
+                fontSize: 13,
+                fontWeight: "600",
+              }}
+            >
+              {selectedOrder.placedAt}
+            </Text>
+
+            <View
+              style={{
+                height: 1,
+                backgroundColor: "rgba(0,0,0,0.08)",
+                marginTop: 14,
+                marginBottom: 10,
+              }}
+            />
+
+            <BottomSheetScrollView
+              contentContainerStyle={{ gap: 10, paddingBottom: 12 }}
+              showsVerticalScrollIndicator={false}
+            >
+              {selectedOrder.items.map((item) => (
+                <View
+                  key={`${selectedOrder.id}-${item.name}`}
+                  style={{
+                    backgroundColor: COLORS.BEIGE,
+                    borderRadius: 14,
+                    padding: 12,
+                    flexDirection: "row",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                  }}
+                >
+                  <View style={{ flex: 1, paddingRight: 8 }}>
+                    <Text style={{ fontWeight: "800", fontSize: 15, color: COLORS.DARK }}>
+                      {item.name}
+                    </Text>
+                    <Text
+                      style={{
+                        marginTop: 2,
+                        color: "rgba(59,42,26,0.72)",
+                        fontSize: 12,
+                        fontWeight: "600",
+                      }}
+                    >
+                      {item.qty} × {money(item.price)}
+                    </Text>
+                  </View>
+                  <Text style={{ color: COLORS.BROWN, fontWeight: "900", fontSize: 16 }}>
+                    {money(item.qty * item.price)}
+                  </Text>
+                </View>
+              ))}
+            </BottomSheetScrollView>
+
+            <View
+              style={{
+                marginTop: 2,
+                borderTopWidth: 1,
+                borderTopColor: "rgba(0,0,0,0.08)",
+                paddingTop: 12,
+                gap: 6,
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: "rgba(59,42,26,0.72)", fontWeight: "700" }}>
+                  Items
+                </Text>
+                <Text style={{ color: COLORS.DARK, fontWeight: "800" }}>
+                  {getOrderItemCount(selectedOrder)}
+                </Text>
+              </View>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: COLORS.DARK, fontWeight: "900", fontSize: 16 }}>
+                  Total
+                </Text>
+                <Text style={{ color: COLORS.BROWN, fontWeight: "900", fontSize: 20 }}>
+                  {money(getOrderTotal(selectedOrder))}
+                </Text>
+              </View>
+            </View>
+
+            <Pressable
+              onPress={closeSheet}
+              style={({ pressed }) => ({
+                marginTop: 14,
+                backgroundColor: COLORS.BROWN,
+                borderRadius: 14,
+                paddingVertical: 14,
+                alignItems: "center",
+                opacity: pressed ? 0.9 : 1,
+              })}
+            >
+              <Text style={{ color: COLORS.WHITE, fontWeight: "900", fontSize: 16 }}>
+                Done
+              </Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View />
+        )}
+      </BottomSheetModal>
     </SafeAreaView>
   );
 }
