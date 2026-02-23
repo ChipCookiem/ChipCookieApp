@@ -1,8 +1,8 @@
 import { isAdminEmail } from "@/lib/admin";
 import { supabase } from "@/lib/supabase";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import {Ionicons} from "@expo/vector-icons";
 import {
   Alert,
   Pressable,
@@ -47,7 +47,7 @@ export default function SignIn() {
       return;
     }
 
-    router.replace("/(tabs)");
+    router.replace("/(tabs)/menu");
   }
 
   return (
@@ -67,46 +67,50 @@ export default function SignIn() {
         />
 
         <Text style={styles.label}>Password</Text>
-        <View style = {styles.passwordRow}>
-        <TextInput
-          style={styles.passwordInput}
-          placeholder="••••••••"
-          placeholderTextColor="#7A6A5A"
-          value={password}
-          secureTextEntry={!showPassword}
-          onChangeText={setPassword}
-          textAlignVertical= "center"
-          multiline = {false}
-        />
+        <View style={styles.passwordRow}>
+          <TextInput
+            style={styles.passwordInput}
+            placeholder="••••••••"
+            placeholderTextColor="#7A6A5A"
+            value={password}
+            secureTextEntry={!showPassword}
+            onChangeText={setPassword}
+            textAlignVertical="center"
+            multiline={false}
+          />
+
+          <Pressable
+            onPress={() => setShowPassword((v) => !v)}
+            style={styles.eyeButton}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel={
+              showPassword ? "Hide password" : "Show password"
+            }
+          >
+            <Ionicons
+              name={showPassword ? "eye" : "eye-off"}
+              size={20}
+              color="#6B3F1D"
+            />
+          </Pressable>
+        </View>
 
         <Pressable
-        onPress={() => setShowPassword((v) => !v)}
-        style={styles.eyeButton}
-        hitSlop={10}
-        accessibilityRole="button"
-        accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-        >
-
-          <Ionicons
-          name={showPassword ? "eye" : "eye-off"}
-          size={20}
-          color="#6B3F1D"
-          />
-    </Pressable>
-
-    </View>
-
-    <Pressable
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
           onPress={handleSignIn}
-          >
-
+        >
           <Text style={styles.buttonText}>
             {loading ? "Signing in..." : "Sign In"}
           </Text>
         </Pressable>
 
-        <Pressable onPress={() => {router.back(); router.push("/signup");}}>
+        <Pressable
+          onPress={() => {
+            router.back();
+            router.push("/signup");
+          }}
+        >
           <Text style={styles.link}>Create an account</Text>
         </Pressable>
       </View>
@@ -199,7 +203,4 @@ const styles = StyleSheet.create({
     height: "100%",
     justifyContent: "center",
   },
-
-
-
 });

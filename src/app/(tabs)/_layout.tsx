@@ -33,24 +33,27 @@ export default function TabsLayout() {
           ),
         }}
       />
+
       <Tabs.Screen
         name="order"
         options={{
           title: "Order",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="cart" size={size} color={color} />
+            <Ionicons name="bag-handle" size={size} color={color} />
           ),
         }}
       />
+
       <Tabs.Screen
-        name="previous"
+        name="previous/index"
         options={{
           title: "Previous",
           tabBarIcon: ({ color, size }) => (
-            <Ionicons name="time" size={size} color={color} />
+            <Ionicons name="time-outline" size={size} color={color} />
           ),
         }}
       />
+
       <Tabs.Screen
         name="account"
         options={{

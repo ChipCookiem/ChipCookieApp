@@ -30,7 +30,7 @@ export default function Welcome() {
     async function boot() {
       const { data } = await supabase.auth.getSession();
 
-      // If logged in, go straight to tabs
+      
       if (data.session) {
         router.replace("/(tabs)");
         return;

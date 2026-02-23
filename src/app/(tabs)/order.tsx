@@ -1,38 +1,285 @@
-import React from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { supabase } from "@/lib/supabase";
+import React, { useEffect, useState } from "react";
+import {
+  Alert,
+  FlatList,
+  Image,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useCart } from "../../context/CartContext";
 
-export default function Order() {
+const COLORS = {
+  WHITE: "#FFFFFF",
+  BEIGE: "#F3E7D3",
+  BROWN: "#6B3F1D",
+  DARK: "#3B2A1A",
+};
+
+export default function OrderScreen() {
+  const { items, totalCount, totalPrice, setItemQuantity, clearCart, refresh } =
+    useCart();
+  const [submitting, setSubmitting] = useState(false);
+  const taxRate = 0.06;
+  const taxes = totalPrice * taxRate;
+  const grandTotal = totalPrice + taxes;
+
+  useEffect(() => {
+    refresh();
+  }, [refresh]);
+
+  const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
+
+  const handlePlaceOrder = async () => {
+    if (totalCount === 0 || submitting) {
+      return;
+    }
+
+    setSubmitting(true);
+
+    const { data: sessionData, error: sessionError } =
+      await supabase.auth.getSession();
+
+    if (sessionError || !sessionData.session?.user) {
+      setSubmitting(false);
+      Alert.alert("Sign in required", "Please sign in to place an order.");
+      return;
+    }
+
+    const userId = sessionData.session.user.id;
+
+    const { data: order, error: orderError } = await supabase
+      .from("orders")
+      .insert({
+        user_id: userId,
+        status: "pending",
+        notes: null,
+      })
+      .select("id")
+      .single();
+
+    if (orderError || !order) {
+      console.warn("Order insert failed", orderError);
+      setSubmitting(false);
+      Alert.alert(
+        "Order failed",
+        orderError?.message ?? "Could not create the order."
+      );
+      return;
+    }
+
+    const orderItemsPayload = items.map((item) => ({
+      order_id: order.id,
+      menu_item_id: item.id,
+      quantity: item.quantity,
+      unit_price: item.price ?? 0,
+    }));
+
+    const { error: itemsError } = await supabase
+      .from("order_items")
+      .insert(orderItemsPayload);
+
+    if (itemsError) {
+      console.warn("Order items insert failed", itemsError);
+      setSubmitting(false);
+      Alert.alert(
+        "Order failed",
+        itemsError.message ?? "Could not add order items."
+      );
+      return;
+    }
+
+    await clearCart();
+    setSubmitting(false);
+    Alert.alert("Order placed", "Your order has been submitted.");
+  };
+
   return (
     <SafeAreaView style={styles.screen}>
-      <View style={styles.card}>
-        <Text style={styles.title}>Order</Text>
-        <Text style={styles.sub}>Cart / checkout UI goes here.</Text>
-      </View>
+      <Text style={styles.header}>Your Cart</Text>
+
+      {items.length === 0 ? (
+        <Text style={styles.empty}>Cart is empty. Add cookies from Menu.</Text>
+      ) : (
+        <>
+          <FlatList
+            data={items}
+            keyExtractor={(item) => item.id.toString()}
+            renderItem={({ item }) => (
+              <View style={styles.row}>
+                {item.item_image_url ? (
+                  <Image source={{ uri: item.item_image_url }} style={styles.image} />
+                ) : (
+                  <View style={styles.imagePlaceholder}>
+                    <Text style={styles.placeholderText}>No Image</Text>
+                  </View>
+                )}
+
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.name}>{item.name}</Text>
+                  <Text style={styles.price}>
+                    {formatCurrency(item.price ?? 0)} x {item.quantity}
+                  </Text>
+                </View>
+
+                <View style={styles.controls}>
+                  <Pressable
+                    style={styles.circleBtn}
+                    onPress={() => setItemQuantity(item.id, item.quantity - 1)}
+                  >
+                    <Text style={styles.circleBtnText}>-</Text>
+                  </Pressable>
+
+                  <Pressable
+                    style={styles.circleBtn}
+                    onPress={() => setItemQuantity(item.id, item.quantity + 1)}
+                  >
+                    <Text style={styles.circleBtnText}>+</Text>
+                  </Pressable>
+                </View>
+              </View>
+            )}
+            contentContainerStyle={{ paddingBottom: 14 }}
+          />
+
+          <View style={styles.summary}>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Subtotal</Text>
+              <Text style={styles.summaryValue}>
+                {formatCurrency(totalPrice)}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.summaryLabel}>Taxes (6%)</Text>
+              <Text style={styles.summaryValue}>
+                {formatCurrency(taxes)}
+              </Text>
+            </View>
+            <View style={styles.summaryRow}>
+              <Text style={styles.totalLabel}>Total</Text>
+              <Text style={styles.totalValue}>
+                {formatCurrency(grandTotal)}
+              </Text>
+            </View>
+            <Text style={styles.summaryCount}>
+              {totalCount} {totalCount === 1 ? "item" : "items"}
+            </Text>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.checkoutBtn,
+                pressed && { opacity: 0.85 },
+                (totalCount === 0 || submitting) && styles.checkoutBtnDisabled,
+              ]}
+              onPress={handlePlaceOrder}
+              disabled={totalCount === 0 || submitting}
+            >
+              <Text style={styles.checkoutText}>
+                {submitting ? "Submitting..." : "Place Order"}
+              </Text>
+            </Pressable>
+          </View>
+        </>
+      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: "#FFF",
+  screen: { flex: 1, backgroundColor: COLORS.WHITE, padding: 18 },
+
+  header: {
+    fontSize: 28,
+    fontWeight: "900",
+    color: COLORS.DARK,
+    marginBottom: 14,
+  },
+
+  empty: {
+    marginTop: 12,
+    color: "rgba(59,42,26,0.75)",
+    fontSize: 14,
+  },
+
+  row: {
+    backgroundColor: COLORS.BEIGE,
+    borderRadius: 16,
+    padding: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+    marginBottom: 10,
+  },
+
+  image: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: COLORS.WHITE,
+  },
+  imagePlaceholder: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: "#FDF7EE",
+    borderWidth: 1,
+    borderColor: "#E4D5C3",
+    alignItems: "center",
     justifyContent: "center",
+  },
+  placeholderText: {
+    fontSize: 10,
+    color: "rgba(59,42,26,0.6)",
+    fontWeight: "700",
+  },
+
+  name: { fontSize: 16, fontWeight: "900", color: COLORS.DARK },
+  price: { marginTop: 4, fontSize: 13, color: "rgba(59,42,26,0.75)" },
+
+  controls: { flexDirection: "row", gap: 10 },
+
+  circleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.BROWN,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+
+  circleBtnText: { color: "#fff", fontWeight: "900", fontSize: 18 },
+
+  summary: {
+    backgroundColor: COLORS.BEIGE,
+    borderRadius: 18,
+    padding: 14,
+    marginTop: 10,
+  },
+
+  summaryRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginBottom: 6,
+  },
+
+  summaryLabel: { color: COLORS.DARK, fontWeight: "700" },
+  summaryValue: { color: COLORS.DARK, fontWeight: "800" },
+  summaryCount: { color: "rgba(59,42,26,0.75)" },
+  totalLabel: { color: COLORS.DARK, fontWeight: "900", fontSize: 16 },
+  totalValue: { color: COLORS.DARK, fontWeight: "900", fontSize: 16 },
+
+  checkoutBtn: {
+    marginTop: 12,
+    backgroundColor: COLORS.BROWN,
+    paddingVertical: 14,
+    borderRadius: 14,
     alignItems: "center",
   },
-  card: {
-    backgroundColor: "#EFEFEF",
-    width: "85%",
-    padding: 24,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#D0D0D0",
+  checkoutBtnDisabled: {
+    backgroundColor: "#B8A690",
   },
-  title: {
-    fontSize: 24,
-    fontWeight: "800",
-    color: "#111",
-    textAlign: "center",
-  },
-  sub: { marginTop: 8, color: "#666", textAlign: "center" },
+  checkoutText: { color: "#fff", fontWeight: "900", fontSize: 16 },
 });
