@@ -11,8 +11,8 @@ type AdminStatus = "loading" | "admin" | "redirect";
 
 export default function AdminTabLayout() {
   const [status, setStatus] = useState<AdminStatus>("loading");
-  const [redirectTo, setRedirectTo] = useState<"/welcome" | "/menu">(
-    "/welcome"
+  const [redirectTo, setRedirectTo] = useState<"/welcome" | "/(tabs)/menu">(
+    "/welcome",
   );
 
   useEffect(() => {
@@ -24,7 +24,7 @@ export default function AdminTabLayout() {
       }
 
       if (!isAdminEmail(email)) {
-        setRedirectTo("/menu");
+        setRedirectTo("/(tabs)/menu");
         setStatus("redirect");
         return;
       }
@@ -36,24 +36,17 @@ export default function AdminTabLayout() {
       evaluateSession(data.session?.user?.email ?? null);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        evaluateSession(session?.user?.email ?? null);
-      }
-    );
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      evaluateSession(session?.user?.email ?? null);
+    });
 
     return () => {
       sub.subscription.unsubscribe();
     };
   }, []);
 
-  if (status === "redirect") {
-    return <Redirect href={redirectTo} />;
-  }
-
-  if (status === "loading") {
-    return <Text>Loading...</Text>;
-  }
+  if (status === "redirect") return <Redirect href={redirectTo} />;
+  if (status === "loading") return <Text>Loading...</Text>;
 
   return (
     <AdminProvider>
