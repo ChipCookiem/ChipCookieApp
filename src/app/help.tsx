@@ -1,18 +1,29 @@
 import React, { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 
 
-  
+
+
   const KeyboardAvoidingComponent = () => {
     const [feedback, setFeedback] = useState("");
+    const [submitFeedback, setSubmitFeedback] = useState("");
+    const [isSumbitingFeedback, setisSumbitingFeedback] = useState (false);
+    
+  const handleSubmitFeedback = () => {
+    console.log(feedback);
+  }
+
   return (
     <KeyboardAvoidingView 
-    style={{flex: 1}}
-    behavior={Platform.OS === 'ios' ? 'padding' : 'height'} >
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height' }
+    style={{flex: 1}} >
     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-      <ScrollView contentContainerStyle={styles.view}>
+      <ScrollView style={{flex: 1}}
+      contentContainerStyle={{paddingBottom: 300, alignItems: 'center'}}
+      keyboardShouldPersistTaps='handled'
+      >
 
-    <View style={styles.view}>
+    <View style={{width: '100%', alignItems: 'center'}}>
       <View style={styles.card}>
       <Text style={styles.title}>Help Center</Text>
       <Text style={styles.subtext}>At ChipCookie we are always here to help!</Text>
@@ -41,6 +52,15 @@ import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text,
                 maxLength={50}
                 multiline={true}
               />
+
+        <Pressable
+           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+           onPress={handleSubmitFeedback}
+                              >
+          <Text style={styles.label}>
+          { isSumbitingFeedback ? "Submiting....." : "Submit"}
+           </Text>
+           </Pressable>
       
     </View>
 
@@ -59,9 +79,7 @@ export default KeyboardAvoidingComponent;
 const styles = StyleSheet.create({
   view: {
     backgroundColor: "#fff",
-    alignItems: 'center',
     justifyContent: 'flex-start',
-    flex: 1,
   },
 
   title: {
@@ -79,7 +97,7 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#F3E7D3",
+    backgroundColor: "#FFF",
     width: "85%",
     padding: 18,
     borderRadius: 18,
@@ -117,15 +135,15 @@ const styles = StyleSheet.create({
   },
 
   bottomcard: {
-    backgroundColor: "#F3E7D3",
+    backgroundColor: "#FFF",
     width: "85%",
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: "#D0D0D0",
     alignItems: "center",
-    bottom: 20,
     marginTop: 100,
+    marginBottom: 20,
   },
 
   label: {
@@ -146,8 +164,12 @@ const styles = StyleSheet.create({
     minHeight: 80,
   },
 
-  image: {
-    width: 48,
-    height: 48,
+  button: {
+    backgroundColor: "#D7C3A6",
+    borderRadius: 10,
+    paddingVertical: 5,
+    marginTop: 18,
+    alignItems: "center",
+    paddingHorizontal: 20,
   },
 });

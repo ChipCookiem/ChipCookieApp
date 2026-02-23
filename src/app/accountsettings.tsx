@@ -2,7 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 
 
@@ -17,6 +17,9 @@ export default function Account_Settings() {
     const [showPassword, setShowPassword]=useState(false);
     const [isChangingEmail, setIsChangingEmail] = useState(false);
     const [isChangingPassword, setIsChangingPassword] = useState(false);
+    const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
     
    
     async function handlenewEmail() {
@@ -66,7 +69,11 @@ export default function Account_Settings() {
 
 
     return(
-    <View style={styles.view}>
+      <ScrollView style={{flex: 1}}
+            contentContainerStyle={{paddingBottom: 300, alignItems: 'center'}}
+            keyboardShouldPersistTaps='handled'
+            >
+    <View style={{width: '100%', alignItems: 'center'}}>
       <View style={styles.card}>
       <Text style={styles.title}>Account Settings</Text>
       <Text style={styles.subtext}>Change your email or password below!</Text>
@@ -115,10 +122,10 @@ export default function Account_Settings() {
           placeholderTextColor="#7A6A5A"
           value={password}
           onChangeText={setPassword}
-          secureTextEntry
+          secureTextEntry={!showCurrentPassword}
         />
         <Pressable
-        onPress={() => setShowPassword((v) => !v)}
+        onPress={() => setShowCurrentPassword((v) => !v)}
         style={styles.eyeButton}
         hitSlop={10}
         accessibilityRole="button"
@@ -126,10 +133,15 @@ export default function Account_Settings() {
         >
 
           <Ionicons
-          name={showPassword ? "eye" : "eye-off"}
+          name={showCurrentPassword ? "eye" : "eye-off"}
           size={20}
           color="#6B3F1D"
           />
+
+
+
+
+
     </Pressable>
         </View>
 
@@ -141,10 +153,10 @@ export default function Account_Settings() {
           placeholderTextColor="#7A6A5A"
           value={newPassword}
           onChangeText={setnewPassword}
-          secureTextEntry={!showPassword}
+          secureTextEntry={!showNewPassword}
         />
           <Pressable
-        onPress={() => setShowPassword((v) => !v)}
+        onPress={() => setShowNewPassword((v) => !v)}
         style={styles.eyeButton}
         hitSlop={10}
         accessibilityRole="button"
@@ -152,7 +164,7 @@ export default function Account_Settings() {
         >
 
           <Ionicons
-          name={showPassword ? "eye" : "eye-off"}
+          name={showNewPassword ? "eye" : "eye-off"}
           size={20}
           color="#6B3F1D"
           />
@@ -169,11 +181,11 @@ export default function Account_Settings() {
           placeholderTextColor="#7A6A5A"
           value={confirmnewPassword}
           onChangeText={setconfirmnewPassword}
-          secureTextEntry={!showPassword}
+          secureTextEntry={!showConfirmPassword}
         />
 
          <Pressable
-        onPress={() => setShowPassword((v) => !v)}
+        onPress={() => setShowConfirmPassword((v) => !v)}
         style={styles.eyeButton}
         hitSlop={10}
         accessibilityRole="button"
@@ -181,7 +193,7 @@ export default function Account_Settings() {
         >
 
           <Ionicons
-          name={showPassword ? "eye" : "eye-off"}
+          name={showConfirmPassword ? "eye" : "eye-off"}
           size={20}
           color="#6B3F1D"
           />
@@ -205,6 +217,7 @@ export default function Account_Settings() {
 
 
         </View>
+        </ScrollView>
     );
 }
 
