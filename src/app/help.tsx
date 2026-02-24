@@ -1,5 +1,8 @@
+import { supabase } from "@/lib/supabase";
 import React, { useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
+
+
 
 
 
@@ -7,11 +10,24 @@ import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleS
   const KeyboardAvoidingComponent = () => {
     const [feedback, setFeedback] = useState("");
     const [submitFeedback, setSubmitFeedback] = useState("");
-    const [isSumbitingFeedback, setisSumbitingFeedback] = useState (false);
+    const [isSubmittingFeedback, setisSubmittingFeedback] = useState (false);
     
-  const handleSubmitFeedback = () => {
-    console.log(feedback);
-  }
+  const handleSubmitFeedback = async () => {
+    const {error} = await supabase 
+      .from("help_feedback")
+      .insert([
+        {message: feedback}
+      ]);
+      if(error){
+        console.log("Error submitting feedback", error);
+        Alert.alert("Error sumbitting feedback. Please try again later");
+      }
+        else{
+          Alert.alert("Feedback submitted!");
+          setFeedback("")
+        }
+      };
+  
 
   return (
     <KeyboardAvoidingView 
@@ -58,7 +74,7 @@ import { Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleS
            onPress={handleSubmitFeedback}
                               >
           <Text style={styles.label}>
-          { isSumbitingFeedback ? "Submiting....." : "Submit"}
+          { isSubmittingFeedback ? "Submiting....." : "Submit"}
            </Text>
            </Pressable>
       
