@@ -2,7 +2,6 @@ import { isAdminEmail } from "@/lib/admin";
 import { supabase } from "@/lib/supabase";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { Redirect, Stack, Tabs } from "expo-router";
-import React, { useEffect, useState } from "react";
 import { Text } from "react-native";
 import AdminProvider from "../../components/adminContext";
 import CreateItem from "@/src/components/create-item-component";
@@ -14,6 +13,7 @@ export default function AdminTabLayout() {
   const [redirectTo, setRedirectTo] = useState<"/welcome" | "/(tabs)/menu">(
     "/welcome",
   );
+  const router = useRouter();
 
   useEffect(() => {
     const evaluateSession = (email?: string | null) => {
