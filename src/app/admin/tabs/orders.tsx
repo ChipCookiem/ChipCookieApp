@@ -1,0 +1,232 @@
+import { supabase } from "@/lib/supabase";
+import React, { useEffect, useMemo, useState } from "react";
+import { FlatList, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+type OrderItemRow = {
+  quantity: number;
+  unit_price: number | null;
+  menu_items?: {
+    name: string | null;
+  } | null;
+};
+
+type OrderRow = {
+  id: number;
+  status: string | null;
+  created_at: string;
+  order_items?: OrderItemRow[] | null;
+};
+
+const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
+
+export default function OrdersScreen() {
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const loadOrders = async () => {
+      const { data, error } = await supabase
+        .from("orders")
+        .select(
+          "id,status,created_at,order_items ( quantity, unit_price, menu_items ( name ) )"
+        )
+        .order("created_at", { ascending: false });
+
+      if (!mounted) return;
+
+      if (error) {
+        setErrorMessage("Unable to load orders.");
+        setOrders([]);
+        setLoading(false);
+        return;
+      }
+
+      setOrders((data as OrderRow[]) ?? []);
+      setErrorMessage(null);
+      setLoading(false);
+    };
+
+    loadOrders();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const emptyState = (
+    <View style={styles.emptyState}>
+      <Text style={styles.emptyTitle}>No orders yet</Text>
+      <Text style={styles.emptySubtitle}>
+        New customer orders will show up here.
+      </Text>
+    </View>
+  );
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.header}>
+        <Text style={styles.title}>Incoming Orders</Text>
+        <Text style={styles.sub}>Newest orders appear first.</Text>
+      </View>
+
+      {loading ? <Text style={styles.statusText}>Loading orders...</Text> : null}
+      {errorMessage ? (
+        <Text style={styles.statusText}>{errorMessage}</Text>
+      ) : null}
+
+      <FlatList
+        data={orders}
+        keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
+        renderItem={({ item }) => {
+          const orderItems = item.order_items ?? [];
+          const totalItems = orderItems.reduce(
+            (sum, row) => sum + row.quantity,
+            0
+          );
+          const totalPrice = orderItems.reduce(
+            (sum, row) => sum + (row.unit_price ?? 0) * row.quantity,
+            0
+          );
+
+          return (
+            <View style={styles.card}>
+              <View style={styles.cardHeader}>
+                <Text style={styles.orderId}>Order #{item.id}</Text>
+                <View style={styles.statusPill}>
+                  <Text style={styles.statusTextPill}>
+                    {item.status ?? "pending"}
+                  </Text>
+                </View>
+              </View>
+
+              <Text style={styles.orderMeta}>
+                {totalItems} {totalItems === 1 ? "item" : "items"} •{" "}
+                {formatCurrency(totalPrice)}
+              </Text>
+
+              {orderItems.length > 0 ? (
+                <View style={styles.itemsBlock}>
+                  {orderItems.map((row, index) => {
+                    const name = row.menu_items?.name ?? "Item";
+                    return (
+                      <View style={styles.itemRow} key={`${item.id}-${index}`}>
+                        <Text style={styles.itemName}>{name}</Text>
+                        <Text style={styles.itemQty}>x{row.quantity}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              ) : (
+                <Text style={styles.emptyItemsText}>No items found.</Text>
+              )}
+            </View>
+          );
+        }}
+      />
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+  header: {
+    paddingHorizontal: 18,
+    paddingTop: 6,
+    paddingBottom: 4,
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#3B2A1A",
+  },
+  sub: {
+    marginTop: 6,
+    color: "#5C4A3A",
+  },
+  statusText: {
+    paddingHorizontal: 18,
+    color: "rgba(59,42,26,0.7)",
+    marginBottom: 4,
+  },
+  listContent: {
+    paddingHorizontal: 18,
+    paddingBottom: 16,
+    paddingTop: 2,
+  },
+  card: {
+    backgroundColor: "#F3E7D3",
+    borderRadius: 18,
+    padding: 14,
+    marginTop: 8,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  orderId: {
+    fontSize: 16,
+    fontWeight: "800",
+    color: "#3B2A1A",
+  },
+  statusPill: {
+    backgroundColor: "#6B3F1D",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  statusTextPill: {
+    color: "#FFFFFF",
+    fontSize: 12,
+    fontWeight: "700",
+  },
+  orderMeta: {
+    marginTop: 6,
+    color: "#5C4A3A",
+  },
+  itemsBlock: {
+    marginTop: 8,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 10,
+  },
+  itemRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 4,
+  },
+  itemName: {
+    color: "#3B2A1A",
+    fontWeight: "600",
+  },
+  itemQty: {
+    color: "#6B3F1D",
+    fontWeight: "700",
+  },
+  emptyItemsText: {
+    marginTop: 8,
+    color: "rgba(59,42,26,0.65)",
+  },
+  emptyState: {
+    marginTop: 40,
+    alignItems: "center",
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#3B2A1A",
+  },
+  emptySubtitle: {
+    marginTop: 6,
+    color: "#5C4A3A",
+  },
+});

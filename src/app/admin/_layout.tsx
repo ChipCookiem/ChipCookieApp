@@ -1,15 +1,17 @@
 import { isAdminEmail } from "@/lib/admin";
 import { supabase } from "@/lib/supabase";
-import { Redirect, Tabs, useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { Button, Text } from "react-native";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Redirect, Stack, Tabs } from "expo-router";
+import { Text } from "react-native";
+import AdminProvider from "../../components/adminContext";
+import CreateItem from "@/src/components/create-item-component";
 
 type AdminStatus = "loading" | "admin" | "redirect";
 
 export default function AdminTabLayout() {
   const [status, setStatus] = useState<AdminStatus>("loading");
-  const [redirectTo, setRedirectTo] = useState<"/welcome" | "/(tabs)">(
-    "/welcome"
+  const [redirectTo, setRedirectTo] = useState<"/welcome" | "/(tabs)/menu">(
+    "/welcome",
   );
   const router = useRouter();
 
@@ -22,7 +24,7 @@ export default function AdminTabLayout() {
       }
 
       if (!isAdminEmail(email)) {
-        setRedirectTo("/(tabs)");
+        setRedirectTo("/(tabs)/menu");
         setStatus("redirect");
         return;
       }
@@ -34,30 +36,24 @@ export default function AdminTabLayout() {
       evaluateSession(data.session?.user?.email ?? null);
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        evaluateSession(session?.user?.email ?? null);
-      }
-    );
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      evaluateSession(session?.user?.email ?? null);
+    });
 
     return () => {
       sub.subscription.unsubscribe();
     };
   }, []);
 
-  if (status === "redirect") {
-    return <Redirect href={redirectTo} />;
-  }
-
-  if (status === "loading") {
-    return <Text>Loading...</Text>;
-  }
+  if (status === "redirect") return <Redirect href={redirectTo} />;
+  if (status === "loading") return <Text>Loading...</Text>;
 
   return (
-    <Tabs>
-      <Tabs.Screen name="menu-editor" options={{ title: "Menu Editor" }} />
-      <Tabs.Screen name="createItem" options={{ title: "Create Item" }} />
-      <Tabs.Screen name="account" options={{ title: "Account" }} />
-    </Tabs>
+    <AdminProvider>
+      <Stack>
+        <Stack.Screen name="tabs" options={{headerShown: false}}/>
+        <Stack.Screen name="edit-item" options={{headerTitle: "Edit Item", headerBackButtonDisplayMode: 'generic'}}/>
+      </Stack>
+    </AdminProvider>
   );
 }
