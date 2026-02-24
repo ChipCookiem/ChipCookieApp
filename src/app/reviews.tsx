@@ -1,16 +1,28 @@
 import React, { useCallback, useState } from 'react';
-import { StyleSheet, Text, TextInput, TouchableHighlight, View } from 'react-native';
+import { Pressable, StyleSheet, Text, TextInput, TouchableHighlight, View } from 'react-native';
 
 
 export default function Reviews(){
-
- const OptionButton = ({
-  id, text, onPress}: any) => {
-
+  const[selected, setSelected]= useState(false);
+  const[isFastSelected, setIsFastSelected] = useState(false);
+  const[isCookiesSelected, setisCookiesSelected] = useState(false);
+  const[isServiceSelected, setisServiceSelected] = useState(false);
+  const[isEasySelected, setisEasySelected] = useState(false);
+  const[isSubmit, setisSubmit] = useState(false);
+  const[isSubmitting, setisSubmitting] = useState(false);
 
  
+ const handleisSubmit=()=>{
+    setisSubmitting(true);
 
-  const[selected, setSelected]= useState(false);
+    setTimeout(()=>{
+      setisSubmitting(false);
+      alert('Review Updates!');
+    }, 2000);
+  };
+
+const OptionButton = ({
+  id, text, onPress}: any) => {
 
   const buttonBackgroundColor = selected
     ? '#1DA1F2'
@@ -36,42 +48,53 @@ export default function Reviews(){
     onPress?.(id, nextSelected);
   }, [id, onPress, selected]);
 
+  
+
   return (
      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center'}}>
-      <TouchableHighlight style={buttonStyle} 
-      onPress={onSelect} 
+     
+
+      <TouchableHighlight 
+      style={[buttonStyle, isFastSelected && {backgroundColor: "#65898D33"}]} 
+      onPress={() => setIsFastSelected(!isFastSelected)} 
       underlayColor='#65898D33' > 
       <Text style={buttonTextStyle}>Fast Pickup</Text> 
       </TouchableHighlight>
-       <TouchableHighlight style={buttonStyle} 
-       onPress={onSelect} 
+
+
+       <TouchableHighlight 
+       style={[buttonStyle, isCookiesSelected && {backgroundColor: "#65898D33"}]} 
+       onPress={() => setisCookiesSelected(!isCookiesSelected)} 
        underlayColor='#65898D33' > 
        <Text style={buttonTextStyle}>Fresh Cookies</Text> 
        </TouchableHighlight> 
-       <TouchableHighlight style={buttonStyle} 
-       onPress={onSelect} 
+
+
+       <TouchableHighlight
+        style={[buttonStyle, isServiceSelected && {backgroundColor: "#65898D33"}]} 
+       onPress={() => setisServiceSelected (!isServiceSelected)} 
        underlayColor='#65898D33' > 
        <Text style={buttonTextStyle}>Friendly Service</Text> 
        </TouchableHighlight>
-       <TouchableHighlight style={buttonStyle} 
-       onPress={onSelect} 
+
+       <TouchableHighlight 
+       style={[buttonStyle, isEasySelected && {backgroundColor: "#65898D33"}]} 
+       onPress={() => setisEasySelected (!isEasySelected)} 
        underlayColor='#65898D33' > 
        <Text style={buttonTextStyle}>Easy to order</Text> 
        </TouchableHighlight>
        </View>
-    );
-    };
-const [feedback, setFeedback] = useState("");
-return(
-     <View style={styles.view}>
+       );
+      };
+        const [feedback, setFeedback] = useState("");
+      return(
+      <View style={styles.view}>
           <View style={styles.card}>
           <Text style={styles.title}>Reviews</Text>
           <Text style={styles.subtext}>Leave a review below!</Text>
           <Text style={styles.subtext}>What did you enjoy about your order with ChipCookie?</Text>
-
-        <OptionButton/>
-      </View>
-
+          <OptionButton/>
+</View>
       <View style={styles.view}>
         <View style={styles.card}>
           <Text style={styles.subtext}>Was there a certain item you enjoyed from your order? </Text>
@@ -99,13 +122,40 @@ return(
                             multiline={true}
                           />
         </View>
+        <View style={styles.card}>
+          <Text style={styles.subtext}>Do you have anything else to say! </Text>
+             <TextInput
+                            style={styles.input}
+                            placeholder="Type here"
+                            placeholderTextColor="#7A6A5A"
+                            value={feedback}
+                            onChangeText={setFeedback}
+                            numberOfLines={1}
+                            maxLength={50}
+                            multiline={true}
+                          />
+        </View>
+
+        <Pressable
+          style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+          onPress={handleisSubmit}
+            >
+              <Text style={styles.label}>
+                { isSubmitting ? "Changing..." : "Sumbit"}
+              </Text>
+          </Pressable>
+        
+
+        <Text style={styles.subtext}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
+
       </View>
-
-
-
        </View>
+
+       
       );
-    }
+    };
+
+    
 
  const styles = StyleSheet.create({
 
@@ -124,7 +174,8 @@ return(
 
 subtext: {
     fontSize: 12,
-    marginBottom: 12
+    marginBottom: 12,
+    textAlign: 'center',
 },
 
 link: {
@@ -137,7 +188,7 @@ link: {
 
   card: {
     backgroundColor: "#EFEFEF",
-    width: "85%",
+    width: 350,
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
@@ -157,6 +208,22 @@ link: {
     margin: 12,
     width: "100%",
     minHeight: 20,
+  },
+    label: {
+    color: "#3B2A1A",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 5,
+  },
+
+  button: {
+    backgroundColor: "#D7C3A6",
+    borderRadius: 10,
+    paddingVertical: 5,
+    marginTop: -20,
+    alignItems: "center",
+    paddingHorizontal: 20,
+    marginBottom: 10,
   },
 });
 
