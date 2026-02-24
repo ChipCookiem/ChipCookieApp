@@ -43,9 +43,14 @@ export default function Signup() {
       Alert.alert("Sign up failed", error.message);
       return;
     }
-
-    router.replace({pathname: '/verifyEmail', params: {email: email}});
-  }
+    if (!email || !password) {
+      Alert.alert("Email and password are required.")
+      return
+    }
+  
+  router.replace({pathname: '/verifyEmail', params: {email: email}});
+  //router.replace('/(tabs)')
+}
 
   return (
     <SafeAreaView style={styles.screen}>
