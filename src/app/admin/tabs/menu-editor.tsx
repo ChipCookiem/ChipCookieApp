@@ -1,10 +1,9 @@
-import { supabase } from "@/lib/supabase";
 import MenuItemCard from "@/src/components/menu-item-card";
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Dropdown } from 'react-native-element-dropdown';
-import { useAdminContext, MenuItem } from "../../../components/adminContext";
+import { useAdminContext } from "../../../context/adminContext";
 
 const dropdownOptions = [
   {label: "Brownie", value: '1'},

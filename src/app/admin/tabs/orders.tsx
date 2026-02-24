@@ -42,6 +42,8 @@ export default function OrdersScreen() {
         setErrorMessage("Unable to load orders.");
         setOrders([]);
         setLoading(false);
+        console.log(error);
+        
         return;
       }
 

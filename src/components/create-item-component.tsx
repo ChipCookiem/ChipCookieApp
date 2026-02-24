@@ -1,11 +1,10 @@
-import { getPublicURL, uploadImage } from '@/lib/image-upload';
+import { getPublicURL, pickImage, uploadImage } from '@/lib/image-upload';
 import { supabase } from '@/lib/supabase';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { MenuItem, useAdminContext } from '../components/adminContext';
-import { pickImage } from '@/lib/image-upload';
+import { MenuItem, useAdminContext } from '../context/adminContext';
 
 export default function CreateItem() {
   const [itemName, setItemName] = useState<string>("");

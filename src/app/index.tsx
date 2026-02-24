@@ -17,7 +17,7 @@ export default function Index() {
 
       const email = data.session?.user.email; 
       if (email && adminEmails.includes(email)) {
-        router.replace("/admin/menu-editor");
+        router.replace("/admin/tabs/orders");
       } else if (data.session) {
         router.replace("/(tabs)/menu");
       } 
