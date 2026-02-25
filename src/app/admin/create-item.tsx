@@ -73,8 +73,8 @@ export default function CreateItem() {
     }
 
     // Define image file names
-    const itemImageName = `item-${Date.now()}.png`;
-    const nutritionLabelName = `nutrition-${Date.now()}.png`;
+    const itemImageName = `${itemName}.png`;
+    const nutritionLabelName = `${itemName}-nutrition-label.png`;
     
     //if an existing item has not been loaded (item is being created, not edited)...
     //upload the images and then insert the data. 

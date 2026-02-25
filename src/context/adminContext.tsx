@@ -1,5 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { createContext, useContext, useEffect, useState } from 'react';
+import { Alert } from 'react-native';
 
 const AdminContext = createContext<any>(null);
 
@@ -15,17 +16,73 @@ export type MenuItem = {
   nutrition_label_url: string
 };
 
+function extractFilePath(url: string) {
+  const parts = url.split('/');
+  const bucketIndex = parts.indexOf('images');
+
+  return parts.slice(bucketIndex + 1).join('/');
+}
+
+const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl: string) => {
+  const itemImagePath = extractFilePath(itemImageUrl);
+  const nutritionLabelPath = extractFilePath(nutritionLabelUrl);
+
+  const response = await supabase
+  .from('menu_items')
+  .delete()
+  .eq('id', id);
+  
+  if (response.error) {
+    console.log(response.error);
+    
+    Alert.alert("Error", "Menu item cannot be deleted:" + response.error);
+    return;
+  }
+
+  await supabase.storage
+    .from("images")
+    .remove([itemImagePath, nutritionLabelPath]);
+}
+
+export function deleteItem(id: number, name: string, itemImageUrl: string, nutritionLabelUrl: string) {
+  Alert.alert("Confirm", `Are you sure you'd like to delete ${name}?`, [
+    {
+      text: "Delete",
+      style: 'destructive',
+      onPress: () => handleDelete(id, itemImageUrl, nutritionLabelUrl)
+    },
+    {
+      text: "Cancel",
+      style: 'cancel',
+    }
+  ]);
+}
+
 export default function AdminProvider({ children }: any) {
   const [items, setItems] = useState<MenuItem[] | null>(null);
 
   async function loadItems() {
-    const { data, error } = await supabase
-      .from('menu_items')
-      .select('*');
+    let BATCH_SIZE = 9;
+    let start = 0;
+    let items: MenuItem[] = [];
 
-    if (!error) {
-      setItems(data);
+    while (true) {
+      const { data, error } = await supabase
+        .from('menu_items')
+        .select('*')
+        .range(start, start + BATCH_SIZE);
+
+      if (data?.length === 0) 
+        break;
+
+      if (!error) {
+        items = items.concat(data);
+      }
+
+      BATCH_SIZE += 10;
+      start += 10;
     }
+    setItems(items);
   }
 
   useEffect(() => {

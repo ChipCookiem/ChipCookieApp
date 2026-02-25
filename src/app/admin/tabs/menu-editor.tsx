@@ -11,7 +11,7 @@ const dropdownOptions = [
 ];
 
 export default function MenuEditor() {
-  const [search, setSearch] = useState("");
+  const [search, setSearch] = useState<string>("");
   const { items, setItems } = useAdminContext();
 
   if (!items) {
@@ -29,6 +29,7 @@ export default function MenuEditor() {
           onChangeText={setSearch} 
           value={search} 
           placeholder="Search"
+          placeholderTextColor={'#7A6A5A'}
           autoCorrect={true}
           style={styles.input}
         />
@@ -43,12 +44,15 @@ export default function MenuEditor() {
       <FlatList
         data={items.filter((item: MenuItem) => item.name.toLowerCase().includes(search))}
         renderItem={({item}) => 
-          <Pressable style={styles.card} onPress={() => router.push({pathname: '/admin/edit-item', params: {id: item.id}})}>
-            <MenuItemCard name={item.name} src={item.item_image_url} />
-          </Pressable>
+          <View>
+            <Pressable style={styles.card} onPress={() => router.push({pathname: '/admin/edit-item', params: {id: item.id}})}>
+              <MenuItemCard name={item.name} src={item.item_image_url} id={item.id} nutritionLabel={item.nutrition_label_url} />
+            </Pressable>
+          </View>
+          
         }
         horizontal={false}
-        numColumns={2}
+        numColumns={1}
       />
     </View>
   );
@@ -60,8 +64,8 @@ const styles = StyleSheet.create({
     backgroundColor: 'white'
   },
   card: {
-    width: '50%',
     alignItems: "center",
+    paddingHorizontal: 10
   },
   subtitle: {
     fontSize: 13,
@@ -78,6 +82,7 @@ const styles = StyleSheet.create({
   },
   topBar: {
     flexDirection: 'row',
+    marginBottom: 15
   },
   dropdown: {
     width: '20%',
