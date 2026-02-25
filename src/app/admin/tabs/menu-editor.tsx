@@ -3,7 +3,7 @@ import { router } from "expo-router";
 import React, { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { Dropdown } from 'react-native-element-dropdown';
-import { useAdminContext } from "../../../context/adminContext";
+import { MenuItem, useAdminContext } from "../../../context/adminContext";
 
 const dropdownOptions = [
   {label: "Brownie", value: '1'},
@@ -41,7 +41,7 @@ export default function MenuEditor() {
         />
       </View>
       <FlatList
-        data={items}
+        data={items.filter((item: MenuItem) => item.name.toLowerCase().includes(search))}
         renderItem={({item}) => 
           <Pressable style={styles.card} onPress={() => router.push({pathname: '/admin/edit-item', params: {id: item.id}})}>
             <MenuItemCard name={item.name} src={item.item_image_url} />
