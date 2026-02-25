@@ -1,5 +1,5 @@
 import React from 'react'
-import CreateItem from '../../components/create-item-component'
+import CreateItem from './create-item'
 
 export default function EditItem() {
   return (

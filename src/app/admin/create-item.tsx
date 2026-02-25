@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { MenuItem, useAdminContext } from '../context/adminContext';
+import { MenuItem, useAdminContext } from '../../context/adminContext';
 
 export default function CreateItem() {
   const [itemName, setItemName] = useState<string>("");
@@ -23,10 +23,15 @@ export default function CreateItem() {
     
     setItemName(item.name);
     setDescription(item.description);
-    setPrice(`${item.price}`);
+    formatPrice(`${item.price}`);
     setIsHidden(!item.is_active);
     setItemImageURL(item.item_image_url);
     setNuritionLabelURL(item.nutrition_label_url);
+  }
+
+  const formatPrice = (price: string) => {
+    const formattedPrice = Number(price).toPrecision(3);
+    setPrice(`${formattedPrice}`);
   }
 
   //upon rendering the view, load input fields with menu item data based on the menu item ID passed in 
