@@ -2,13 +2,7 @@ import MenuItemCard from "@/src/components/menu-item-card";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { Dropdown } from 'react-native-element-dropdown';
 import { MenuItem, useAdminContext } from "../../../context/adminContext";
-
-const dropdownOptions = [
-  {label: "Brownie", value: '1'},
-  {label: "Cookie", value: '2'}
-];
 
 export default function MenuEditor() {
   const [search, setSearch] = useState<string>("");
@@ -32,13 +26,6 @@ export default function MenuEditor() {
           placeholderTextColor={'#7A6A5A'}
           autoCorrect={true}
           style={styles.input}
-        />
-        <Dropdown 
-          labelField="label"
-          valueField="value"
-          data={dropdownOptions}
-          onChange={() => {}}
-          style={styles.dropdown}
         />
       </View>
       <FlatList
@@ -84,8 +71,4 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     marginBottom: 15
   },
-  dropdown: {
-    width: '20%',
-    backgroundColor: '#D7C3A6'
-  }
 });
