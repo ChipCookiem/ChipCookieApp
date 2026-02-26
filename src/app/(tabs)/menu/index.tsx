@@ -9,7 +9,8 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { CartItem, useCart } from "../../context/CartContext";
+import { CartItem, useCart } from "../../../context/CartContext";
+import { router } from "expo-router";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -18,13 +19,14 @@ const COLORS = {
   DARK: "#3B2A1A",
 };
 
-type MenuItemRow = {
+export type MenuItemRow = {
   id: number;
   name: string;
   description: string | null;
   price: number | null;
-  item_image_url: string | null;
+  item_image_url: string | undefined;
   is_active: boolean | null;
+  nutrition_label_url: string | undefined;
 };
 
 export default function MenuScreen() {
@@ -40,7 +42,7 @@ export default function MenuScreen() {
     const loadMenu = async () => {
       const { data, error } = await supabase
         .from("menu_items")
-        .select("id,name,description,price,item_image_url,is_active")
+        .select("id,name,description,price,item_image_url,nutrition_label_url,is_active")
         .eq("is_active", true)
         .order("id", { ascending: true });
 
@@ -90,7 +92,7 @@ export default function MenuScreen() {
       id: item.id,
       name: item.name,
       price: item.price ?? 0,
-      item_image_url: item.item_image_url,
+      item_image_url: item.item_image_url ?? null,
       quantity: qty,
     };
 
@@ -102,7 +104,7 @@ export default function MenuScreen() {
   };
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <SafeAreaView style={styles.screen} edges={['top', 'right', 'left']}>
       <Text style={styles.header}>Menu</Text>
 
       {loading ? <Text style={styles.statusText}>Loading menu...</Text> : null}
@@ -117,6 +119,7 @@ export default function MenuScreen() {
         renderItem={({ item }) => {
           const qty = quantities[item.id] ?? 0;
           return (
+            <Pressable onPress={() => router.push({pathname: '/menu/itemDetails', params: {id: item.id}})}>
             <View style={styles.card}>
               {item.item_image_url ? (
                 <Image source={{ uri: item.item_image_url }} style={styles.image} />
@@ -149,7 +152,7 @@ export default function MenuScreen() {
                       onPress={() => updateQuantity(item.id, -1)}
                       disabled={qty === 0}
                     >
-                      <Text style={styles.stepperText}>−</Text>
+                      <Text style={styles.stepperText}>-</Text>
                     </Pressable>
 
                     <Text style={styles.quantity}>{qty}</Text>
@@ -179,6 +182,7 @@ export default function MenuScreen() {
                 </View>
               </View>
             </View>
+            </Pressable>
           );
         }}
         contentContainerStyle={{
