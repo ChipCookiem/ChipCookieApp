@@ -4,6 +4,7 @@ import {
   Alert,
   FlatList,
   Modal,
+  Image,
   Pressable,
   StyleSheet,
   Text,
@@ -152,6 +153,14 @@ export default function OrderScreen() {
             keyExtractor={(item) => item.id.toString()}
             renderItem={({ item }) => (
               <View style={styles.row}>
+                {item.item_image_url ? (
+                  <Image source={{ uri: item.item_image_url }} style={styles.image} />
+                ) : (
+                  <View style={styles.imagePlaceholder}>
+                    <Text style={styles.placeholderText}>No Image</Text>
+                  </View>
+                )}
+
                 <View style={{ flex: 1 }}>
                   <Text style={styles.name}>{item.name}</Text>
                   <Text style={styles.price}>
@@ -244,7 +253,30 @@ const styles = StyleSheet.create({
     padding: 14,
     flexDirection: "row",
     alignItems: "center",
+    gap: 12,
     marginBottom: 10,
+  },
+
+  image: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: COLORS.WHITE,
+  },
+  imagePlaceholder: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: "#FDF7EE",
+    borderWidth: 1,
+    borderColor: "#E4D5C3",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  placeholderText: {
+    fontSize: 10,
+    color: "rgba(59,42,26,0.6)",
+    fontWeight: "700",
   },
 
   name: { fontSize: 16, fontWeight: "900", color: COLORS.DARK },

@@ -119,6 +119,14 @@ export default function Welcome() {
         >
           <Text style={styles.btnText}>Sign Up</Text>
         </Pressable>
+
+         <Pressable
+          style={({ pressed }) => [styles.aboutusbtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/aboutus")}
+        >
+          <Text style={styles.aboutusbtntext}>About Us</Text>
+        </Pressable> 
+
       </Animated.View>
     </SafeAreaView>
   );
@@ -191,4 +199,18 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     fontSize: 16,
   },
+
+  aboutusbtn: {
+    paddingVertical: 15,
+    borderRadius: 16,
+    alignItems: "center",
+    marginTop: 12,
+    color: "#3B2A1A",
+  },
+
+  aboutusbtntext: {
+    color: "#3B2A1A",
+    fontSize: 22,
+    fontWeight: "800",
+  }
 });

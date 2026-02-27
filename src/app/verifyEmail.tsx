@@ -1,33 +1,62 @@
-import { View, Text, Pressable, StyleSheet } from 'react-native'
+import { View, Text, Pressable, StyleSheet, TextInput, Alert } from 'react-native'
 import React, { useState } from 'react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { supabase } from '@/lib/supabase';
 
 export default function verifyEmail() {
     const { email } = useLocalSearchParams();
-    const [errorMessage, setErrorMessage] = useState("");
     const router = useRouter()
+    const [password, setPassword] = useState("");
+    const [loading, setLoading] = useState(false);
 
-    async function checkVerification() {
-        const {data: {user}} = await supabase.auth.getUser();
-        if (!user || !user.email_confirmed_at) {
-            setErrorMessage("User not yet verified");
-        } else {
-            router.replace('/(tabs)');
+    async function handleSignUp() {
+        const emailString = email.toString();
+        if (!emailString.trim() || !password) {
+          Alert.alert("Missing info", "Please fill out all fields.");
+          return;
         }
+    
+        setLoading(true);
+    
+        const { error } = await supabase.auth.signInWithPassword({
+          email: emailString.trim(),
+          password,
+        });
+    
+        setLoading(false);
+    
+        if (error) {
+          Alert.alert("Sign up failed", error.message);
+          return;
+        }
+    
+        router.replace('/(tabs)/menu');
     }
 
     return (
         <View style={styles.screen}>
             <View style={styles.card}>
                 <Text style={styles.title}>Verification email sent to {email}!</Text>
-                <Pressable 
-                onPress={checkVerification}
-                style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+                <Text style={styles.subtitle}>Once you've verified your email, enter your password again to sign in.</Text>
+                <TextInput 
+                value={password}
+                onChangeText={setPassword}
+                placeholder="••••••••"
+                placeholderTextColor="#666"
+                secureTextEntry
+                style={styles.input}
+                />
+                <Pressable
+                    onPress={handleSignUp}
+                    disabled={loading}
+                    style={({ pressed }) => [
+                    styles.button,
+                    pressed && { opacity: 0.85 },
+                    loading && { opacity: 0.6 },
+                    ]}
                 >
-                    <Text style={styles.buttonText}>I verified my email</Text>
+                    <Text style={styles.buttonText}>Sign In</Text>
                 </Pressable>
-                <Text style={styles.subtitle}>{errorMessage}</Text>
             </View>
         </View>
     )
@@ -39,6 +68,13 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF",
     justifyContent: "center",
     padding: 18,
+  },
+  input: {
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
   },
 
   card: {
@@ -58,7 +94,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#5C4A3A",
     textAlign: "center",
-    marginTop: 15
+    margin: 15
   },
 
   label: {

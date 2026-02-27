@@ -43,9 +43,14 @@ export default function Signup() {
       Alert.alert("Sign up failed", error.message);
       return;
     }
-
-    router.replace({pathname: '/verifyEmail', params: {email: email}});
-  }
+    if (!email || !password) {
+      Alert.alert("Email and password are required.")
+      return
+    }
+  
+  router.replace({pathname: '/verifyEmail', params: {email: email}});
+  //router.replace('/(tabs)')
+}
 
   return (
     <SafeAreaView style={styles.screen}>
@@ -60,6 +65,7 @@ export default function Signup() {
           onChangeText={setFirstName}
           placeholder="First name"
           placeholderTextColor="#666"
+          autoCapitalize='words'
         />
 
         <Text style={styles.label}>Last Name</Text>
@@ -69,6 +75,7 @@ export default function Signup() {
           onChangeText={setLastName}
           placeholder="Last name"
           placeholderTextColor="#666"
+          autoCapitalize='words'
         />
 
         <Text style={styles.label}>Email</Text>
