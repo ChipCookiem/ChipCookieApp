@@ -7,7 +7,7 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import { supabase } from "@/lib/supabase";
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -292,6 +292,8 @@ export default function PreviousOrdersScreen() {
         {orders.map((order) => {
           const total = getOrderTotal(order);
           const count = getOrderItemCount(order);
+          const previewImage =
+            order.items.find((item) => item.item_image_url)?.item_image_url ?? null;
 
           return (
             <Pressable
@@ -331,13 +333,21 @@ export default function PreviousOrdersScreen() {
                       justifyContent: "center",
                       borderWidth: 1,
                       borderColor: "rgba(0,0,0,0.06)",
+                      overflow: "hidden",
                     }}
                   >
-                    <Ionicons
-                      name="time-outline"
-                      size={20}
-                      color={COLORS.BROWN}
-                    />
+                    {previewImage ? (
+                      <Image
+                        source={{ uri: previewImage }}
+                        style={{ width: "100%", height: "100%" }}
+                      />
+                    ) : (
+                      <Ionicons
+                        name="time-outline"
+                        size={20}
+                        color={COLORS.BROWN}
+                      />
+                    )}
                   </View>
 
                   <View>
