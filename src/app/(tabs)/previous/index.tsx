@@ -532,7 +532,31 @@ export default function PreviousOrdersScreen() {
                     alignItems: "center",
                   }}
                 >
-                  <View style={{ flex: 1, paddingRight: 8 }}>
+                  <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
+                    <View
+                      style={{
+                        width: 48,
+                        height: 48,
+                        borderRadius: 12,
+                        backgroundColor: COLORS.WHITE,
+                        borderWidth: 1,
+                        borderColor: "rgba(0,0,0,0.06)",
+                        alignItems: "center",
+                        justifyContent: "center",
+                        overflow: "hidden",
+                      }}
+                    >
+                      {item.item_image_url ? (
+                        <Image
+                          source={{ uri: item.item_image_url }}
+                          style={{ width: "100%", height: "100%" }}
+                        />
+                      ) : (
+                        <Ionicons name="image-outline" size={18} color={COLORS.BROWN} />
+                      )}
+                    </View>
+
+                    <View style={{ flex: 1, paddingRight: 8, marginLeft: 10 }}>
                     <Text style={{ fontWeight: "800", fontSize: 15, color: COLORS.DARK }}>
                       {item.name}
                     </Text>
@@ -546,6 +570,7 @@ export default function PreviousOrdersScreen() {
                     >
                       {item.qty} × {money(item.price)}
                     </Text>
+                    </View>
                   </View>
                   <Text style={{ color: COLORS.BROWN, fontWeight: "900", fontSize: 16 }}>
                     {money(item.qty * item.price)}
