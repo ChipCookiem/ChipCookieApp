@@ -44,6 +44,23 @@ export default function OrderScreen() {
 
   const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
+  const handleClearCart = () => {
+    if (totalCount === 0 || submitting) {
+      return;
+    }
+
+    Alert.alert("Clear cart?", "This will remove all items from your cart.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Clear Cart",
+        style: "destructive",
+        onPress: () => {
+          void clearCart();
+        },
+      },
+    ]);
+  };
+
   const handlePlaceOrder = async () => {
     if (totalCount === 0 || submitting) {
       return;
@@ -231,6 +248,18 @@ export default function OrderScreen() {
 
             <Pressable
               style={({ pressed }) => [
+                styles.clearCartBtn,
+                pressed && { opacity: 0.85 },
+                (totalCount === 0 || submitting) && styles.clearCartBtnDisabled,
+              ]}
+              onPress={handleClearCart}
+              disabled={totalCount === 0 || submitting}
+            >
+              <Text style={styles.clearCartText}>Clear Cart</Text>
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [
                 styles.checkoutBtn,
                 pressed && { opacity: 0.85 },
                 (totalCount === 0 || submitting) && styles.checkoutBtnDisabled,
@@ -346,6 +375,24 @@ const styles = StyleSheet.create({
   summaryCount: { color: "rgba(59,42,26,0.75)" },
   totalLabel: { color: COLORS.DARK, fontWeight: "900", fontSize: 16 },
   totalValue: { color: COLORS.DARK, fontWeight: "900", fontSize: 16 },
+
+  clearCartBtn: {
+    marginTop: 12,
+    backgroundColor: COLORS.WHITE,
+    paddingVertical: 12,
+    borderRadius: 14,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(107,63,29,0.25)",
+  },
+  clearCartBtnDisabled: {
+    opacity: 0.6,
+  },
+  clearCartText: {
+    color: COLORS.BROWN,
+    fontWeight: "900",
+    fontSize: 15,
+  },
 
   checkoutBtn: {
     marginTop: 12,
