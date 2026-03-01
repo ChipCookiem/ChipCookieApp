@@ -7,7 +7,7 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import { supabase } from "@/lib/supabase";
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -21,11 +21,28 @@ const COLORS = {
   DARK: "#3B2A1A",
 };
 
-type OrderItem = { name: string; qty: number; price: number };
+type OrderItem = {
+  id: number;
+  name: string;
+  qty: number;
+  price: number;
+  item_image_url: string | null;
+};
 type Order = {
   id: string;
   placedAt: string;
   items: OrderItem[];
+};
+type OrderItemRow = {
+  order_id: string;
+  menu_item_id: number;
+  quantity: number;
+  unit_price: number;
+};
+type MenuItemRow = {
+  id: number;
+  name: string;
+  item_image_url: string | null;
 };
 
 function formatPlacedAt(createdAt: string | null) {
@@ -57,11 +74,12 @@ function money(n: number) {
 
 export default function PreviousOrdersScreen() {
   const insets = useSafeAreaInsets();
-  const { clearPreviousOrdersBadge } = useCart();
+  const { addItems, clearPreviousOrdersBadge } = useCart();
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+  const [reordering, setReordering] = useState(false);
   const sheetRef = useRef<BottomSheetModal>(null);
   const snapPoints = useMemo(() => ["92%"], []);
 
@@ -115,23 +133,29 @@ export default function PreviousOrdersScreen() {
     );
 
     const { data: menuRows, error: menuError } = menuItemIds.length
-      ? await supabase.from("menu_items").select("id,name").in("id", menuItemIds)
+      ? await supabase
+          .from("menu_items")
+          .select("id,name,item_image_url")
+          .in("id", menuItemIds)
       : { data: [], error: null };
 
     if (menuError) {
       console.warn("Previous orders menu fetch failed", menuError);
     }
 
-    const menuNameById = new Map(
-      (menuRows ?? []).map((menu: any) => [menu.id, menu.name]),
+    const menuById = new Map(
+      ((menuRows ?? []) as MenuItemRow[]).map((menu) => [menu.id, menu]),
     );
 
     const itemsByOrderId = new Map<string, OrderItem[]>();
-    (orderItemsRows ?? []).forEach((itemRow: any) => {
+    (orderItemsRows ?? []).forEach((itemRow: OrderItemRow) => {
+      const menuItem = menuById.get(itemRow.menu_item_id);
       const nextItem: OrderItem = {
-        name: menuNameById.get(itemRow.menu_item_id) ?? "Cookie",
+        id: itemRow.menu_item_id,
+        name: menuItem?.name ?? "Cookie",
         qty: itemRow.quantity ?? 0,
         price: itemRow.unit_price ?? 0,
+        item_image_url: menuItem?.item_image_url ?? null,
       };
       const existing = itemsByOrderId.get(itemRow.order_id) ?? [];
       existing.push(nextItem);
@@ -174,7 +198,34 @@ export default function PreviousOrdersScreen() {
 
   const handleDismiss = useCallback(() => {
     setSelectedOrder(null);
+    setReordering(false);
   }, []);
+
+  const handleAddPreviousOrderToCart = useCallback(async () => {
+    if (!selectedOrder || reordering) {
+      return;
+    }
+
+    setReordering(true);
+    try {
+      await addItems(
+        selectedOrder.items.map((item) => ({
+          id: item.id,
+          name: item.name,
+          price: item.price,
+          item_image_url: item.item_image_url,
+          quantity: item.qty,
+        })),
+      );
+      Alert.alert("Added to cart", "This previous order was added to your cart.");
+      closeSheet();
+    } catch (error) {
+      console.warn("Add previous order to cart failed", error);
+      Alert.alert("Could not add to cart", "Please try again in a moment.");
+    } finally {
+      setReordering(false);
+    }
+  }, [addItems, closeSheet, reordering, selectedOrder]);
 
   const renderBackdrop = useCallback(
     (props: any) => (
@@ -533,9 +584,28 @@ export default function PreviousOrdersScreen() {
             </View>
 
             <Pressable
-              onPress={closeSheet}
+              onPress={handleAddPreviousOrderToCart}
+              disabled={reordering}
               style={({ pressed }) => ({
                 marginTop: 14,
+                backgroundColor: COLORS.BEIGE,
+                borderRadius: 14,
+                paddingVertical: 14,
+                alignItems: "center",
+                borderWidth: 1,
+                borderColor: "rgba(107,63,29,0.24)",
+                opacity: pressed || reordering ? 0.85 : 1,
+              })}
+            >
+              <Text style={{ color: COLORS.BROWN, fontWeight: "900", fontSize: 16 }}>
+                {reordering ? "Adding..." : "Add Previous Order to Cart"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={closeSheet}
+              style={({ pressed }) => ({
+                marginTop: 10,
                 backgroundColor: COLORS.BROWN,
                 borderRadius: 14,
                 paddingVertical: 14,
