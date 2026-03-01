@@ -1,58 +1,45 @@
-import { isAdminEmail } from "@/lib/admin";
-import { supabase } from "@/lib/supabase";
-import { Redirect, Stack } from "expo-router";
+// src/app/admin/_layout.tsx
+import { Redirect, Slot } from "expo-router";
 import { useEffect, useState } from "react";
-import { Text } from "react-native";
-import AdminProvider from "../../context/adminContext";
-
-type AdminStatus = "loading" | "admin" | "redirect";
+import { isAdminEmail } from "../../lib/admin";
+import { supabase } from "../../lib/supabase";
 
 export default function AdminLayout() {
-  // const [status, setStatus] = useState<AdminStatus>("loading");
-  // const [redirectTo, setRedirectTo] = useState<"/welcome" | "/(tabs)/menu">(
-  //   "/welcome",
-  // );
+  const [ready, setReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
-  // useEffect(() => {
-  //   const evaluateSession = (email?: string | null) => {
-  //     if (!email) {
-  //       setRedirectTo("/welcome");
-  //       setStatus("redirect");
-  //       return;
-  //     }
+  useEffect(() => {
+    let mounted = true;
 
-  //     if (!isAdminEmail(email)) {
-  //       setRedirectTo("/(tabs)/menu");
-  //       setStatus("redirect");
-  //       return;
-  //     }
+    async function check() {
+      const { data } = await supabase.auth.getSession();
+      const session = data.session;
 
-  //     setStatus("admin");
-  //   };
+      const email = session?.user?.email ?? "";
+      const ok = !!session && isAdminEmail(email);
 
-  //   supabase.auth.getSession().then(({ data }) => {
-  //     evaluateSession(data.session?.user?.email ?? null);
-  //   });
+      if (mounted) {
+        setIsAdmin(ok);
+        setReady(true);
+      }
+    }
 
-  //   const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-  //     evaluateSession(session?.user?.email ?? null);
-  //   });
+    check();
 
-  //   return () => {
-  //     sub.subscription.unsubscribe();
-  //   };
-  // }, []);
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const email = session?.user?.email ?? "";
+      setIsAdmin(!!session && isAdminEmail(email));
+    });
 
-  // if (status === "redirect") return <Redirect href={redirectTo} />;
-  // if (status === "loading") return <Text>Loading...</Text>;
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
 
-  return (
-    <AdminProvider>
-      <Stack>
-        <Stack.Screen name="tabs" options={{headerShown: false}}/>
-        <Stack.Screen name="edit-item" options={{headerTitle: "Edit Item", headerBackButtonDisplayMode: 'generic'}}/>
-        <Stack.Screen name="create-item" options={{headerTitle: "Edit Item", headerBackButtonDisplayMode: 'generic'}}/>
-      </Stack>
-    </AdminProvider>
-  );
+  if (!ready) return null;
+
+  if (!isAdmin) return <Redirect href="/signin" />;
+
+  return <Slot />;
 }

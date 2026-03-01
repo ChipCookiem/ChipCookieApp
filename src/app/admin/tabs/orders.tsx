@@ -1,234 +1,206 @@
-import { supabase } from "@/lib/supabase";
-import React, { useEffect, useMemo, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { supabase } from "../../../lib/supabase";
 
-type OrderItemRow = {
-  quantity: number;
-  unit_price: number | null;
-  menu_items?: {
-    name: string | null;
-  } | null;
+type Order = {
+  id: string | number | null;
+  order_number?: string | number | null;
+  created_at?: string | null;
+  pickup_at?: string | null;
+  status?: string | null;
+  total?: number | null;
 };
 
-type OrderRow = {
-  id: number;
-  status: string | null;
-  created_at: string;
-  order_items?: OrderItemRow[] | null;
-};
+function formatDateTime(iso: string | null | undefined) {
+  if (!iso) return "—";
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? "—" : d.toLocaleString();
+}
 
-const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
+function safeToString(v: unknown) {
+  if (v === null || v === undefined) return "";
+  return String(v);
+}
 
-export default function OrdersScreen() {
-  const [orders, setOrders] = useState<OrderRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+function shortId(v: unknown) {
+  const s = safeToString(v);
+  if (!s) return "—";
+  return s.length > 6 ? s.slice(-6).toUpperCase() : s.toUpperCase();
+}
 
-  useEffect(() => {
-    let mounted = true;
+export default function AdminOrdersScreen() {
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [loading, setLoading] = useState(false);
 
-    const loadOrders = async () => {
+  async function load() {
+    setLoading(true);
+    try {
+      // Select only what we need (safer + faster)
       const { data, error } = await supabase
         .from("orders")
-        .select(
-          "id,status,created_at,order_items ( quantity, unit_price, menu_items ( name ) )"
-        )
+        .select("id, order_number, created_at, pickup_at, status, total")
         .order("created_at", { ascending: false });
 
-      if (!mounted) return;
+      if (error) throw error;
 
-      if (error) {
-        setErrorMessage("Unable to load orders.");
-        setOrders([]);
-        setLoading(false);
-        console.log(error);
-        
-        return;
-      }
-
-      setOrders((data as OrderRow[]) ?? []);
-      setErrorMessage(null);
+      setOrders((data ?? []) as Order[]);
+    } catch (e: any) {
+      Alert.alert("Load failed", e?.message ?? String(e));
+    } finally {
       setLoading(false);
-    };
+    }
+  }
 
-    loadOrders();
-
-    return () => {
-      mounted = false;
-    };
+  useEffect(() => {
+    (async () => {
+      const { data } = await supabase.auth.getSession();
+    })();
   }, []);
 
-  const emptyState = (
-    <View style={styles.emptyState}>
-      <Text style={styles.emptyTitle}>No orders yet</Text>
-      <Text style={styles.emptySubtitle}>
-        New customer orders will show up here.
-      </Text>
-    </View>
-  );
+  function renderOrder(item: Order) {
+    const displayNumber =
+      item.order_number !== null &&
+      item.order_number !== undefined &&
+      safeToString(item.order_number) !== ""
+        ? safeToString(item.order_number)
+        : shortId(item.id);
+
+    return (
+      <View style={styles.card}>
+        <Text style={styles.orderNumber}>Order #{displayNumber}</Text>
+
+        <Text style={styles.metaText}>
+          Placed: {formatDateTime(item.created_at ?? null)}
+        </Text>
+
+        <Text style={styles.metaText}>
+          Pickup: {formatDateTime(item.pickup_at)}
+        </Text>
+
+        <Text style={styles.metaText}>Status: {item.status ?? "—"}</Text>
+
+        <Text style={styles.totalText}>
+          {typeof item.total === "number" ? `$${item.total.toFixed(2)}` : "—"}
+        </Text>
+      </View>
+    );
+  }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Incoming Orders</Text>
-        <Text style={styles.sub}>Newest orders appear first.</Text>
+    <SafeAreaView style={styles.safe} edges={["top"]}>
+      <View style={styles.screen}>
+        <Text style={styles.header}>Orders</Text>
+
+        <View style={styles.sectionHeaderRow}>
+          <Text style={styles.sectionTitle}>All Orders</Text>
+          <Pressable onPress={load} disabled={loading}>
+            <Text style={styles.linkText}>
+              {loading ? "Loading…" : "Refresh"}
+            </Text>
+          </Pressable>
+        </View>
+
+        <FlatList
+          data={orders}
+          keyExtractor={(o, idx) => {
+            const idStr = safeToString(o.id);
+            return idStr ? idStr : `order-${idx}`;
+          }}
+          contentContainerStyle={{ paddingBottom: 24 }}
+          renderItem={({ item }) => renderOrder(item)}
+          ListEmptyComponent={
+            <Text style={styles.emptyText}>No orders yet.</Text>
+          }
+        />
       </View>
-
-      {loading ? <Text style={styles.statusText}>Loading orders...</Text> : null}
-      {errorMessage ? (
-        <Text style={styles.statusText}>{errorMessage}</Text>
-      ) : null}
-
-      <FlatList
-        data={orders}
-        keyExtractor={(item) => item.id.toString()}
-        contentContainerStyle={styles.listContent}
-        ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
-        renderItem={({ item }) => {
-          const orderItems = item.order_items ?? [];
-          const totalItems = orderItems.reduce(
-            (sum, row) => sum + row.quantity,
-            0
-          );
-          const totalPrice = orderItems.reduce(
-            (sum, row) => sum + (row.unit_price ?? 0) * row.quantity,
-            0
-          );
-
-          return (
-            <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.orderId}>Order #{item.id}</Text>
-                <View style={styles.statusPill}>
-                  <Text style={styles.statusTextPill}>
-                    {item.status ?? "pending"}
-                  </Text>
-                </View>
-              </View>
-
-              <Text style={styles.orderMeta}>
-                {totalItems} {totalItems === 1 ? "item" : "items"} •{" "}
-                {formatCurrency(totalPrice)}
-              </Text>
-
-              {orderItems.length > 0 ? (
-                <View style={styles.itemsBlock}>
-                  {orderItems.map((row, index) => {
-                    const name = row.menu_items?.name ?? "Item";
-                    return (
-                      <View style={styles.itemRow} key={`${item.id}-${index}`}>
-                        <Text style={styles.itemName}>{name}</Text>
-                        <Text style={styles.itemQty}>x{row.quantity}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : (
-                <Text style={styles.emptyItemsText}>No items found.</Text>
-              )}
-            </View>
-          );
-        }}
-      />
     </SafeAreaView>
   );
 }
 
+/** ChipCookie Theme */
+const theme = {
+  bg: "#F7F2E8",
+  card: "#FFFFFF",
+  border: "#E3D7C7",
+  brown: "#5B3A29",
+  brownDark: "#3E2418",
+  text: "#1B1B1B",
+  textMuted: "#7A6E63",
+};
+
 const styles = StyleSheet.create({
+  safe: { flex: 1, backgroundColor: theme.bg },
+
   screen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: theme.bg,
+    paddingHorizontal: 16,
+    paddingTop: 10,
+    gap: 10,
   },
+
   header: {
-    paddingHorizontal: 18,
-    paddingTop: 6,
-    paddingBottom: 4,
-  },
-  title: {
-    fontSize: 24,
+    fontSize: 26,
     fontWeight: "800",
-    color: "#3B2A1A",
+    color: theme.brownDark,
   },
-  sub: {
+
+  sectionHeaderRow: {
     marginTop: 6,
-    color: "#5C4A3A",
-  },
-  statusText: {
-    paddingHorizontal: 18,
-    color: "rgba(59,42,26,0.7)",
-    marginBottom: 4,
-  },
-  listContent: {
-    paddingHorizontal: 18,
-    paddingBottom: 16,
-    paddingTop: 2,
-  },
-  card: {
-    backgroundColor: "#F3E7D3",
-    borderRadius: 18,
-    padding: 14,
-    marginTop: 8,
-  },
-  cardHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  orderId: {
-    fontSize: 16,
-    fontWeight: "800",
-    color: "#3B2A1A",
-  },
-  statusPill: {
-    backgroundColor: "#6B3F1D",
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 12,
-  },
-  statusTextPill: {
-    color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "700",
-  },
-  orderMeta: {
-    marginTop: 6,
-    color: "#5C4A3A",
-  },
-  itemsBlock: {
-    marginTop: 8,
-    backgroundColor: "#FFFFFF",
-    borderRadius: 14,
-    padding: 10,
-  },
-  itemRow: {
     flexDirection: "row",
     justifyContent: "space-between",
-    paddingVertical: 4,
-  },
-  itemName: {
-    color: "#3B2A1A",
-    fontWeight: "600",
-  },
-  itemQty: {
-    color: "#6B3F1D",
-    fontWeight: "700",
-  },
-  emptyItemsText: {
-    marginTop: 8,
-    color: "rgba(59,42,26,0.65)",
-  },
-  emptyState: {
-    marginTop: 40,
     alignItems: "center",
   },
-  emptyTitle: {
+
+  sectionTitle: {
     fontSize: 18,
-    fontWeight: "800",
-    color: "#3B2A1A",
+    fontWeight: "900",
+    color: theme.brownDark,
   },
-  emptySubtitle: {
+
+  linkText: {
+    color: theme.brown,
+    fontWeight: "900",
+  },
+
+  emptyText: {
+    color: theme.textMuted,
+    marginTop: 8,
+  },
+
+  card: {
+    backgroundColor: theme.card,
+    borderRadius: 16,
+    borderWidth: 1.5,
+    borderColor: theme.border,
+    padding: 14,
+    marginTop: 10,
+    gap: 4,
+  },
+
+  orderNumber: {
+    fontWeight: "900",
+    fontSize: 16,
+    color: theme.text,
+  },
+
+  metaText: {
+    color: theme.textMuted,
+    fontWeight: "700",
+  },
+
+  totalText: {
     marginTop: 6,
-    color: "#5C4A3A",
+    fontWeight: "900",
+    fontSize: 16,
+    color: theme.brownDark,
   },
 });
