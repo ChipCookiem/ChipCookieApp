@@ -10,6 +10,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { Swipeable } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCart } from "../../context/CartContext";
 
@@ -152,38 +153,55 @@ export default function OrderScreen() {
             data={items}
             keyExtractor={(item) => item.id.toString()}
             renderItem={({ item }) => (
-              <View style={styles.row}>
-                {item.item_image_url ? (
-                  <Image source={{ uri: item.item_image_url }} style={styles.image} />
-                ) : (
-                  <View style={styles.imagePlaceholder}>
-                    <Text style={styles.placeholderText}>No Image</Text>
-                  </View>
+              <Swipeable
+                overshootRight={false}
+                rightThreshold={40}
+                containerStyle={styles.swipeRow}
+                renderRightActions={() => (
+                  <Pressable
+                    onPress={() => setItemQuantity(item.id, 0)}
+                    style={({ pressed }) => [
+                      styles.deleteAction,
+                      pressed && { opacity: 0.9 },
+                    ]}
+                  >
+                    <Text style={styles.deleteActionText}>Delete</Text>
+                  </Pressable>
                 )}
+              >
+                <View style={styles.row}>
+                  {item.item_image_url ? (
+                    <Image source={{ uri: item.item_image_url }} style={styles.image} />
+                  ) : (
+                    <View style={styles.imagePlaceholder}>
+                      <Text style={styles.placeholderText}>No Image</Text>
+                    </View>
+                  )}
 
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.name}>{item.name}</Text>
-                  <Text style={styles.price}>
-                    {formatCurrency(item.price ?? 0)} x {item.quantity}
-                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.name}>{item.name}</Text>
+                    <Text style={styles.price}>
+                      {formatCurrency(item.price ?? 0)} x {item.quantity}
+                    </Text>
+                  </View>
+
+                  <View style={styles.controls}>
+                    <Pressable
+                      style={styles.circleBtn}
+                      onPress={() => setItemQuantity(item.id, item.quantity - 1)}
+                    >
+                      <Text style={styles.circleBtnText}>-</Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={styles.circleBtn}
+                      onPress={() => setItemQuantity(item.id, item.quantity + 1)}
+                    >
+                      <Text style={styles.circleBtnText}>+</Text>
+                    </Pressable>
+                  </View>
                 </View>
-
-                <View style={styles.controls}>
-                  <Pressable
-                    style={styles.circleBtn}
-                    onPress={() => setItemQuantity(item.id, item.quantity - 1)}
-                  >
-                    <Text style={styles.circleBtnText}>-</Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={styles.circleBtn}
-                    onPress={() => setItemQuantity(item.id, item.quantity + 1)}
-                  >
-                    <Text style={styles.circleBtnText}>+</Text>
-                  </Pressable>
-                </View>
-              </View>
+              </Swipeable>
             )}
             contentContainerStyle={{ paddingBottom: 14 }}
           />
@@ -254,7 +272,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+  },
+  swipeRow: {
     marginBottom: 10,
+  },
+  deleteAction: {
+    width: 96,
+    borderRadius: 16,
+    backgroundColor: "#CC4B37",
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 8,
+  },
+  deleteActionText: {
+    color: "#fff",
+    fontWeight: "900",
+    fontSize: 14,
   },
 
   image: {
