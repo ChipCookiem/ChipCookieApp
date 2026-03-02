@@ -1,5 +1,6 @@
+import { supabase } from '@/lib/supabase';
 import React, { useCallback, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, TouchableHighlight, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableHighlight, View } from 'react-native';
 
 
 export default function Reviews(){
@@ -86,8 +87,54 @@ const OptionButton = ({
        </View>
        );
       };
+        const [item, setItem] = useState ("");
         const [feedback, setFeedback] = useState("");
+        const [final, setFinal] = useState("");
+        const [allReviews, setAllReviews] = useState ([]);
+
+        const handleSubmitReviews = async () => {
+          try {
+            const { error } = await supabase
+            .from("reviews")
+            .insert([
+              {
+                item: item,
+                rating: parseInt(feedback),
+                feedback: final,
+                options: {
+                  fastPickup: isFastSelected,
+                  freshCookies: isCookiesSelected,
+                  friendlyService: isServiceSelected,
+                  easyOrder: isEasySelected
+                },
+                created_at: new Date()
+              }
+            ]);
+            if(error){
+              console.error("Error submitting review:", error);
+              alert("Failed to submit feedback.")
+            }
+            else{
+              alert("Review has been sumbited!");
+              setItem("");
+              setFeedback("");
+              setFinal("");
+              setIsFastSelected(false);
+              setisCookiesSelected(false);
+              setisServiceSelected(false);
+              setisEasySelected(false);  
+            }
+        }
+        catch(err){
+          alert("Error.");
+        }
+      };
+
+
       return(
+        <KeyboardAvoidingView style={{flex:1}}
+        behavior={Platform.OS === "ios" ? "padding" : 'height'}>
+        <ScrollView contentContainerStyle={{padding: 16, flexGrow: 1}}>
       <View style={styles.view}>
           <View style={styles.card}>
           <Text style={styles.title}>Reviews</Text>
@@ -102,8 +149,8 @@ const OptionButton = ({
                             style={styles.input}
                             placeholder="Type here"
                             placeholderTextColor="#7A6A5A"
-                            value={feedback}
-                            onChangeText={setFeedback}
+                            value={item}
+                            onChangeText={setItem}
                             numberOfLines={1}
                             maxLength={50}
                           />
@@ -113,13 +160,16 @@ const OptionButton = ({
           <Text style={styles.subtext}>Out of 5 stars what would you rate your order? </Text>
              <TextInput
                             style={styles.input}
-                            placeholder="Type here"
+                            placeholder="1-5"
                             placeholderTextColor="#7A6A5A"
                             value={feedback}
-                            onChangeText={setFeedback}
+                            onChangeText={(text)=>{
+                              const cleaned = text.replace(/[^1-5]/g, "");
+                              setFeedback(cleaned);
+                            }}
                             numberOfLines={1}
-                            maxLength={50}
-                            multiline={true}
+                            maxLength={1}
+                            keyboardType="number-pad"
                           />
         </View>
         <View style={styles.card}>
@@ -128,8 +178,8 @@ const OptionButton = ({
                             style={styles.input}
                             placeholder="Type here"
                             placeholderTextColor="#7A6A5A"
-                            value={feedback}
-                            onChangeText={setFeedback}
+                            value={final}
+                            onChangeText={setFinal}
                             numberOfLines={1}
                             maxLength={50}
                             multiline={true}
@@ -138,10 +188,10 @@ const OptionButton = ({
 
         <Pressable
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-          onPress={handleisSubmit}
+          onPress={handleSubmitReviews}
             >
               <Text style={styles.label}>
-                { isSubmitting ? "Changing..." : "Sumbit"}
+                { isSubmitting ? "Submitting..." : "Sumbit"}
               </Text>
           </Pressable>
         
@@ -150,6 +200,8 @@ const OptionButton = ({
 
       </View>
        </View>
+       </ScrollView>
+       </KeyboardAvoidingView>
 
        
       );
