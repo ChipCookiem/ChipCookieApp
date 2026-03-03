@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 
 export default function AdminReviews(){
@@ -21,6 +21,28 @@ const handleReviews = async () => {
         }
 };
 
+
+const handleDelete = async (id: any)=>{
+  const {error} = await supabase
+    .from("reviews")
+    .delete()
+    .eq("id", id);
+
+    if(error){
+      console.log("Error marking as complete.", error);
+    }
+    else{
+      handleReviews();
+    }
+  }
+
+const optionsDefined: any ={
+    freshCookies: "Fresh Cookies",
+    easyOrder: "Easy to Order",
+    fastPickup: "Fast Pickup",
+    friendlyService: "Friendly Service",
+}
+
 useEffect(()=>{
     handleReviews();
 }, []);
@@ -34,14 +56,27 @@ useEffect(()=>{
       </View>
     {reviews.map((f: any) => (   
 
-    <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 1}}>  
+    <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 2, borderRadius: 10,}}>  
    
     <Text style={{ fontWeight: "bold"}}>ID: {f.id}</Text>
-    
+    <Text>Email: {f.email}</Text>
     <Text>Item: {f.item}</Text>
     <Text>Rating: {f.rating}</Text>
     <Text>Feedback: {f.feedback}</Text>
-    <Text>Options: {JSON.stringify(f.options)}</Text>
+    <Text>Options chosen: {""}
+        {Object.keys(f.options)
+        .map((key)=>optionsDefined[key])
+        .join(", ")
+        }</Text>
+
+         <Pressable
+              style={styles.button}
+              onPress={()=>handleDelete(f.id)}
+              
+        >
+          <Text style={{color: "#3B2A1A", fontWeight: "800",}}>Delete</Text>
+        </Pressable>
+
    
     </View>
     
@@ -77,6 +112,16 @@ useEffect(()=>{
     alignItems: "center",
     marginBottom: 30,
     marginTop: 40,
-    justifyContent: 'center'
+    justifyContent: 'center',
+    alignSelf: 'center',
   },
+
+    button: {
+    backgroundColor: "#F3E7D3",
+    borderRadius: 10,
+    paddingVertical: 14,
+    marginTop: 18,
+    alignItems: "center",
+  },
+
 });

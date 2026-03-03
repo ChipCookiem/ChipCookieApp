@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 
 export default function AdminFeedback(){
@@ -20,6 +20,20 @@ const handleFeedback = async () => {
         }
 };
 
+const handleDelete = async (id: any)=>{
+  const {error} = await supabase
+    .from("help_feedback")
+    .delete()
+    .eq("id", id);
+
+    if(error){
+      console.log("Error marking as complete.", error);
+    }
+    else{
+      handleFeedback();
+    }
+  }
+
 useEffect(()=>{
     handleFeedback();
 }, []);
@@ -33,15 +47,29 @@ useEffect(()=>{
       </View>
     {feedback.map((f: any) => (   
 
-    <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 1}}>  
+    <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 2, borderRadius: 10,}}>  
    
     <Text style={{ fontWeight: "bold"}}>ID: {f.id}</Text>
     
+    <Text>Email: {f.email}</Text>
+
     <Text>Message: {f.message}</Text>
-   
+
+    <Pressable
+      style={styles.button}
+      onPress={()=>handleDelete(f.id)}
+      
+>
+  <Text style={{color: "#3B2A1A", fontWeight: "800",}}>Mark as answered</Text>
+</Pressable>
+
+    </View>
+     ))}
+    <View>
+    <Text>Fresh Cookies. Fast Pickup. ChipCookie.</Text>
     </View>
     
-        ))}
+       
         </ScrollView>
     
 
@@ -61,6 +89,7 @@ useEffect(()=>{
     fontSize: 22,
     fontWeight: 700,
     textAlign: 'center',
+    justifyContent: 'center',
   }, 
 
     card: {
@@ -68,11 +97,21 @@ useEffect(()=>{
     width: "85%",
     padding: 18,
     borderRadius: 18,
-    borderWidth: 1,
+    borderWidth: 3,
     borderColor: "#D0D0D0",
     alignItems: "center",
     marginBottom: 30,
     marginTop: 40,
-    justifyContent: 'center'
+    justifyContent: 'center',
+    alignSelf: 'center',
   },
+
+  button: {
+    backgroundColor: "#F3E7D3",
+    borderRadius: 10,
+    paddingVertical: 14,
+    marginTop: 18,
+    alignItems: "center",
+  },
+
 });
