@@ -13,10 +13,19 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
     const [isSubmittingFeedback, setisSubmittingFeedback] = useState (false);
     
   const handleSubmitFeedback = async () => {
+    const { data: {user } }=await supabase.auth.getUser();
+
+    if (!user){
+      Alert.alert("You must be logged in to sumbit feedback.");
+      return;
+    }
     const {error} = await supabase 
       .from("help_feedback")
       .insert([
-        {message: feedback}
+        {message: feedback,
+          user_id: user.id,
+          email: user.email,
+        }
       ]);
       if(error){
         console.log("Error submitting feedback", error);
