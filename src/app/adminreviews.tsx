@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 
 export default function AdminReviews(){
@@ -32,6 +32,36 @@ const handleDelete = async (id: any)=>{
       console.log("Error marking as complete.", error);
     }
     else{
+      handleReviews();
+    }
+  }
+
+  const handleApproved = async (id: any)=>{
+    const {error} = await supabase
+        .from("reviews")
+        .update({status: "approved"})
+        .eq("id", id);
+
+         if(error){
+      console.log("Error marking Approved", error);
+    }
+    else{
+      Alert.alert("Review has been Approved!")
+      handleReviews();
+    }
+  }
+
+  const handleDeclined = async (id: any)=>{
+    const {error} = await supabase
+        .from("reviews")
+        .update({status: "decline"})
+        .eq("id", id);
+
+         if(error){
+      console.log("Error marking decline", error);
+    }
+    else{
+      Alert.alert("Review has been declined.")
       handleReviews();
     }
   }
@@ -71,14 +101,33 @@ useEffect(()=>{
 
          <Pressable
               style={styles.button}
+              onPress={()=>handleApproved(f.id)}
+              
+        >
+          <Text style={{color: "#3B2A1A", fontWeight: "800",}}>Approve</Text>
+        </Pressable>
+
+    <Pressable
+              style={styles.button}
+              onPress={()=>handleDeclined(f.id)}
+              
+        >
+          <Text style={{color: "#3B2A1A", fontWeight: "800",}}>Decline</Text>
+        </Pressable>
+
+         <Pressable
+              style={styles.button}
               onPress={()=>handleDelete(f.id)}
               
         >
           <Text style={{color: "#3B2A1A", fontWeight: "800",}}>Delete</Text>
         </Pressable>
 
-   
+
+
     </View>
+
+
     
         ))}
         </ScrollView>
