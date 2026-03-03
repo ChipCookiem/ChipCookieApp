@@ -15,7 +15,7 @@ export default function Account() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.card}>
-        <Text style={styles.title}>Account</Text>
+        <Text style={styles.title}>Account Settings</Text>
           <Pressable 
           style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
           onPress={() => router.push("/adminfeedback")}
@@ -28,6 +28,13 @@ export default function Account() {
           onPress={() => router.push("/adminreviews")}
         >
           <Text style={styles.logoutText}>Reviews</Text>
+        </Pressable>
+
+        <Pressable 
+          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/accountsettingsadmin")}
+        >
+          <Text style={styles.logoutText}>Account</Text>
         </Pressable>
 
         <Pressable style={styles.logoutBtn} onPress={handleLogout}>
@@ -63,7 +70,7 @@ const styles = StyleSheet.create({
   },
   sub: { marginTop: 8, marginBottom: 18, color: "#666", textAlign: "center" },
   logoutBtn: {
-    backgroundColor: "#111",
+    backgroundColor: "brown",
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 28,
