@@ -7,12 +7,13 @@ import {
 import { useFocusEffect } from "@react-navigation/native";
 import { supabase } from "@/lib/supabase";
 import React, { useCallback, useMemo, useRef, useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import {
   SafeAreaView,
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useCart } from "../../../context/CartContext";
+import { adminEmails } from "@/lib/admin";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -26,6 +27,7 @@ type Order = {
   id: string;
   placedAt: string;
   items: OrderItem[];
+  status: string;
 };
 
 function formatPlacedAt(createdAt: string | null) {
@@ -53,6 +55,21 @@ function getOrderItemCount(order: Order) {
 
 function money(n: number) {
   return `$${n.toFixed(2)}`;
+}
+
+async function cancelOrder(selectedOrder: Order) {
+  const id = selectedOrder.id;
+
+  const {data, error} = await supabase.from("orders")
+    .update({ status: "cancelled" })
+    .eq("id", id);
+
+  if (error) {
+    Alert.alert("Error", `An error occured when attempting to cancel the order. Please reach out to ${adminEmails[0]}.`);
+    return;
+  }
+
+  Alert.alert("Order Cancelled", "Order cancelled successfully!");
 }
 
 export default function PreviousOrdersScreen() {
@@ -148,6 +165,7 @@ export default function PreviousOrdersScreen() {
       id: String(orderRow.order_number ?? orderRow.id),
       placedAt: formatPlacedAt(orderRow.created_at ?? null),
       items: itemsByOrderId.get(orderRow.id) ?? [],
+      status: orderRow.status ?? null,
     }));
 
     setOrders(mappedOrders);
@@ -174,6 +192,7 @@ export default function PreviousOrdersScreen() {
 
   const handleDismiss = useCallback(() => {
     setSelectedOrder(null);
+    loadOrders();
   }, []);
 
   const renderBackdrop = useCallback(
@@ -298,6 +317,7 @@ export default function PreviousOrdersScreen() {
                       }}
                     >
                       Order #{order.id}
+                      {order.status === 'cancelled' && <Text style={{color: 'red'}}> (Cancelled) </Text>}
                     </Text>
 
                     <Text
@@ -404,7 +424,7 @@ export default function PreviousOrdersScreen() {
                 textAlign: "center",
               }}
             >
-              Once you place an order, it’ll show up here.
+              Once you place an order, it'll show up here.
             </Text>
           </View>
         )}
@@ -432,19 +452,41 @@ export default function PreviousOrdersScreen() {
               paddingBottom: Math.max(insets.bottom, 14),
             }}
           >
-            <Text style={{ fontSize: 22, fontWeight: "900", color: COLORS.DARK }}>
-              Order #{selectedOrder.id}
-            </Text>
-            <Text
-              style={{
-                marginTop: 4,
-                color: "rgba(59,42,26,0.72)",
-                fontSize: 13,
-                fontWeight: "600",
-              }}
-            >
-              {selectedOrder.placedAt}
-            </Text>
+            {/* Sheet Heading */}
+            <View style={{flexDirection: 'row'}}>
+
+              {/* order number and date */}
+              <View>
+                <Text style={{ fontSize: 22, fontWeight: "900", color: COLORS.DARK }}>
+                  Order #{selectedOrder.id}
+                </Text>
+                <Text
+                  style={{
+                    marginTop: 4,
+                    color: "rgba(59,42,26,0.72)",
+                    fontSize: 13,
+                    fontWeight: "600",
+                  }}
+                  >
+                  {selectedOrder.placedAt}
+                </Text>
+
+                {/* cancel order button */}
+              </View>
+              <Pressable style={{
+                marginRight: 10, 
+                marginLeft: 'auto', 
+                justifyContent: 'center',
+                backgroundColor: COLORS.BROWN,
+                borderRadius: 5,
+                paddingHorizontal: 5
+                }}
+                onPress={() => cancelOrder(selectedOrder)}
+                >
+                <Text style={{color: 'white', fontWeight: '500'}}>Cancel Order</Text>
+              </Pressable>
+            </View>
+            {/* end sheet heading */}
 
             <View
               style={{
