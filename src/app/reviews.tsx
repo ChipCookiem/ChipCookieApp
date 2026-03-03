@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import React, { useCallback, useState } from 'react';
-import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableHighlight, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableHighlight, View } from 'react-native';
 
 
 export default function Reviews(){
@@ -94,10 +94,18 @@ const OptionButton = ({
 
         const handleSubmitReviews = async () => {
           try {
-            const { error } = await supabase
+            const { data: {user} } = await supabase.auth.getUser();
+
+            if(!user){
+              Alert.alert("You must be logged in to sumbit feedback.");
+              return;
+            }
+
+            const {error}=await supabase
             .from("reviews")
             .insert([
               {
+                email: user.email,
                 item: item,
                 rating: parseInt(feedback),
                 feedback: final,
