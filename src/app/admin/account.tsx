@@ -18,9 +18,16 @@ export default function Account() {
         <Text style={styles.title}>Account</Text>
           <Pressable 
           style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push("/feedback")}
+          onPress={() => router.push("/adminfeedback")}
         >
           <Text style={styles.logoutText}>Feedback</Text>
+        </Pressable>
+
+         <Pressable 
+          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/adminreviews")}
+        >
+          <Text style={styles.logoutText}>Reviews</Text>
         </Pressable>
 
         <Pressable style={styles.logoutBtn} onPress={handleLogout}>
@@ -52,6 +59,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#111",
     textAlign: "center",
+    marginBottom: 20,
   },
   sub: { marginTop: 8, marginBottom: 18, color: "#666", textAlign: "center" },
   logoutBtn: {

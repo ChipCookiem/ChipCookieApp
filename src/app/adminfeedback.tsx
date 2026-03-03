@@ -3,7 +3,7 @@ import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 
-export default function Feedback(){
+export default function AdminFeedback(){
     const[feedback, setFeedback] = useState([]);
 
 
@@ -47,7 +47,7 @@ useEffect(()=>{
 
         );
     }
-    
+
         const styles = StyleSheet.create({
   view: {
     backgroundColor: "#fff",
