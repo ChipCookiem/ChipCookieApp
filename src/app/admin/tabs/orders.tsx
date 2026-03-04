@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import { determinStatusColor } from "@/lib/orderStatusChanges";
 
 type OrderItemRow = {
   quantity: number;
@@ -11,7 +11,7 @@ type OrderItemRow = {
   } | null;
 };
 
-type OrderRow = {
+export type OrderRow = {
   id: number;
   status: string | null;
   created_at: string;
@@ -59,33 +59,46 @@ export default function OrdersScreen() {
     };
   }, []);
 
-  const handleCancelOrder = (item: OrderRow) => {
-    Alert.alert("Confirm", "Are you sure you would like to cancel order", [
+  const handleChangeOrderStatus = (item: OrderRow) => {
+    Alert.alert("Change Status", `Select the appropriate order status for Order #${item.id}`, [
       {
         text: "Dismiss",
         style: 'cancel'
       },
       {
-        text: "Cancel Order",
+        text: "Reject Order",
         style: 'destructive',
-        onPress: async () => {
-          //update the order row
-          const { data, error } = await supabase.from("orders")
-          .update({status: "cancelled"})
-          .eq("id", item.id)
-          .select() //returns updated row 
-
-          if (error) {
-            Alert.alert("Error", error.message);
-            return;
-          }
-          
-          //integrate updated row with old data
-          const newOrders = orders.map(order => order.id === item.id ? data[0] : order);
-          setOrders(newOrders);
-        },
+        onPress: async () => changeOrderStatus(item, "rejected")
+      },
+      {
+        text: "Approve Order",
+        onPress: async () => changeOrderStatus(item, "approved")
+      },
+      {
+        text: "Completed",
+        onPress: async () => changeOrderStatus(item, "completed")
       }
     ]);
+  }
+
+  const changeOrderStatus = async (orderToUpdate: OrderRow, newStatus: string) => {
+    //update the order row
+    const { data, error } = await supabase.from("orders")
+    .update({status: newStatus})
+    .eq("id", orderToUpdate.id)
+    .select(
+      "id,status,created_at,order_items ( quantity, unit_price, menu_items ( name ) )"
+    ) //returns updated row 
+
+    if (error) {
+      Alert.alert("Error", error.message);
+      return;
+    }
+    
+    //integrate updated row with old data
+    
+    const newOrders = orders.map(order => order.id === orderToUpdate.id ? data[0] as unknown as OrderRow : order);
+    setOrders(newOrders);
   }
 
   const emptyState = (
@@ -127,12 +140,12 @@ export default function OrdersScreen() {
 
           return (
             <View style={styles.card}>
-              <Pressable onPress={() => handleCancelOrder(item)}>
+              <Pressable onPress={() => handleChangeOrderStatus(item)}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.orderId}>Order #{item.id}</Text>
                   <View style={
                     //determine pill styling based on order status being cancelled
-                    item.status === 'cancelled' ? [styles.statusPill, {backgroundColor: 'red'}] : styles.statusPill 
+                    [styles.statusPill, {backgroundColor: determinStatusColor(item)}]
                     }>
                     <Text style={styles.statusTextPill}>{item.status ?? "pending"}</Text>
                   </View>

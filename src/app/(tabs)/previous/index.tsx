@@ -14,6 +14,7 @@ import {
 } from "react-native-safe-area-context";
 import { useCart } from "../../../context/CartContext";
 import { adminEmails } from "@/lib/admin";
+import { determinStatusColor } from "@/lib/orderStatusChanges";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -23,7 +24,7 @@ const COLORS = {
 };
 
 type OrderItem = { name: string; qty: number; price: number };
-type Order = {
+export type Order = {
   id: string;
   placedAt: string;
   items: OrderItem[];
@@ -317,7 +318,7 @@ export default function PreviousOrdersScreen() {
                       }}
                     >
                       Order #{order.id}
-                      {order.status === 'cancelled' && <Text style={{color: 'red'}}> (Cancelled) </Text>}
+                      <Text style={{color: determinStatusColor(order)}}> ({order.status}) </Text>
                     </Text>
 
                     <Text
