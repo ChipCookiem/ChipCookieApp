@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useMemo, useState } from "react";
-import { FlatList, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 type OrderItemRow = {
@@ -59,6 +59,35 @@ export default function OrdersScreen() {
     };
   }, []);
 
+  const handleCancelOrder = (item: OrderRow) => {
+    Alert.alert("Confirm", "Are you sure you would like to cancel order", [
+      {
+        text: "Dismiss",
+        style: 'cancel'
+      },
+      {
+        text: "Cancel Order",
+        style: 'destructive',
+        onPress: async () => {
+          //update the order row
+          const { data, error } = await supabase.from("orders")
+          .update({status: "cancelled"})
+          .eq("id", item.id)
+          .select() //returns updated row 
+
+          if (error) {
+            Alert.alert("Error", error.message);
+            return;
+          }
+          
+          //integrate updated row with old data
+          const newOrders = orders.map(order => order.id === item.id ? data[0] : order);
+          setOrders(newOrders);
+        },
+      }
+    ]);
+  }
+
   const emptyState = (
     <View style={styles.emptyState}>
       <Text style={styles.emptyTitle}>No orders yet</Text>
@@ -69,7 +98,7 @@ export default function OrdersScreen() {
   );
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <View style={styles.screen}>
       <View style={styles.header}>
         <Text style={styles.title}>Incoming Orders</Text>
         <Text style={styles.sub}>Newest orders appear first.</Text>
@@ -98,40 +127,43 @@ export default function OrdersScreen() {
 
           return (
             <View style={styles.card}>
-              <View style={styles.cardHeader}>
-                <Text style={styles.orderId}>Order #{item.id}</Text>
-                <View style={styles.statusPill}>
-                  <Text style={styles.statusTextPill}>
-                    {item.status ?? "pending"}
-                  </Text>
+              <Pressable onPress={() => handleCancelOrder(item)}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.orderId}>Order #{item.id}</Text>
+                  <View style={
+                    //determine pill styling based on order status being cancelled
+                    item.status === 'cancelled' ? [styles.statusPill, {backgroundColor: 'red'}] : styles.statusPill 
+                    }>
+                    <Text style={styles.statusTextPill}>{item.status ?? "pending"}</Text>
+                  </View>
                 </View>
-              </View>
 
-              <Text style={styles.orderMeta}>
-                {totalItems} {totalItems === 1 ? "item" : "items"} •{" "}
-                {formatCurrency(totalPrice)}
-              </Text>
+                <Text style={styles.orderMeta}>
+                  {totalItems} {totalItems === 1 ? "item" : "items"} •{" "}
+                  {formatCurrency(totalPrice)}
+                </Text>
 
-              {orderItems.length > 0 ? (
-                <View style={styles.itemsBlock}>
-                  {orderItems.map((row, index) => {
-                    const name = row.menu_items?.name ?? "Item";
-                    return (
-                      <View style={styles.itemRow} key={`${item.id}-${index}`}>
-                        <Text style={styles.itemName}>{name}</Text>
-                        <Text style={styles.itemQty}>x{row.quantity}</Text>
-                      </View>
-                    );
-                  })}
-                </View>
-              ) : (
-                <Text style={styles.emptyItemsText}>No items found.</Text>
-              )}
+                {orderItems.length > 0 ? (
+                  <View style={styles.itemsBlock}>
+                    {orderItems.map((row, index) => {
+                      const name = row.menu_items?.name ?? "Item";
+                      return (
+                        <View style={styles.itemRow} key={`${item.id}-${index}`}>
+                          <Text style={styles.itemName}>{name}</Text>
+                          <Text style={styles.itemQty}>x{row.quantity}</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <Text style={styles.emptyItemsText}>No items found.</Text>
+                )}
+              </Pressable>
             </View>
           );
         }}
       />
-    </SafeAreaView>
+    </View>
   );
 }
 
@@ -139,6 +171,7 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: "#FFFFFF",
+    paddingTop: 10
   },
   header: {
     paddingHorizontal: 18,
