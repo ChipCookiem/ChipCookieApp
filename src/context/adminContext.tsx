@@ -29,7 +29,7 @@ const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl:
 
   const response = await supabase
   .from('menu_items')
-  .delete()
+  .update({is_deleted: true})
   .eq('id', id);
   
   if (response.error) {
