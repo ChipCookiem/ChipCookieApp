@@ -13,6 +13,8 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useCart } from "../../../context/CartContext";
+import { adminEmails } from "@/lib/admin";
+import { determinStatusColor } from "@/lib/orderStatusChanges";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -27,11 +29,14 @@ type OrderItem = {
   qty: number;
   price: number;
   item_image_url: string | null;
+  is_active: boolean;
+  is_deleted: boolean;
 };
 type Order = {
   id: string;
   placedAt: string;
   items: OrderItem[];
+  status: string;
 };
 type OrderItemRow = {
   order_id: string;
@@ -43,6 +48,8 @@ type MenuItemRow = {
   id: number;
   name: string;
   item_image_url: string | null;
+  is_active: boolean;
+  is_deleted: boolean;
 };
 
 function formatPlacedAt(createdAt: string | null) {
@@ -70,6 +77,33 @@ function getOrderItemCount(order: Order) {
 
 function money(n: number) {
   return `$${n.toFixed(2)}`;
+}
+
+async function cancelOrder(selectedOrder: Order) {
+  Alert.alert("Confirm", "Are you sure you'd like to cancel the order?", [
+    {
+      text: "Dismiss",
+      style: "cancel"
+    }, 
+    {
+      text: "Cancel Order",
+      style: "destructive",
+      onPress: async () => {
+        const id = selectedOrder.id;
+
+        const {data, error} = await supabase.from("orders")
+          .update({ status: "cancelled" })
+          .eq("id", id);
+
+        if (error) {
+          Alert.alert("Error", `An error occured when attempting to cancel the order. Please reach out to ${adminEmails[0]}.`);
+          return;
+        }
+
+        Alert.alert("Order Cancelled", "Order cancelled successfully!");
+      }
+    }
+  ])
 }
 
 export default function PreviousOrdersScreen() {
@@ -111,6 +145,18 @@ export default function PreviousOrdersScreen() {
       return;
     }
 
+    const channel = supabase
+      .channel('schema-db-changes')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+        },
+        (payload) => loadOrders()
+      )
+      .subscribe()
+
     const orderIds = (ordersRows ?? []).map((row: any) => row.id);
 
     const { data: orderItemsRows, error: orderItemsError } = orderIds.length
@@ -135,7 +181,7 @@ export default function PreviousOrdersScreen() {
     const { data: menuRows, error: menuError } = menuItemIds.length
       ? await supabase
           .from("menu_items")
-          .select("id,name,item_image_url")
+          .select("id,name,item_image_url,is_active,is_deleted")
           .in("id", menuItemIds)
       : { data: [], error: null };
 
@@ -156,6 +202,8 @@ export default function PreviousOrdersScreen() {
         qty: itemRow.quantity ?? 0,
         price: itemRow.unit_price ?? 0,
         item_image_url: menuItem?.item_image_url ?? null,
+        is_active: menuItem?.is_active ?? false,
+        is_deleted: menuItem?.is_deleted ?? true,
       };
       const existing = itemsByOrderId.get(itemRow.order_id) ?? [];
       existing.push(nextItem);
@@ -172,6 +220,7 @@ export default function PreviousOrdersScreen() {
       id: String(orderRow.order_number ?? orderRow.id),
       placedAt: formatPlacedAt(orderRow.created_at ?? null),
       items: itemsByOrderId.get(orderRow.id) ?? [],
+      status: orderRow.status ?? null,
     }));
 
     setOrders(mappedOrders);
@@ -198,7 +247,7 @@ export default function PreviousOrdersScreen() {
 
   const handleDismiss = useCallback(() => {
     setSelectedOrder(null);
-    setReordering(false);
+    loadOrders();
   }, []);
 
   const handleAddPreviousOrderToCart = useCallback(async () => {
@@ -208,16 +257,23 @@ export default function PreviousOrdersScreen() {
 
     setReordering(true);
     try {
+      //check if previous order contains inactive or deleted items
+      const filteredOrder = selectedOrder.items.filter(item => item.is_active && !item.is_deleted);
+      console.log(filteredOrder);
+      
       await addItems(
-        selectedOrder.items.map((item) => ({
+        filteredOrder.map((item) => ({
           id: item.id,
           name: item.name,
           price: item.price,
           item_image_url: item.item_image_url,
           quantity: item.qty,
-        })),
-      );
-      Alert.alert("Added to cart", "This previous order was added to your cart.");
+        }
+      )));
+      if (filteredOrder.length !== selectedOrder.items.length) 
+        Alert.alert("Warning", "Only certain items from this order could be added to the cart as some are unavailable.");
+      else 
+        Alert.alert("Added to cart", "This previous order was added to your cart.");
       closeSheet();
     } catch (error) {
       console.warn("Add previous order to cart failed", error);
@@ -359,6 +415,7 @@ export default function PreviousOrdersScreen() {
                       }}
                     >
                       Order #{order.id}
+                      <Text style={{color: determinStatusColor(order)}}> ({order.status}) </Text>
                     </Text>
 
                     <Text
@@ -432,11 +489,25 @@ export default function PreviousOrdersScreen() {
                     }}
                   >
                     {order.items
-                      .map((it) => `${it.qty}× ${it.name}`)
+                      .map((it) => `${it.qty}x ${it.name}`)
                       .join(", ")}
                   </Text>
                 </View>
               </View>
+              { order.status !== 'cancelled' &&
+                  <Pressable style={{
+                    marginLeft: 'auto', 
+                    justifyContent: 'center',
+                    backgroundColor: COLORS.BROWN,
+                    borderRadius: 5,
+                    padding: 7,
+                    marginVertical: 7
+                    }}
+                    onPress={() => cancelOrder(order)}
+                    >
+                    <Text style={{color: 'white', fontWeight: '500'}}>Cancel Order</Text>
+                  </Pressable>
+                }
             </Pressable>
           );
         })}
@@ -465,7 +536,7 @@ export default function PreviousOrdersScreen() {
                 textAlign: "center",
               }}
             >
-              Once you place an order, it’ll show up here.
+              Once you place an order, it'll show up here.
             </Text>
           </View>
         )}
@@ -493,19 +564,22 @@ export default function PreviousOrdersScreen() {
               paddingBottom: Math.max(insets.bottom, 14),
             }}
           >
-            <Text style={{ fontSize: 22, fontWeight: "900", color: COLORS.DARK }}>
-              Order #{selectedOrder.id}
-            </Text>
-            <Text
-              style={{
-                marginTop: 4,
-                color: "rgba(59,42,26,0.72)",
-                fontSize: 13,
-                fontWeight: "600",
-              }}
-            >
-              {selectedOrder.placedAt}
-            </Text>
+            {/* Sheet Heading */}
+            <View>
+              <Text style={{ fontSize: 22, fontWeight: "900", color: COLORS.DARK }}>
+                Order #{selectedOrder.id}
+              </Text>
+              <Text
+                style={{
+                  marginTop: 4,
+                  color: "rgba(59,42,26,0.72)",
+                  fontSize: 13,
+                  fontWeight: "600",
+                }}
+                >
+                {selectedOrder.placedAt}
+              </Text>
+            </View>
 
             <View
               style={{
