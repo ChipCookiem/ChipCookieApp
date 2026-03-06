@@ -75,7 +75,7 @@ export default function OrdersScreen() {
         onPress: async () => changeOrderStatus(item, "approved")
       },
       {
-        text: "Completed",
+        text: "Complete Order",
         onPress: async () => changeOrderStatus(item, "completed")
       }
     ]);

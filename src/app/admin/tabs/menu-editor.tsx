@@ -29,10 +29,10 @@ export default function MenuEditor() {
         />
       </View>
       <FlatList
-        data={items.filter((item: MenuItem) => item.name.toLowerCase().includes(search))}
+        data={items.filter((item: MenuItem) => item.name.toLowerCase().includes(search.toLowerCase()))}
         renderItem={({item}) => 
           <View>
-            <Pressable style={styles.card} onPress={() => router.push({pathname: '/admin/edit-item', params: {id: item.id}})}>
+            <Pressable style={styles.card} onPress={() => router.push({pathname: '/admin/create-item', params: {id: item.id}})}>
               <MenuItemCard name={item.name} src={item.item_image_url} id={item.id} nutritionLabel={item.nutrition_label_url} />
             </Pressable>
           </View>
