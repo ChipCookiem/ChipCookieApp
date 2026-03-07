@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -10,7 +10,9 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import SchedulePicker from "../../components/UserPickupScheduler";
 import { useCart } from "../../context/CartContext";
+import { isPickupTimeAvailable } from "../../utils/scheduleService";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -23,6 +25,7 @@ export default function OrderScreen() {
   const { items, totalCount, totalPrice, setItemQuantity, clearCart, refresh } =
     useCart();
   const [submitting, setSubmitting] = useState(false);
+  const [pickupAt, setPickupAt] = useState<Date | null>(null);
   const taxRate = 0.06;
   const taxes = totalPrice * taxRate;
   const grandTotal = totalPrice + taxes;
@@ -37,11 +40,27 @@ export default function OrderScreen() {
     if (totalCount === 0 || submitting) {
       return;
     }
+    if (!pickupAt) {
+      Alert.alert(
+        "Pickup time required",
+        "Please select a pickup date and time.",
+      );
+      return;
+    }
+
+    const available = await isPickupTimeAvailable(pickupAt);
+    if (!available) {
+      Alert.alert(
+        "Time unavailable",
+        "That pickup time is no longer available. Please choose another.",
+      );
+      return;
+    }
 
     setSubmitting(true);
 
     const { data: sessionData, error: sessionError } =
-      await supabase.auth.getSession();
+      await getSessionSafe();
 
     if (sessionError || !sessionData.session?.user) {
       setSubmitting(false);
@@ -57,6 +76,7 @@ export default function OrderScreen() {
         user_id: userId,
         status: "pending",
         notes: null,
+        pickup_at: pickupAt.toISOString(),
       })
       .select("id")
       .single();
@@ -145,6 +165,12 @@ export default function OrderScreen() {
             contentContainerStyle={{ paddingBottom: 14 }}
           />
 
+          <SchedulePicker
+            value={pickupAt}
+            onChange={setPickupAt}
+            title="Pickup date & time"
+          />
+
           <View style={styles.summary}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Subtotal</Text>
@@ -172,10 +198,11 @@ export default function OrderScreen() {
               style={({ pressed }) => [
                 styles.checkoutBtn,
                 pressed && { opacity: 0.85 },
-                (totalCount === 0 || submitting) && styles.checkoutBtnDisabled,
+                (totalCount === 0 || submitting || !pickupAt) &&
+                  styles.checkoutBtnDisabled,
               ]}
               onPress={handlePlaceOrder}
-              disabled={totalCount === 0 || submitting}
+              disabled={totalCount === 0 || submitting || !pickupAt}
             >
               <Text style={styles.checkoutText}>
                 {submitting ? "Submitting..." : "Place Order"}

@@ -1,9 +1,7 @@
-// src/lib/supabase.ts
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { createClient } from "@supabase/supabase-js";
 import "react-native-url-polyfill/auto";
 
-// Prefer Expo public env vars (works with .env + EXPO_PUBLIC_*)
 const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL as string;
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY as string;
 
@@ -19,3 +17,19 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
     detectSessionInUrl: false,
   },
 });
+
+export async function getSessionSafe() {
+  try {
+    return await supabase.auth.getSession();
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (
+      msg.includes("refresh token not found") ||
+      msg.includes("Invalid Refresh Token")
+    ) {
+      await supabase.auth.signOut();
+      return { data: { session: null } };
+    }
+    throw e;
+  }
+}

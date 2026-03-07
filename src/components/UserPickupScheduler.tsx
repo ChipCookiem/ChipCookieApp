@@ -1,7 +1,14 @@
 import DateTimePicker from "@react-native-community/datetimepicker";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { combineDateAndTime, generateAvailableSlots } from "../utils/schedule";
+import {
+  combineDateAndTime,
+  generateAvailableSlots,
+} from "../utils/schedule";
+import {
+  fetchClosedRulesForDate,
+  type ScheduleRule,
+} from "../utils/scheduleService";
 
 type Props = {
   value: Date | null;
@@ -10,6 +17,19 @@ type Props = {
   title?: string;
 };
 
+function isInClosedWindow(
+  slotTime: Date,
+  closedRules: ScheduleRule[],
+): boolean {
+  const t = slotTime.getTime();
+  for (const r of closedRules) {
+    const start = new Date(r.start_at).getTime();
+    const end = new Date(r.end_at).getTime();
+    if (t >= start && t < end) return true;
+  }
+  return false;
+}
+
 export default function SchedulePicker({
   value,
   onChange,
@@ -17,11 +37,13 @@ export default function SchedulePicker({
 }: Props) {
   const [showDateModal, setShowDateModal] = useState(false);
   const [tempDate, setTempDate] = useState<Date>(() => {
-    // default to today
     const d = new Date();
     d.setHours(0, 0, 0, 0);
     return d;
   });
+
+  const [closedRules, setClosedRules] = useState<ScheduleRule[]>([]);
+  const [slotsLoading, setSlotsLoading] = useState(false);
 
   const selectedDate = useMemo(() => {
     if (!value) return tempDate;
@@ -29,6 +51,24 @@ export default function SchedulePicker({
     d.setHours(0, 0, 0, 0);
     return d;
   }, [value, tempDate]);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSlotsLoading(true);
+    fetchClosedRulesForDate(selectedDate)
+      .then((rules) => {
+        if (!cancelled) setClosedRules(rules);
+      })
+      .catch(() => {
+        if (!cancelled) setClosedRules([]);
+      })
+      .finally(() => {
+        if (!cancelled) setSlotsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [selectedDate]);
 
   const selectedTimeLabel = useMemo(() => {
     if (!value) return null;
@@ -38,8 +78,27 @@ export default function SchedulePicker({
   }, [value]);
 
   const slots = useMemo(() => {
-    return generateAvailableSlots(selectedDate);
-  }, [selectedDate]);
+    const base = generateAvailableSlots(selectedDate);
+    if (closedRules.length === 0) return base;
+    return base.filter((timeHHMM) => {
+      const slotTime = combineDateAndTime(selectedDate, timeHHMM);
+      return !isInClosedWindow(slotTime, closedRules);
+    });
+  }, [selectedDate, closedRules]);
+
+  useEffect(() => {
+    if (!value || slotsLoading) return;
+    const label =
+      value.getHours().toString().padStart(2, "0") +
+      ":" +
+      value.getMinutes().toString().padStart(2, "0");
+    const valueOnSelectedDay =
+      value.getFullYear() === selectedDate.getFullYear() &&
+      value.getMonth() === selectedDate.getMonth() &&
+      value.getDate() === selectedDate.getDate();
+    if (!valueOnSelectedDay) return;
+    if (!slots.includes(label)) onChange(null);
+  }, [slots, slotsLoading, value, selectedDate, onChange]);
 
   const dateLabel = useMemo(() => {
     const d = selectedDate;
@@ -55,7 +114,6 @@ export default function SchedulePicker({
     <View style={{ gap: 12 }}>
       <Text style={{ fontSize: 16, fontWeight: "600" }}>{title}</Text>
 
-      {/* Date row */}
       <Pressable
         onPress={() => setShowDateModal(true)}
         style={{
@@ -70,11 +128,12 @@ export default function SchedulePicker({
         <Text style={{ fontSize: 16, fontWeight: "600" }}>{dateLabel}</Text>
       </Pressable>
 
-      {/* Time slots */}
       <View style={{ gap: 8 }}>
         <Text style={{ fontSize: 14, color: "#666" }}>Time</Text>
 
-        {slots.length === 0 ? (
+        {slotsLoading ? (
+          <Text style={{ color: "#666" }}>Loading…</Text>
+        ) : slots.length === 0 ? (
           <Text style={{ color: "crimson" }}>
             No times available for this date.
           </Text>
@@ -114,7 +173,6 @@ export default function SchedulePicker({
         )}
       </View>
 
-      {/* Date modal */}
       <Modal
         visible={showDateModal}
         transparent
@@ -141,6 +199,7 @@ export default function SchedulePicker({
               value={selectedDate}
               mode="date"
               display="inline"
+              minimumDate={new Date()}
               onChange={(_, date) => {
                 if (!date) return;
                 const d = new Date(date);

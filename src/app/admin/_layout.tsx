@@ -1,8 +1,7 @@
-// src/app/admin/_layout.tsx
 import { Redirect, Slot } from "expo-router";
 import { useEffect, useState } from "react";
 import { isAdminEmail } from "../../lib/admin";
-import { supabase } from "../../lib/supabase";
+import { getSessionSafe, supabase } from "../../lib/supabase";
 
 export default function AdminLayout() {
   const [ready, setReady] = useState(false);
@@ -12,7 +11,7 @@ export default function AdminLayout() {
     let mounted = true;
 
     async function check() {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await getSessionSafe();
       const session = data.session;
 
       const email = session?.user?.email ?? "";

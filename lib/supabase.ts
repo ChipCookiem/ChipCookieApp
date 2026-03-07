@@ -11,3 +11,19 @@ export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     detectSessionInUrl: false,
   },
 });
+
+export async function getSessionSafe() {
+  try {
+    return await supabase.auth.getSession();
+  } catch (e: unknown) {
+    const msg = e instanceof Error ? e.message : String(e);
+    if (
+      msg.includes("refresh token not found") ||
+      msg.includes("Invalid Refresh Token")
+    ) {
+      await supabase.auth.signOut();
+      return { data: { session: null } };
+    }
+    throw e;
+  }
+}

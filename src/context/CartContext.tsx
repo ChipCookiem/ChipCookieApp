@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 import React, {
   createContext,
   useCallback,
@@ -60,7 +60,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data }) => {
+    getSessionSafe().then(({ data }) => {
       if (!mounted) return;
       const uid = data.session?.user.id ?? null;
       setUserId(uid);

@@ -1,4 +1,4 @@
-import { supabase } from "@/src/lib/supabase";
+import { getSessionSafe } from "@/src/lib/supabase";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -52,7 +52,6 @@ export default function AdminScheduleScreen() {
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(false);
 
-  // ✅ Draft values (change freely, only save when button pressed)
   const [draftStart, setDraftStart] = useState<Date>(() => new Date());
   const [draftEnd, setDraftEnd] = useState<Date>(() => {
     const d = new Date();
@@ -62,8 +61,10 @@ export default function AdminScheduleScreen() {
 
   const [note, setNote] = useState("");
 
-  const [showStart, setShowStart] = useState(false);
-  const [showEnd, setShowEnd] = useState(false);
+  const [showStartDate, setShowStartDate] = useState(false);
+  const [showStartTime, setShowStartTime] = useState(false);
+  const [showEndDate, setShowEndDate] = useState(false);
+  const [showEndTime, setShowEndTime] = useState(false);
 
   const invalid = useMemo(() => draftEnd <= draftStart, [draftStart, draftEnd]);
 
@@ -89,12 +90,7 @@ export default function AdminScheduleScreen() {
   }, []);
 
   async function onSaveClosed() {
-    const { data: sessionData } = await supabase.auth.getSession();
-    console.log(
-      "SESSION CHECK:",
-      !!sessionData.session,
-      sessionData.session?.user?.id,
-    );
+    const { data: sessionData } = await getSessionSafe();
     if (invalid) {
       Alert.alert("Fix times", "End time must be after start time.");
       return;
@@ -142,35 +138,108 @@ export default function AdminScheduleScreen() {
           Add CLOSED windows only. Everything else is open.
         </Text>
 
-        <Pressable style={styles.inputBtn} onPress={() => setShowStart(true)}>
+        <View style={styles.inputBtn}>
           <Text style={styles.inputLabel}>Closed Start</Text>
-          <Text style={styles.inputValue}>{draftStart.toLocaleString()}</Text>
-        </Pressable>
-
-        <Pressable style={styles.inputBtn} onPress={() => setShowEnd(true)}>
-          <Text style={styles.inputLabel}>Closed End</Text>
-          <Text style={styles.inputValue}>{draftEnd.toLocaleString()}</Text>
-        </Pressable>
-
-        {/* ✅ Changing the picker ONLY updates draft; it does NOT save */}
-        {showStart && (
+          <View style={styles.row}>
+            <Pressable
+              style={styles.halfBtn}
+              onPress={() => setShowStartDate(true)}
+            >
+              <Text style={styles.inputValue}>
+                {draftStart.toLocaleDateString()}
+              </Text>
+            </Pressable>
+            <Pressable
+              style={styles.halfBtn}
+              onPress={() => setShowStartTime(true)}
+            >
+              <Text style={styles.inputValue}>
+                {draftStart.toLocaleTimeString(undefined, {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+        {showStartDate && (
           <DateTimePicker
             value={draftStart}
-            mode="datetime"
+            mode="date"
             onChange={(_, d) => {
-              if (d) setDraftStart(d);
-              setShowStart(false);
+              if (d) {
+                const next = new Date(draftStart);
+                next.setFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+                setDraftStart(next);
+              }
+              setShowStartDate(false);
+            }}
+          />
+        )}
+        {showStartTime && (
+          <DateTimePicker
+            value={draftStart}
+            mode="time"
+            onChange={(_, d) => {
+              if (d) {
+                const next = new Date(draftStart);
+                next.setHours(d.getHours(), d.getMinutes(), 0, 0);
+                setDraftStart(next);
+              }
+              setShowStartTime(false);
             }}
           />
         )}
 
-        {showEnd && (
+        <View style={styles.inputBtn}>
+          <Text style={styles.inputLabel}>Closed End</Text>
+          <View style={styles.row}>
+            <Pressable
+              style={styles.halfBtn}
+              onPress={() => setShowEndDate(true)}
+            >
+              <Text style={styles.inputValue}>
+                {draftEnd.toLocaleDateString()}
+              </Text>
+            </Pressable>
+            <Pressable
+              style={styles.halfBtn}
+              onPress={() => setShowEndTime(true)}
+            >
+              <Text style={styles.inputValue}>
+                {draftEnd.toLocaleTimeString(undefined, {
+                  hour: "2-digit",
+                  minute: "2-digit",
+                })}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+        {showEndDate && (
           <DateTimePicker
             value={draftEnd}
-            mode="datetime"
+            mode="date"
             onChange={(_, d) => {
-              if (d) setDraftEnd(d);
-              setShowEnd(false);
+              if (d) {
+                const next = new Date(draftEnd);
+                next.setFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+                setDraftEnd(next);
+              }
+              setShowEndDate(false);
+            }}
+          />
+        )}
+        {showEndTime && (
+          <DateTimePicker
+            value={draftEnd}
+            mode="time"
+            onChange={(_, d) => {
+              if (d) {
+                const next = new Date(draftEnd);
+                next.setHours(d.getHours(), d.getMinutes(), 0, 0);
+                setDraftEnd(next);
+              }
+              setShowEndTime(false);
             }}
           />
         )}
@@ -260,6 +329,8 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
 
+  row: { flexDirection: "row", gap: 8 },
+  halfBtn: { flex: 1, paddingVertical: 4 },
   inputBtn: {
     backgroundColor: theme.card,
     borderRadius: 16,
