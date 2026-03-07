@@ -34,6 +34,9 @@ export default function OrderScreen() {
     notifyOrderPlaced,
   } = useCart();
   const [submitting, setSubmitting] = useState(false);
+  const [pickupAt, setPickupAt] = useState<Date | null>(null);
+  const [showSuccessModal, setShowSuccessModal] = useState(false);
+  const [placedOrderNumber, setPlacedOrderNumber] = useState("");
 
   const taxRate = 0.06;
   const taxes = totalPrice * taxRate;
