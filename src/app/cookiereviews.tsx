@@ -39,16 +39,16 @@ useEffect(()=>{
 
 
     return(
-    <ScrollView style={{padding: 20}}>
+    <ScrollView style={{padding: 20, backgroundColor: "white",}}>
 
         <View style={styles.card}>
       <Text style={styles.title}>Reviews</Text>
       </View>
     {reviews.map((f: any) => (   
 
-    <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 2, borderRadius: 10,}}>  
+    <View key={f.id} style={{marginBottom: 12, padding: 12, borderWidth: 0, borderRadius: 10, backgroundColor: "#F3E7D3"}}>  
    
-    <Text style={{ fontWeight: "bold"}}>
+    <Text style={{ fontWeight: "500", color: 'black'}}>
     <Text>Favorite Item: {f.item} {'\n'}</Text>
     <Text>Rating: {f.rating}/5{'\n'}</Text>
     <Text>Feedback: {f.feedback}{'\n'}</Text>
@@ -60,10 +60,19 @@ useEffect(()=>{
         </Text>
 
     </View>
+    
+        
+        
 
+        
 
     
         ))}
+        <View>
+        <Text style={styles.subtext}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
+
+
+        </View>
         </ScrollView>
     
 
@@ -72,7 +81,7 @@ useEffect(()=>{
 
         const styles = StyleSheet.create({
   view: {
-    backgroundColor: "#fff",
+    backgroundColor: "#F3E7D3",
     alignItems: 'center',
     justifyContent: 'center',
     flex: 1,
@@ -83,10 +92,11 @@ useEffect(()=>{
     fontSize: 22,
     fontWeight: 700,
     textAlign: 'center',
+    color: 'white'
   }, 
 
     card: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#6B3F1D",
     width: "85%",
     padding: 18,
     borderRadius: 18,
@@ -105,6 +115,14 @@ useEffect(()=>{
     paddingVertical: 14,
     marginTop: 18,
     alignItems: "center",
+  },
+
+  subtext: {
+    alignItems: 'center',
+    fontSize: 12,
+    marginBottom: 10,
+    textAlign: 'center',
+    fontWeight: 700,
   },
 
 });
