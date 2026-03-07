@@ -69,7 +69,7 @@ export default function Account_Settings() {
 
 
     return(
-      <ScrollView style={{flex: 1}}
+      <ScrollView style={{flex: 1, backgroundColor: "#FFF"}}
             contentContainerStyle={{paddingBottom: 300, alignItems: 'center'}}
             keyboardShouldPersistTaps='handled'
             >
@@ -223,7 +223,7 @@ export default function Account_Settings() {
 
 const styles = StyleSheet.create({
   view: {
-    backgroundColor: "#fff",
+    backgroundColor: "#FFF",
     alignItems: 'center',
     justifyContent: 'flex-start',
     flex: 1,

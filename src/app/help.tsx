@@ -11,8 +11,29 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
     const [feedback, setFeedback] = useState("");
     const [submitFeedback, setSubmitFeedback] = useState("");
     const [isSubmittingFeedback, setisSubmittingFeedback] = useState (false);
+    const [val, setVal] = useState("");
+
     
+
+
   const handleSubmitFeedback = async () => {
+
+  const WordCount = feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length;
+
+
+      if(WordCount<5){
+      Alert.alert("You must type a minimum of 5 words.")
+      return;
+
+      }
+
+      if(WordCount>=50){
+      Alert.alert("You can type a maxiumum of 6 words.")
+      return;
+
+      }
+      setisSubmittingFeedback(true);
+
     const { data: {user } }=await supabase.auth.getUser();
 
     if (!user){
@@ -41,7 +62,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
   return (
     <KeyboardAvoidingView 
     behavior={Platform.OS === 'ios' ? 'padding' : 'height' }
-    style={{flex: 1}} >
+    style={{flex: 1, backgroundColor: "#FFF"}} >
     <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
       <ScrollView style={{flex: 1}}
       contentContainerStyle={{paddingBottom: 300, alignItems: 'center'}}
@@ -54,7 +75,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
       <Text style={styles.subtext}>At ChipCookie we are always here to help!</Text>
     </View>
 
-    <View style={styles.subsection}>
+    <View style={styles.FAQcard}>
       <Text style={styles.subtitle}>Frequently asked questions</Text>
       <Text style={styles.subtitletwo}>Are your cookies fresh?</Text>
       <Text style={styles.questiontext}>At ChipCookie we bake to order meaning no cookies will be baked till you order. This also ensures no cookie goes unloved!</Text>
@@ -78,6 +99,20 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
                 multiline={true}
               />
 
+
+        <View>
+          
+          
+          <Text style={{ textAlign: 'center'}}>  Word count: {feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length}{'\n'}</Text>
+
+          <Text style={{ textAlign: 'center'}}> 
+          A minimum of 5 words is required {'\n'} and a maximum of 50 words.</Text>
+
+          <TextInput value={val}onChangeText={(handleSubmitFeedback)} />
+
+
+        </View>
+
         <Pressable
            style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
            onPress={handleSubmitFeedback}
@@ -90,7 +125,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
     </View>
 
     
-    <Text style={styles.subtext}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
+    <Text style={styles.subtextbottom}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
 
     </View>
     </ScrollView>
@@ -122,7 +157,7 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#FFF",
+    backgroundColor: "#EFEFEF",
     width: "85%",
     padding: 18,
     borderRadius: 18,
@@ -140,11 +175,12 @@ const styles = StyleSheet.create({
     fontSize: 20,
     color: 'black',
     textAlign: 'left',
-    marginTop: 30,
+    marginTop: 0,
     marginLeft: 15,
+    fontWeight: 700
   },
   subtitletwo: {
-    fontSize: 20,
+    fontSize: 18,
     color: 'black',
     textAlign: 'left',
     marginTop: 15,
@@ -160,14 +196,14 @@ const styles = StyleSheet.create({
   },
 
   bottomcard: {
-    backgroundColor: "#FFF",
+    backgroundColor: "#EFEFEF",
     width: "85%",
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: "#D0D0D0",
     alignItems: "center",
-    marginTop: 100,
+    marginTop: 50,
     marginBottom: 20,
   },
 
@@ -196,5 +232,24 @@ const styles = StyleSheet.create({
     marginTop: 18,
     alignItems: "center",
     paddingHorizontal: 20,
+  },
+
+    subtextbottom: {
+    alignItems: 'center',
+    fontSize: 12,
+    marginBottom: 10,
+    textAlign: 'center',
+    fontWeight: 700,
+  },
+
+   FAQcard: {
+    backgroundColor: "#EFEFEF",
+    width: "85%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    marginTop: 50,
   },
 });
