@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { getSessionSafe } from "@/lib/supabase";
 import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -28,7 +28,7 @@ export default function Welcome() {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
     async function boot() {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await getSessionSafe();
 
       
       if (data.session) {

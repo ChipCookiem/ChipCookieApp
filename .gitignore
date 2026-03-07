@@ -43,4 +43,5 @@ app-example
 /android
 
 #supabase environment
+.env.env
 .env

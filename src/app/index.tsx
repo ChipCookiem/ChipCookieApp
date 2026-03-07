@@ -1,5 +1,5 @@
 import { adminEmails } from "@/lib/admin";
-import { supabase } from "@/lib/supabase";
+import { getSessionSafe } from "@/lib/supabase";
 import { router } from "expo-router";
 import { useEffect } from "react";
 
@@ -8,7 +8,7 @@ export default function Index() {
     let mounted = true;
 
     async function boot() {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await getSessionSafe();
       if (!mounted) return;
 
       if (!data.session) {
