@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getSessionSafe, supabase } from "../../../lib/supabase";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 
 type Order = {
   id: string | number | null;
@@ -43,7 +43,6 @@ export default function AdminOrdersScreen() {
   async function load() {
     setLoading(true);
     try {
-      // Select only what we need (safer + faster)
       const { data, error } = await supabase
         .from("orders")
         .select("id, order_number, created_at, pickup_at, status, total")

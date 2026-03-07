@@ -13,7 +13,7 @@ import { MenuItem, useAdminContext } from "../../../context/adminContext";
 
 export default function MenuEditor() {
   const [search, setSearch] = useState<string>("");
-  const ctx = useAdminContext?.() as any;
+  const ctx = useAdminContext();
   if (!ctx) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
