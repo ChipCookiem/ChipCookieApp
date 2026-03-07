@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   }, 
 
     card: {
-    backgroundColor: "#f7efe3ff",
+    backgroundColor: "#F3E7D3",
     width: "85%",
     padding: 18,
     borderRadius: 18,
@@ -275,7 +275,7 @@ const styles = StyleSheet.create({
   },
 
   button: {
-    backgroundColor: "#cb805fff",
+    backgroundColor: "#6B3F1D",
     borderRadius: 10,
     paddingVertical: 5,
     marginTop: 18,
