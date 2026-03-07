@@ -26,12 +26,12 @@ const OptionButton = ({
   id, text, onPress}: any) => {
 
   const buttonBackgroundColor = selected
-    ? '#1DA1F2'
-    : '#FFFFFF00';
+    ? '#65898D33'
+    : '#00000033';
 
   const buttonTextColor = selected 
-    ? '#FFFFFF'
-    : '#1DA1F2';
+    ? 'white'
+    : 'white';
 
   const buttonStyle: any = {
     ...localStyle.preferenceButton, 
@@ -52,36 +52,37 @@ const OptionButton = ({
   
 
   return (
-     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center'}}>
+     <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', borderColor: "red"}}>
      
 
       <TouchableHighlight 
-      style={[buttonStyle, isFastSelected && {backgroundColor: "#65898D33"}]} 
+      style={[buttonStyle, isFastSelected && {backgroundColor: "#3B2A1A"}, {outline: 'none', borderWidth: 0,}]} 
       onPress={() => setIsFastSelected(!isFastSelected)} 
-      underlayColor='#65898D33' > 
+      underlayColor='#3B2A1A'
+       > 
       <Text style={buttonTextStyle}>Fast Pickup</Text> 
       </TouchableHighlight>
 
 
        <TouchableHighlight 
-       style={[buttonStyle, isCookiesSelected && {backgroundColor: "#65898D33"}]} 
+       style={[buttonStyle, isCookiesSelected && {backgroundColor: "#3B2A1A"}, {outline: 'none', borderWidth: 0,}]} 
        onPress={() => setisCookiesSelected(!isCookiesSelected)} 
-       underlayColor='#65898D33' > 
+       underlayColor='#3B2A1A' > 
        <Text style={buttonTextStyle}>Fresh Cookies</Text> 
        </TouchableHighlight> 
 
 
        <TouchableHighlight
-        style={[buttonStyle, isServiceSelected && {backgroundColor: "#65898D33"}]} 
+        style={[buttonStyle, isServiceSelected && {backgroundColor: "#3B2A1A"}, {outline: 'none', borderWidth: 0,}]} 
        onPress={() => setisServiceSelected (!isServiceSelected)} 
-       underlayColor='#65898D33' > 
+       underlayColor='#3B2A1A' > 
        <Text style={buttonTextStyle}>Friendly Service</Text> 
        </TouchableHighlight>
 
        <TouchableHighlight 
-       style={[buttonStyle, isEasySelected && {backgroundColor: "#65898D33"}]} 
+       style={[buttonStyle, isEasySelected && {backgroundColor: "#3B2A1A"}, {outline: 'none', borderWidth: 0,}]} 
        onPress={() => setisEasySelected (!isEasySelected)} 
-       underlayColor='#65898D33' > 
+       underlayColor='#3B2A1A' > 
        <Text style={buttonTextStyle}>Easy to order</Text> 
        </TouchableHighlight>
        </View>
@@ -98,6 +99,21 @@ const OptionButton = ({
 
             if(!user){
               Alert.alert("You must be logged in to sumbit feedback.");
+              return;
+            }
+
+            if(!item || !item.trim()){
+              Alert.alert("All fields must be filled.");
+              return;
+            }
+
+             if(!feedback || !feedback.trim()){
+              Alert.alert("All fields must be filled.");
+              return;
+            }
+
+            if(!final || !final.trim()){
+              Alert.alert("All fields must be filled.");
               return;
             }
 
@@ -142,9 +158,9 @@ const OptionButton = ({
       return(
         <KeyboardAvoidingView style={{flex:1}}
         behavior={Platform.OS === "ios" ? "padding" : 'height'}>
-        <ScrollView contentContainerStyle={{padding: 16, flexGrow: 1}}>
+        <ScrollView contentContainerStyle={{padding: 0, flexGrow: 1}}>
       <View style={styles.view}>
-          <View style={styles.card}>
+          <View style={styles.card1}>
           <Text style={styles.title}>Reviews</Text>
           <Text style={styles.subtext}>Leave a review below!</Text>
           <Text style={styles.subtext}>What did you enjoy about your order with ChipCookie?</Text>
@@ -194,6 +210,7 @@ const OptionButton = ({
                           />
         </View>
 
+
         <Pressable
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
           onPress={handleSubmitReviews}
@@ -238,6 +255,14 @@ subtext: {
     textAlign: 'center',
 },
 
+subtext1: {
+    fontSize: 12,
+    marginBottom: 20,
+    textAlign: 'center',
+    marginTop: -20,
+
+},
+
 link: {
     fontSize: 16,
     padding: 5,
@@ -247,7 +272,7 @@ link: {
   },
 
   card: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#F3E7D3",
     width: 350,
     padding: 18,
     borderRadius: 18,
@@ -257,27 +282,37 @@ link: {
     marginBottom: 30,
   },
 
-
+   card1: {
+    backgroundColor: "#F3E7D3",
+    width: 350,
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    marginBottom: 30,
+    marginTop: 60,
+  },
 
   input: {
     backgroundColor: "#FFFFFF",
     borderRadius: 12,
     padding: 12,
     borderWidth: 1,
-    borderColor: "#D7C3A6",
+    borderColor: "#D0D0D0",
     margin: 12,
     width: "100%",
     minHeight: 20,
   },
     label: {
-    color: "#3B2A1A",
+    color: "white",
     fontWeight: "600",
     marginTop: 10,
     marginBottom: 5,
   },
 
   button: {
-    backgroundColor: "#D7C3A6",
+    backgroundColor: "#6B3F1D",
     borderRadius: 10,
     paddingVertical: 5,
     marginTop: -20,

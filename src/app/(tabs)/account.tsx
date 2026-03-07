@@ -7,9 +7,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 export default function Account() {
   const router = useRouter();
 
-  function handleLogout() {
-    supabase.auth.signOut(); 
-    router.dismissAll();
+  async function handleLogout() {
+    await supabase.auth.signOut();
+    router.replace("/welcome");
   }
 
   return (
@@ -27,7 +27,7 @@ export default function Account() {
 
         <Pressable 
          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
-         onPress={() => router.push("/reviews")}
+         onPress={() => router.push("/notifications")}
         >
           <Text style={styles.logoutText}>Notifications</Text>
         </Pressable>

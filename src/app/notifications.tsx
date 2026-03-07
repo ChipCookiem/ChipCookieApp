@@ -40,6 +40,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#D0D0D0",
     alignItems: "center",
+    marginTop: 60,
   },
  
   subtext: {

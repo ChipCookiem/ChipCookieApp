@@ -1,77 +1,89 @@
-import { View, Text, Button, StyleSheet, Pressable } from 'react-native'
-import React, { useEffect, useState } from 'react'
-import { Link, Redirect, Tabs, useRouter } from 'expo-router'
-import { supabase } from '@/lib/supabase';
-import Welcome from '../welcome';
-import RootLayout from '../_layout';
+import { Ionicons } from "@expo/vector-icons";
+import { Tabs } from "expo-router";
+import React from "react";
+import { useCart } from "../../context/CartContext";
 
-export default function TabLayout() {
-  const [isSignedIn, setIsSignedIn] = useState<boolean | null>(null);
-  const router = useRouter();
+const COLORS = {
+  WHITE: "#FFFFFF",
+  BEIGE: "#F3E7D3",
+  BROWN: "#6B3F1D",
+  DARK: "#3B2A1A",
+};
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data}) => {
-      setIsSignedIn(!!data.session);
-    });
-
-    const {data:sub} = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsSignedIn(!!session);
-    });
-
-    return () => {
-      sub.subscription.unsubscribe();
-    };
-  }, []);
-
-  if (isSignedIn === null) {
-    return (<Text>Loading</Text>)
-  }
-
-  if (!isSignedIn) {
-    return ( <Welcome/> );
-  }
+export default function TabsLayout() {
+  const { totalCount, previousOrdersBadgeCount } = useCart();
 
   return (
-    <Tabs screenOptions={{
-      //headerRight: () => <Button title='settings' onPress={() => router.push('/settings')} /> //refactor this into a icon component
-    }} >
-      <Tabs.Screen name='index' options={{title: "Menu"}} />
-      <Tabs.Screen name='previous' options={{title: "Order History"}} />
-      <Tabs.Screen name='order' options={{title: "Order"}} />
-      <Tabs.Screen name='account' options={{title: "Account"}} />
+    <Tabs
+      screenOptions={{
+        headerShown: false,
+        tabBarStyle: {
+          backgroundColor: COLORS.WHITE,
+          borderTopColor: COLORS.BEIGE,
+          height: 80,
+          paddingTop: 10,
+        },
+        tabBarActiveTintColor: COLORS.BROWN,
+        tabBarInactiveTintColor: COLORS.DARK,
+      }}
+    >
+      <Tabs.Screen
+        name="menu"
+        options={{
+          title: "Menu",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="restaurant" size={size} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="order"
+        options={{
+          title: "Order",
+          tabBarBadge:
+            totalCount > 0 ? (totalCount > 99 ? "99+" : totalCount) : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: "#E53935",
+            color: "#FFFFFF",
+            fontWeight: "800",
+          },
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="bag-handle" size={size} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="previous/index"
+        options={{
+          title: "Previous",
+          tabBarBadge:
+            previousOrdersBadgeCount > 0
+              ? previousOrdersBadgeCount > 99
+                ? "99+"
+                : previousOrdersBadgeCount
+              : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: "#E53935",
+            color: "#FFFFFF",
+            fontWeight: "800",
+          },
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="time-outline" size={size} color={color} />
+          ),
+        }}
+      />
+
+      <Tabs.Screen
+        name="account"
+        options={{
+          title: "Account",
+          tabBarIcon: ({ color, size }) => (
+            <Ionicons name="person" size={size} color={color} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }
-
-const styles = StyleSheet.create({
-  view: {
-    flex: 1,
-    backgroundColor: "#fff",
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-
-  title: {
-    flex: 1,
-    padding: 20,
-    fontSize: 32,
-    fontWeight: "bold",
-  },
-
-  link: {
-    fontSize: 16,
-    padding: 10,
-    borderWidth: 6,
-    borderColor: "white",
-    backgroundColor: "lightgray",
-    borderRadius: 20,
-    margin: 'auto',
-    marginVertical: 10,
-    width: 100,
-    textAlign: 'center'
-  },
-
-  buttonContainer: {
-    marginBottom: '50%'
-  }
-});
