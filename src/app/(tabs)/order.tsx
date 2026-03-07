@@ -3,12 +3,14 @@ import React, { useEffect, useState } from "react";
 import {
   Alert,
   FlatList,
+  Modal,
   Image,
   Pressable,
   StyleSheet,
   Text,
   View,
 } from "react-native";
+import { Swipeable } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SchedulePicker from "../../components/UserPickupScheduler";
 import { useCart } from "../../context/CartContext";
@@ -22,10 +24,17 @@ const COLORS = {
 };
 
 export default function OrderScreen() {
-  const { items, totalCount, totalPrice, setItemQuantity, clearCart, refresh } =
-    useCart();
+  const {
+    items,
+    totalCount,
+    totalPrice,
+    setItemQuantity,
+    clearCart,
+    refresh,
+    notifyOrderPlaced,
+  } = useCart();
   const [submitting, setSubmitting] = useState(false);
-  const [pickupAt, setPickupAt] = useState<Date | null>(null);
+
   const taxRate = 0.06;
   const taxes = totalPrice * taxRate;
   const grandTotal = totalPrice + taxes;
@@ -35,6 +44,23 @@ export default function OrderScreen() {
   }, [refresh]);
 
   const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
+
+  const handleClearCart = () => {
+    if (totalCount === 0 || submitting) {
+      return;
+    }
+
+    Alert.alert("Clear cart?", "This will remove all items from your cart.", [
+      { text: "Cancel", style: "cancel" },
+      {
+        text: "Clear Cart",
+        style: "destructive",
+        onPress: () => {
+          void clearCart();
+        },
+      },
+    ]);
+  };
 
   const handlePlaceOrder = async () => {
     if (totalCount === 0 || submitting) {
@@ -78,7 +104,7 @@ export default function OrderScreen() {
         notes: null,
         pickup_at: pickupAt.toISOString(),
       })
-      .select("id")
+      .select("*")
       .single();
 
     if (orderError || !order) {
@@ -113,12 +139,45 @@ export default function OrderScreen() {
     }
 
     await clearCart();
+    notifyOrderPlaced();
     setSubmitting(false);
-    Alert.alert("Order placed", "Your order has been submitted.");
+    const orderNumber = String(order.order_number ?? order.id ?? "");
+    setPlacedOrderNumber(orderNumber);
+    setShowSuccessModal(true);
   };
 
   return (
     <SafeAreaView style={styles.screen}>
+      <Modal
+        transparent
+        visible={showSuccessModal}
+        animationType="fade"
+        onRequestClose={() => setShowSuccessModal(false)}
+      >
+        <View style={styles.successOverlay}>
+          <View style={styles.successCard}>
+            <Text style={styles.successTitle}>Order received!</Text>
+            <Text style={styles.successBody}>
+              We got your order and our team is getting everything ready. Your
+              order is officially in the oven!
+            </Text>
+            <View style={styles.orderBadge}>
+              <Text style={styles.orderBadgeLabel}>Order #</Text>
+              <Text style={styles.orderBadgeValue}>{placedOrderNumber}</Text>
+            </View>
+            <Pressable
+              style={({ pressed }) => [
+                styles.successButton,
+                pressed && { opacity: 0.9 },
+              ]}
+              onPress={() => setShowSuccessModal(false)}
+            >
+              <Text style={styles.successButtonText}>Awesome!</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
       <Text style={styles.header}>Your Cart</Text>
 
       {items.length === 0 ? (
@@ -129,38 +188,55 @@ export default function OrderScreen() {
             data={items}
             keyExtractor={(item) => item.id.toString()}
             renderItem={({ item }) => (
-              <View style={styles.row}>
-                {item.item_image_url ? (
-                  <Image source={{ uri: item.item_image_url }} style={styles.image} />
-                ) : (
-                  <View style={styles.imagePlaceholder}>
-                    <Text style={styles.placeholderText}>No Image</Text>
-                  </View>
+              <Swipeable
+                overshootRight={false}
+                rightThreshold={40}
+                containerStyle={styles.swipeRow}
+                renderRightActions={() => (
+                  <Pressable
+                    onPress={() => setItemQuantity(item.id, 0)}
+                    style={({ pressed }) => [
+                      styles.deleteAction,
+                      pressed && { opacity: 0.9 },
+                    ]}
+                  >
+                    <Text style={styles.deleteActionText}>Delete</Text>
+                  </Pressable>
                 )}
+              >
+                <View style={styles.row}>
+                  {item.item_image_url ? (
+                    <Image source={{ uri: item.item_image_url }} style={styles.image} />
+                  ) : (
+                    <View style={styles.imagePlaceholder}>
+                      <Text style={styles.placeholderText}>No Image</Text>
+                    </View>
+                  )}
 
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.name}>{item.name}</Text>
-                  <Text style={styles.price}>
-                    {formatCurrency(item.price ?? 0)} x {item.quantity}
-                  </Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.name}>{item.name}</Text>
+                    <Text style={styles.price}>
+                      {formatCurrency(item.price ?? 0)} x {item.quantity}
+                    </Text>
+                  </View>
+
+                  <View style={styles.controls}>
+                    <Pressable
+                      style={styles.circleBtn}
+                      onPress={() => setItemQuantity(item.id, item.quantity - 1)}
+                    >
+                      <Text style={styles.circleBtnText}>-</Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={styles.circleBtn}
+                      onPress={() => setItemQuantity(item.id, item.quantity + 1)}
+                    >
+                      <Text style={styles.circleBtnText}>+</Text>
+                    </Pressable>
+                  </View>
                 </View>
-
-                <View style={styles.controls}>
-                  <Pressable
-                    style={styles.circleBtn}
-                    onPress={() => setItemQuantity(item.id, item.quantity - 1)}
-                  >
-                    <Text style={styles.circleBtnText}>-</Text>
-                  </Pressable>
-
-                  <Pressable
-                    style={styles.circleBtn}
-                    onPress={() => setItemQuantity(item.id, item.quantity + 1)}
-                  >
-                    <Text style={styles.circleBtnText}>+</Text>
-                  </Pressable>
-                </View>
-              </View>
+              </Swipeable>
             )}
             contentContainerStyle={{ paddingBottom: 14 }}
           />
@@ -193,6 +269,18 @@ export default function OrderScreen() {
             <Text style={styles.summaryCount}>
               {totalCount} {totalCount === 1 ? "item" : "items"}
             </Text>
+
+            <Pressable
+              style={({ pressed }) => [
+                styles.clearCartBtn,
+                pressed && { opacity: 0.85 },
+                (totalCount === 0 || submitting) && styles.clearCartBtnDisabled,
+              ]}
+              onPress={handleClearCart}
+              disabled={totalCount === 0 || submitting}
+            >
+              <Text style={styles.clearCartText}>Clear Cart</Text>
+            </Pressable>
 
             <Pressable
               style={({ pressed }) => [
@@ -238,7 +326,22 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+  },
+  swipeRow: {
     marginBottom: 10,
+  },
+  deleteAction: {
+    width: 96,
+    borderRadius: 16,
+    backgroundColor: "#CC4B37",
+    alignItems: "center",
+    justifyContent: "center",
+    marginLeft: 8,
+  },
+  deleteActionText: {
+    color: "#fff",
+    fontWeight: "900",
+    fontSize: 14,
   },
 
   image: {
@@ -298,6 +401,24 @@ const styles = StyleSheet.create({
   totalLabel: { color: COLORS.DARK, fontWeight: "900", fontSize: 16 },
   totalValue: { color: COLORS.DARK, fontWeight: "900", fontSize: 16 },
 
+  clearCartBtn: {
+    marginTop: 12,
+    backgroundColor: COLORS.WHITE,
+    paddingVertical: 12,
+    borderRadius: 14,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(107,63,29,0.25)",
+  },
+  clearCartBtnDisabled: {
+    opacity: 0.6,
+  },
+  clearCartText: {
+    color: COLORS.BROWN,
+    fontWeight: "900",
+    fontSize: 15,
+  },
+
   checkoutBtn: {
     marginTop: 12,
     backgroundColor: COLORS.BROWN,
@@ -309,4 +430,67 @@ const styles = StyleSheet.create({
     backgroundColor: "#B8A690",
   },
   checkoutText: { color: "#fff", fontWeight: "900", fontSize: 16 },
+
+  successOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(23,17,10,0.45)",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  successCard: {
+    backgroundColor: COLORS.BEIGE,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 2,
+    borderColor: "rgba(107,63,29,0.2)",
+  },
+  successTitle: {
+    color: COLORS.DARK,
+    fontSize: 27,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+  successBody: {
+    marginTop: 10,
+    color: "rgba(59,42,26,0.86)",
+    textAlign: "center",
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "600",
+  },
+  orderBadge: {
+    marginTop: 16,
+    backgroundColor: COLORS.WHITE,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: "rgba(107,63,29,0.25)",
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    alignItems: "center",
+  },
+  orderBadgeLabel: {
+    color: "rgba(59,42,26,0.65)",
+    fontSize: 12,
+    fontWeight: "700",
+    textTransform: "uppercase",
+    letterSpacing: 0.7,
+  },
+  orderBadgeValue: {
+    marginTop: 4,
+    color: COLORS.BROWN,
+    fontSize: 22,
+    fontWeight: "900",
+  },
+  successButton: {
+    marginTop: 18,
+    backgroundColor: COLORS.BROWN,
+    borderRadius: 14,
+    paddingVertical: 13,
+    alignItems: "center",
+  },
+  successButtonText: {
+    color: COLORS.WHITE,
+    fontSize: 16,
+    fontWeight: "900",
+  },
 });

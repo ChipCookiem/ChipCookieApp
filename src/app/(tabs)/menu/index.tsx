@@ -44,6 +44,7 @@ export default function MenuScreen() {
         .from("menu_items")
         .select("id,name,description,price,item_image_url,nutrition_label_url,is_active")
         .eq("is_active", true)
+        .eq("is_deleted", false)
         .order("id", { ascending: true });
 
       if (!isMounted) {
