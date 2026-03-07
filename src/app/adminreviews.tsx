@@ -86,7 +86,7 @@ useEffect(()=>{
       </View>
     {reviews.map((f: any) => (   
 
-    <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 2, borderRadius: 10,}}>  
+    <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
    
     <Text style={{ fontWeight: "bold"}}>ID: {f.id}</Text>
     <Text>Email: {f.email}</Text>
@@ -104,7 +104,7 @@ useEffect(()=>{
               onPress={()=>handleApproved(f.id)}
               
         >
-          <Text style={{color: "#3B2A1A", fontWeight: "800",}}>Approve</Text>
+          <Text style={{color: "white", fontWeight: "600",}}>Approve</Text>
         </Pressable>
 
     <Pressable
@@ -112,7 +112,7 @@ useEffect(()=>{
               onPress={()=>handleDeclined(f.id)}
               
         >
-          <Text style={{color: "#3B2A1A", fontWeight: "800",}}>Decline</Text>
+          <Text style={{color: "white", fontWeight: "600",}}>Decline</Text>
         </Pressable>
 
          <Pressable
@@ -120,16 +120,17 @@ useEffect(()=>{
               onPress={()=>handleDelete(f.id)}
               
         >
-          <Text style={{color: "#3B2A1A", fontWeight: "800",}}>Delete</Text>
+          <Text style={{color: "white", fontWeight: "600",}}>Delete</Text>
         </Pressable>
 
-
-
     </View>
-
-
+     
     
         ))}
+
+     <View>
+    <Text style={styles.subtextbottom}>Fresh Cookies. Fast Pickup. {'\n'} ChipCookie.</Text>
+    </View>
         </ScrollView>
     
 
@@ -152,12 +153,12 @@ useEffect(()=>{
   }, 
 
     card: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#F3E7D3",
     width: "85%",
     padding: 18,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#D0D0D0",
+    borderRadius: 20,
+    borderWidth: 0,
+    borderColor: "black",
     alignItems: "center",
     marginBottom: 30,
     marginTop: 40,
@@ -165,12 +166,23 @@ useEffect(()=>{
     alignSelf: 'center',
   },
 
-    button: {
-    backgroundColor: "#F3E7D3",
+     button: {
+    backgroundColor: "#6B3F1D",
     borderRadius: 10,
     paddingVertical: 14,
     marginTop: 18,
     alignItems: "center",
+    marginRight: 30,
+    marginLeft: 30,
   },
+
+  subtextbottom: {
+    alignItems: 'center',
+    fontSize: 12,
+    marginBottom: 10,
+    textAlign: 'center',
+    fontWeight: 700,
+  },
+
 
 });

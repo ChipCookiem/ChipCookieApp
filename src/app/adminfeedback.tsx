@@ -6,7 +6,12 @@ import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 export default function AdminFeedback(){
     const[feedback, setFeedback] = useState([]);
 
-
+const COLORS = {
+  WHITE: "#FFFFFF",
+  BEIGE: "#F3E7D3",
+  BROWN: "#6B3F1D",
+  DARK: "#3B2A1A",
+}
 
 const handleFeedback = async () => {
     const {data, error}: {data: any, error: any}=await supabase
@@ -47,7 +52,7 @@ useEffect(()=>{
       </View>
     {feedback.map((f: any) => (   
 
-    <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 2, borderRadius: 10,}}>  
+    <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
    
     <Text style={{ fontWeight: "bold"}}>ID: {f.id}</Text>
     
@@ -60,13 +65,13 @@ useEffect(()=>{
       onPress={()=>handleDelete(f.id)}
       
 >
-  <Text style={{color: "#3B2A1A", fontWeight: "800",}}>Mark as answered</Text>
+  <Text style={{color: "white", fontWeight: "600",}}>Mark as answered</Text>
 </Pressable>
 
     </View>
      ))}
     <View>
-    <Text>Fresh Cookies. Fast Pickup. ChipCookie.</Text>
+    <Text style={styles.subtextbottom}>Fresh Cookies. Fast Pickup. {'\n'} ChipCookie.</Text>
     </View>
     
        
@@ -93,12 +98,12 @@ useEffect(()=>{
   }, 
 
     card: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#F3E7D3",
     width: "85%",
     padding: 18,
     borderRadius: 18,
-    borderWidth: 3,
-    borderColor: "#D0D0D0",
+    borderWidth: 0,
+    borderColor: "black",
     alignItems: "center",
     marginBottom: 30,
     marginTop: 40,
@@ -107,11 +112,30 @@ useEffect(()=>{
   },
 
   button: {
-    backgroundColor: "#F3E7D3",
+    backgroundColor: "#6B3F1D",
     borderRadius: 10,
     paddingVertical: 14,
     marginTop: 18,
     alignItems: "center",
+    marginRight: 30,
+    marginLeft: 30,
   },
+
+  subtextbottom: {
+    alignItems: 'center',
+    fontSize: 12,
+    marginBottom: 10,
+    textAlign: 'center',
+    fontWeight: 700,
+  },
+  buttontest: {
+    backgroundColor: "#cb805fff",
+    borderRadius: 10,
+    paddingVertical: 5,
+    marginTop: 18,
+    alignItems: "center",
+    paddingHorizontal: 20,
+  },
+
 
 });

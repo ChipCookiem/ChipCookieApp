@@ -104,7 +104,7 @@ export default function Account_Settings() {
                   style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
                   onPress={handlenewEmail}
                 >
-                  <Text style={styles.label}>
+                  <Text style={styles.label1}>
                     { isChangingEmail ? "Changing..." : "Update"}
                   </Text>
                 </Pressable>
@@ -204,7 +204,7 @@ export default function Account_Settings() {
                   style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
                   onPress={handlenewPassword}
                 >
-                  <Text style={styles.label}>
+                  <Text style={styles.label1}>
                     { isChangingPassword ? "Changing..." : "Update"}
                   </Text>
                 </Pressable>
@@ -237,7 +237,7 @@ const styles = StyleSheet.create({
   }, 
 
     card: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#F3E7D3",
     width: "85%",
     padding: 18,
     borderRadius: 18,
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   },
 
    topcard: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#F3E7D3",
     width: "85%",
     padding: 18,
     borderRadius: 18,
@@ -280,14 +280,14 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    color: "#3B2A1A",
+    color: "black",
     fontWeight: "600",
     marginTop: 10,
     marginBottom: 4,
   },
 
   button: {
-    backgroundColor: "#D7C3A6",
+    backgroundColor: "#6B3F1D",
     borderRadius: 10,
     paddingVertical: 5,
     marginTop: 18,
@@ -320,7 +320,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: "#D7C3A6",
     padding: 12,
-  }
+  },
+
+  label1: {
+    color: "white",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
+  },
 
 
 })
