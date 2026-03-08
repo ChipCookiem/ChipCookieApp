@@ -9,7 +9,7 @@ export default function Account() {
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    router.replace("/welcome");
+    router.replace("/(tabs)/menu");
   }
 
   return (
