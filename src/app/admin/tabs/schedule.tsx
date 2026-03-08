@@ -1,4 +1,4 @@
-import { getSessionSafe } from "@/src/lib/supabase";
+import { getSessionSafe } from "../../../../lib/supabase";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useEffect, useMemo, useState } from "react";
 import {

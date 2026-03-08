@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getSessionSafe, supabase } from "@/lib/supabase";
+import { getSessionSafe, supabase } from "../../../../lib/supabase";
 
 type Order = {
   id: string | number | null;
@@ -51,17 +51,19 @@ export default function AdminOrdersScreen() {
       if (error) throw error;
 
       setOrders((data ?? []) as Order[]);
-    } catch (e: any) {
-      Alert.alert("Load failed", e?.message ?? String(e));
+    } catch (e: unknown) {
+      Alert.alert("Load failed", (e as Error)?.message ?? String(e));
     } finally {
       setLoading(false);
     }
   }
 
   useEffect(() => {
-    (async () => {
-      const { data } = await getSessionSafe();
-    })();
+    getSessionSafe().then(() => {});
+  }, []);
+
+  useEffect(() => {
+    load();
   }, []);
 
   function renderOrder(item: Order) {
@@ -124,7 +126,6 @@ export default function AdminOrdersScreen() {
   );
 }
 
-/** ChipCookie Theme */
 const theme = {
   bg: "#F7F2E8",
   card: "#FFFFFF",
