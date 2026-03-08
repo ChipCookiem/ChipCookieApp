@@ -13,7 +13,8 @@ export type MenuItem = {
   created_at: string,
   updated_at: string,
   item_image_url: string,
-  nutrition_label_url: string
+  nutrition_label_url: string,
+  is_deleted: boolean
 };
 
 function extractFilePath(url: string) {
@@ -24,12 +25,12 @@ function extractFilePath(url: string) {
 }
 
 const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl: string) => {
-  const itemImagePath = extractFilePath(itemImageUrl);
-  const nutritionLabelPath = extractFilePath(nutritionLabelUrl);
+  // const itemImagePath = extractFilePath(itemImageUrl);
+  // const nutritionLabelPath = extractFilePath(nutritionLabelUrl);
 
   const response = await supabase
   .from('menu_items')
-  .delete()
+  .update({is_deleted: true})
   .eq('id', id);
   
   if (response.error) {
@@ -39,9 +40,9 @@ const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl:
     return;
   }
 
-  await supabase.storage
-    .from("images")
-    .remove([itemImagePath, nutritionLabelPath]);
+  // await supabase.storage
+  //   .from("images")
+  //   .remove([itemImagePath, nutritionLabelPath]);
 }
 
 export function deleteItem(id: number, name: string, itemImageUrl: string, nutritionLabelUrl: string) {
@@ -70,6 +71,7 @@ export default function AdminProvider({ children }: any) {
       const { data, error } = await supabase
         .from('menu_items')
         .select('*')
+        .eq("is_deleted", false)
         .range(start, start + BATCH_SIZE);
 
       if (data?.length === 0) 
@@ -82,7 +84,7 @@ export default function AdminProvider({ children }: any) {
       BATCH_SIZE += 10;
       start += 10;
     }
-    setItems(items);
+    setItems(items.sort((a,b) => a.name.localeCompare(b.name)));
   }
 
   useEffect(() => {
@@ -106,7 +108,7 @@ export default function AdminProvider({ children }: any) {
               prev
                 ? prev.map(item =>
                     item.id === newItem.id ? newItem : item
-                  )
+                  ).filter(item => item.is_deleted === false)
                 : prev
             );
           }

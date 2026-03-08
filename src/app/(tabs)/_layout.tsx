@@ -1,6 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
+import { useCart } from "../../context/CartContext";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -10,6 +11,8 @@ const COLORS = {
 };
 
 export default function TabsLayout() {
+  const { totalCount, previousOrdersBadgeCount } = useCart();
+
   return (
     <Tabs
       screenOptions={{
@@ -38,6 +41,13 @@ export default function TabsLayout() {
         name="order"
         options={{
           title: "Order",
+          tabBarBadge:
+            totalCount > 0 ? (totalCount > 99 ? "99+" : totalCount) : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: "#E53935",
+            color: "#FFFFFF",
+            fontWeight: "800",
+          },
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="bag-handle" size={size} color={color} />
           ),
@@ -48,6 +58,17 @@ export default function TabsLayout() {
         name="previous/index"
         options={{
           title: "Previous",
+          tabBarBadge:
+            previousOrdersBadgeCount > 0
+              ? previousOrdersBadgeCount > 99
+                ? "99+"
+                : previousOrdersBadgeCount
+              : undefined,
+          tabBarBadgeStyle: {
+            backgroundColor: "#E53935",
+            color: "#FFFFFF",
+            fontWeight: "800",
+          },
           tabBarIcon: ({ color, size }) => (
             <Ionicons name="time-outline" size={size} color={color} />
           ),

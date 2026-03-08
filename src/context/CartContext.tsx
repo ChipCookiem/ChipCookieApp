@@ -20,10 +20,13 @@ type CartContextType = {
   items: CartItem[];
   totalCount: number;
   totalPrice: number;
+  previousOrdersBadgeCount: number;
   addItems: (items: CartItem[]) => Promise<void>;
   setItemQuantity: (id: number, quantity: number) => Promise<void>;
   clearCart: () => Promise<void>;
   refresh: () => Promise<void>;
+  notifyOrderPlaced: () => void;
+  clearPreviousOrdersBadge: () => void;
 };
 
 const CartContext = createContext<CartContextType | null>(null);
@@ -31,6 +34,7 @@ const CartContext = createContext<CartContextType | null>(null);
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
+  const [previousOrdersBadgeCount, setPreviousOrdersBadgeCount] = useState(0);
 
   const loadCart = useCallback(async (uid: string) => {
     const { data, error } = await supabase
@@ -169,6 +173,14 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     await loadCart(userId);
   };
 
+  const notifyOrderPlaced = () => {
+    setPreviousOrdersBadgeCount((prev) => prev + 1);
+  };
+
+  const clearPreviousOrdersBadge = () => {
+    setPreviousOrdersBadgeCount(0);
+  };
+
   const totalCount = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
     [items]
@@ -184,10 +196,13 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     items,
     totalCount,
     totalPrice,
+    previousOrdersBadgeCount,
     addItems,
     setItemQuantity,
     clearCart,
     refresh,
+    notifyOrderPlaced,
+    clearPreviousOrdersBadge,
   };
 
   return <CartContext.Provider value={value}>{children}</CartContext.Provider>;
