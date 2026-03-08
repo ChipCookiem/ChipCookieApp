@@ -1,10 +1,18 @@
-export const adminEmails = ["chipcookieapp@gmail.com"]; //first item in array must be the chipcookieapp@gmail.com or any other contactable admin email
+const rawAdmins = (process.env.EXPO_PUBLIC_ADMIN_EMAILS ?? "")
+  .split(",")
+  .map((value) => value.trim().toLowerCase())
+  .filter(Boolean);
+
+const fallbackAdmins = ["chipcookieapp@gmail.com"];
+
+export const adminEmails = Array.from(
+  new Set([...rawAdmins, ...fallbackAdmins].map((email) => email.toLowerCase())),
+);
 
 export function isAdminEmail(email?: string | null) {
-  if (!email) {
+  const normalized = (email ?? "").trim().toLowerCase();
+  if (!normalized) {
     return false;
   }
-
-  const normalized = email.trim().toLowerCase();
   return adminEmails.includes(normalized);
 }
