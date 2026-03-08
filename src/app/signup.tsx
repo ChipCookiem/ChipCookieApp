@@ -131,7 +131,7 @@ export default function Signup() {
           </Text>
         </Pressable>
 
-        <Pressable onPress={() => router.back()} style={{ marginTop: 14 }}>
+        <Pressable onPress={() => router.push("/(tabs)/signin")} style={{ marginTop: 14 }}>
           <Text style={styles.backText}>← Back</Text>
         </Pressable>
       </View>

@@ -84,6 +84,20 @@ export default function TabsLayout() {
           ),
         }}
       />
+
+      <Tabs.Screen
+        name="signin"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
+        name="signup"
+        options={{
+          href: null,
+        }}
+      />
     </Tabs>
   );
 }
