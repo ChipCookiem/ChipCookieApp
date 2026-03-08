@@ -12,7 +12,8 @@ export default function Index() {
       if (!mounted) return;
 
       if (!data.session) {
-        router.replace("/welcome");
+        router.replace("/(tabs)/menu");
+        return;
       }
 
       const email = data.session?.user.email;
