@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, Image, Pressable, Alert } from 'react-native'
+import { View, Text, StyleSheet, Image, Pressable } from 'react-native'
 import React from 'react'
 import { deleteItem } from '../context/adminContext';
 
@@ -23,37 +23,38 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: "#F3E7D3", // beige
     borderRadius: 14,
-    width: '95%',
-    height: 100,
-    flex: 1,
-    margin: 5,
-    flexDirection: 'row'
+    width: "100%",
+    minHeight: 104,
+    marginVertical: 6,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    flexDirection: 'row',
+    alignItems: "center",
   },
   leftSide: {
     flexDirection: "column",
-    width: '50%'
+    flex: 1,
+    paddingRight: 10,
   },
   title: {
     color: 'black',
-    marginTop: 5,
-    marginLeft: 10,
+    marginTop: 2,
+    marginLeft: 2,
     fontSize: 20,
+    fontWeight: "700",
   },
   image: {
     height: 75,
     width: 75,
-    marginRight: 12,
     marginLeft: 'auto',
-    borderRadius: 5,
-    marginVertical: 'auto'
+    borderRadius: 8,
   },
   deleteButton: {
     padding: 8,
-    marginTop: 'auto',
+    marginTop: 10,
     marginRight: 'auto',
     backgroundColor: '#6B3F1D',
     borderRadius: 10,
-    margin: 10,
   },
   deleteText: {
     color: "#FFFFFF",

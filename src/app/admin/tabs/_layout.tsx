@@ -3,14 +3,36 @@ import { router, Tabs } from "expo-router";
 import { Pressable } from "react-native";
 import AdminProvider from "../../../context/adminContext";
 
+const COLORS = {
+  WHITE: "#FFFFFF",
+  BEIGE: "#F3E7D3",
+  BROWN: "#6B3F1D",
+  DARK: "#3B2A1A",
+};
+
 export default function AdminTabsLayout() {
   return (
     <AdminProvider>
-      <Tabs>
+      <Tabs
+        screenOptions={{
+          tabBarStyle: {
+            backgroundColor: COLORS.WHITE,
+            borderTopColor: COLORS.BEIGE,
+            height: 80,
+            paddingTop: 10,
+          },
+          tabBarActiveTintColor: COLORS.BROWN,
+          tabBarInactiveTintColor: COLORS.DARK,
+          tabBarLabelStyle: {
+            fontWeight: "600",
+          },
+        }}
+      >
         <Tabs.Screen
           name="orders"
           options={{
             title: "Orders",
+            headerShown: false,
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="receipt-outline" size={size} color={color} />
             ),

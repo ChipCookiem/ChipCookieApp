@@ -97,9 +97,10 @@ export default function AdminOrdersScreen() {
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <View style={styles.screen}>
         <Text style={styles.header}>Orders</Text>
+        <Text style={styles.headerSub}>Newest orders first</Text>
 
         <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>All Orders</Text>
+          <Text style={styles.sectionTitle}>Live queue</Text>
           <Pressable onPress={load} disabled={loading}>
             <Text style={styles.linkText}>
               {loading ? "Loading…" : "Refresh"}
@@ -151,6 +152,11 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: theme.brownDark,
   },
+  headerSub: {
+    marginTop: -2,
+    color: theme.textMuted,
+    fontWeight: "600",
+  },
 
   sectionHeaderRow: {
     marginTop: 6,
@@ -160,9 +166,11 @@ const styles = StyleSheet.create({
   },
 
   sectionTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: theme.brownDark,
+    fontSize: 14,
+    fontWeight: "800",
+    color: theme.textMuted,
+    textTransform: "uppercase",
+    letterSpacing: 0.4,
   },
 
   linkText: {

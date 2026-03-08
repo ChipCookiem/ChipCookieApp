@@ -11,6 +11,13 @@ import {
 } from "react-native";
 import { MenuItem, useAdminContext } from "../../../context/adminContext";
 
+const COLORS = {
+  WHITE: "#FFFFFF",
+  BEIGE: "#F3E7D3",
+  BROWN: "#6B3F1D",
+  DARK: "#3B2A1A",
+};
+
 export default function MenuEditor() {
   const [search, setSearch] = useState<string>("");
   const ctx = useAdminContext();
@@ -40,35 +47,37 @@ export default function MenuEditor() {
           placeholder="Search"
           placeholderTextColor={"#7A6A5A"}
           autoCorrect={true}
+          autoCapitalize="none"
           style={styles.input}
         />
       </View>
       <FlatList
         data={items.filter((item: MenuItem) =>
-          item.name.toLowerCase().includes(search),
+          item.name.toLowerCase().includes(search.trim().toLowerCase()),
         )}
         renderItem={({ item }) => (
-          <View>
-            <Pressable
-              style={styles.card}
-              onPress={() =>
-                router.push({
-                  pathname: "/admin/edit-item",
-                  params: { id: item.id },
-                })
-              }
-            >
-              <MenuItemCard
-                name={item.name}
-                src={item.item_image_url}
-                id={item.id}
-                nutritionLabel={item.nutrition_label_url}
-              />
-            </Pressable>
-          </View>
+          <Pressable
+            style={styles.card}
+            onPress={() =>
+              router.push({
+                pathname: "/admin/edit-item",
+                params: { id: item.id },
+              })
+            }
+          >
+            <MenuItemCard
+              name={item.name}
+              src={item.item_image_url}
+              id={item.id}
+              nutritionLabel={item.nutrition_label_url}
+            />
+          </Pressable>
         )}
+        keyExtractor={(item) => String(item.id)}
         horizontal={false}
         numColumns={1}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={styles.listContent}
       />
     </View>
   );
@@ -77,11 +86,10 @@ export default function MenuEditor() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "white",
+    backgroundColor: COLORS.WHITE,
   },
   card: {
     alignItems: "center",
-    paddingHorizontal: 10,
   },
   subtitle: {
     fontSize: 13,
@@ -90,14 +98,21 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   input: {
-    backgroundColor: "#ffffff",
+    backgroundColor: COLORS.WHITE,
     padding: 12,
-    borderWidth: 5,
+    borderWidth: 2,
     borderColor: "#D7C3A6",
-    width: "80%",
+    borderRadius: 12,
+    width: "100%",
+    color: COLORS.DARK,
   },
   topBar: {
-    flexDirection: "row",
-    marginBottom: 15,
+    paddingHorizontal: 16,
+    paddingTop: 12,
+    paddingBottom: 8,
+  },
+  listContent: {
+    paddingHorizontal: 14,
+    paddingBottom: 24,
   },
 });
