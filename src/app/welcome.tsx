@@ -1,6 +1,6 @@
-import { supabase } from "@/lib/supabase";
+import { getSessionSafe } from "@/lib/supabase";
 import { router } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Animated,
   Dimensions,
@@ -14,7 +14,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const { height } = Dimensions.get("window");
 
-export default function Launch() {
+export default function Welcome() {
   const [ready, setReady] = useState(false);
 
   const logoY = useRef(new Animated.Value(0)).current;
@@ -24,18 +24,26 @@ export default function Launch() {
   const panelOpacity = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      // if (data.session) {
-      //   router.replace("/(tabs)");
-      //   return;
-      // }
+    let mounted = true;
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    async function boot() {
+      const { data } = await getSessionSafe();
+
+      
+      if (data.session) {
+        router.replace("/(tabs)");
+        return;
+      }
+
+      if (!mounted) return;
 
       setReady(true);
 
-      setTimeout(() => {
+      timeoutId = setTimeout(() => {
         Animated.parallel([
           Animated.timing(logoY, {
-            toValue: -height * 0.22, // slide logo up
+            toValue: -height * 0.22,
             duration: 650,
             useNativeDriver: true,
           }),
@@ -59,8 +67,15 @@ export default function Launch() {
           ]).start();
         });
       }, 450);
-    });
-  }, []);
+    }
+
+    boot();
+
+    return () => {
+      mounted = false;
+      if (timeoutId) clearTimeout(timeoutId);
+    };
+  }, [logoScale, logoY, panelOpacity, panelY]);
 
   if (!ready) return null;
 
@@ -80,7 +95,6 @@ export default function Launch() {
         </Animated.View>
       </View>
 
-      {/* BEIGE BAR (TALL) */}
       <Animated.View
         style={[
           styles.popup,
@@ -92,7 +106,6 @@ export default function Launch() {
           Sign in or create an account to continue.
         </Text>
 
-        {/* Buttons stacked */}
         <Pressable
           style={({ pressed }) => [styles.btn, pressed && { opacity: 0.85 }]}
           onPress={() => router.push("/signin")}
@@ -106,52 +119,58 @@ export default function Launch() {
         >
           <Text style={styles.btnText}>Sign Up</Text>
         </Pressable>
+
+         <Pressable
+          style={({ pressed }) => [styles.aboutusbtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/aboutus")}
+        >
+          <Text style={styles.aboutusbtntext}>About Us</Text>
+        </Pressable> 
+
       </Animated.View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  screen: {
+    flex: 1,
+    backgroundColor: "#FFFFFF",
+  },
+
   center: {
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
   },
 
-  // logo area
   logoPlaceholder: {
     width: 140,
     height: 140,
     alignItems: "center",
     justifyContent: "center",
     backgroundColor: "transparent",
-    borderWidth: 0,
   },
+
   logoImage: {
     width: 120,
     height: 120,
     resizeMode: "contain",
   },
 
-  // beige bar
   popup: {
     position: "absolute",
     left: 0,
     right: 0,
     bottom: 0,
 
-    height: height * 0.52, // adjust (0.48–0.6) until you like it
+    height: height * 0.52,
     backgroundColor: "#F3E7D3",
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingHorizontal: 20,
     paddingTop: 18,
     paddingBottom: 26,
-  },
-  screen: {
-    flex: 1,
-    backgroundColor: "#FFFFFF",
-    paddingBottom: 0,
   },
 
   welcome: {
@@ -167,7 +186,6 @@ const styles = StyleSheet.create({
     marginBottom: 18,
   },
 
-  // 4) buttons stacked
   btn: {
     backgroundColor: "#6B3F1D",
     paddingVertical: 15,
@@ -181,4 +199,18 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     fontSize: 16,
   },
+
+  aboutusbtn: {
+    paddingVertical: 15,
+    borderRadius: 16,
+    alignItems: "center",
+    marginTop: 12,
+    color: "#3B2A1A",
+  },
+
+  aboutusbtntext: {
+    color: "#3B2A1A",
+    fontSize: 22,
+    fontWeight: "800",
+  }
 });
