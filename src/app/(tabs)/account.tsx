@@ -1,9 +1,10 @@
-import { supabase } from "@/lib/supabase";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Welcome from "../welcome";
 
 const theme = {
   bg: "#FFFBF7",
@@ -19,10 +20,38 @@ const theme = {
 
 export default function Account() {
   const router = useRouter();
+  const [ready, setReady] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    getSessionSafe().then(({ data }) => {
+      if (!mounted) return;
+      setIsAuthenticated(!!data.session?.user);
+      setReady(true);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(!!session?.user);
+      setReady(true);
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    router.replace("/welcome");
+    router.replace("/(tabs)/account");
+  }
+
+  if (!ready) return null;
+
+  if (!isAuthenticated) {
+    return <Welcome />;
   }
 
   return (
@@ -87,32 +116,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: theme.textMuted,
     marginTop: 4,
-  },
-  card: {
-    backgroundColor: theme.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: theme.border,
-    overflow: "hidden",
-    marginBottom: 24,
-  },
-  menuRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    gap: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.border,
-  },
-  menuRowPressed: {
-    opacity: 0.85,
-  },
-  menuLabel: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: "600",
-    color: theme.text,
   },
   logoutBtn: {
     flexDirection: "row",
