@@ -1,4 +1,4 @@
-import { supabase } from "@/lib/supabase";
+import { getSessionSafe } from "@/lib/supabase";
 import { router } from "expo-router";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -28,9 +28,9 @@ export default function Welcome() {
     let timeoutId: ReturnType<typeof setTimeout> | null = null;
 
     async function boot() {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await getSessionSafe();
 
-      // If logged in, go straight to tabs
+      
       if (data.session) {
         router.replace("/(tabs)");
         return;
@@ -119,6 +119,14 @@ export default function Welcome() {
         >
           <Text style={styles.btnText}>Sign Up</Text>
         </Pressable>
+
+         <Pressable
+          style={({ pressed }) => [styles.aboutusbtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/aboutus")}
+        >
+          <Text style={styles.aboutusbtntext}>About Us</Text>
+        </Pressable> 
+
       </Animated.View>
     </SafeAreaView>
   );
@@ -191,4 +199,18 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     fontSize: 16,
   },
+
+  aboutusbtn: {
+    paddingVertical: 15,
+    borderRadius: 16,
+    alignItems: "center",
+    marginTop: 12,
+    color: "#3B2A1A",
+  },
+
+  aboutusbtntext: {
+    color: "#3B2A1A",
+    fontSize: 22,
+    fontWeight: "800",
+  }
 });

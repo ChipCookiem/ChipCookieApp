@@ -1,61 +1,44 @@
+import { Redirect, Slot } from "expo-router";
+import { useEffect, useState } from "react";
 import { isAdminEmail } from "@/lib/admin";
-import { supabase } from "@/lib/supabase";
-import { Redirect, Tabs } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { Text } from "react-native";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 
-type AdminStatus = "loading" | "admin" | "redirect";
-
-export default function AdminTabLayout() {
-  const [status, setStatus] = useState<AdminStatus>("loading");
-  const [redirectTo, setRedirectTo] = useState<"/welcome" | "/(tabs)">(
-    "/welcome"
-  );
+export default function AdminLayout() {
+  const [ready, setReady] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    const evaluateSession = (email?: string | null) => {
-      if (!email) {
-        setRedirectTo("/welcome");
-        setStatus("redirect");
-        return;
+    let mounted = true;
+
+    async function check() {
+      const { data } = await getSessionSafe();
+      const session = data.session;
+
+      const email = session?.user?.email ?? "";
+      const ok = !!session && isAdminEmail(email);
+
+      if (mounted) {
+        setIsAdmin(ok);
+        setReady(true);
       }
+    }
 
-      if (!isAdminEmail(email)) {
-        setRedirectTo("/(tabs)");
-        setStatus("redirect");
-        return;
-      }
+    check();
 
-      setStatus("admin");
-    };
-
-    supabase.auth.getSession().then(({ data }) => {
-      evaluateSession(data.session?.user?.email ?? null);
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      const email = session?.user?.email ?? "";
+      setIsAdmin(!!session && isAdminEmail(email));
     });
 
-    const { data: sub } = supabase.auth.onAuthStateChange(
-      (_event, session) => {
-        evaluateSession(session?.user?.email ?? null);
-      }
-    );
-
     return () => {
+      mounted = false;
       sub.subscription.unsubscribe();
     };
   }, []);
 
-  if (status === "redirect") {
-    return <Redirect href={redirectTo} />;
-  }
+  if (!ready) return null;
 
-  if (status === "loading") {
-    return <Text>Loading...</Text>;
-  }
+  if (!isAdmin) return <Redirect href="/signin" />;
 
-  return (
-    <Tabs>
-      <Tabs.Screen name="menu-editor" options={{ title: "Menu Editor" }} />
-      <Tabs.Screen name="account" options={{ title: "Account" }} />
-    </Tabs>
-  );
+  return <Slot />;
 }

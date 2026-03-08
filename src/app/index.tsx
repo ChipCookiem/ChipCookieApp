@@ -1,4 +1,5 @@
-import { supabase } from "@/lib/supabase";
+import { isAdminEmail } from "@/lib/admin";
+import { getSessionSafe } from "@/lib/supabase";
 import { router } from "expo-router";
 import { useEffect } from "react";
 
@@ -7,11 +8,19 @@ export default function Index() {
     let mounted = true;
 
     async function boot() {
-      const { data } = await supabase.auth.getSession();
+      const { data } = await getSessionSafe();
       if (!mounted) return;
 
-      if (data.session) router.replace("/(tabs)/menu");
-      else router.replace("/welcome");
+      if (!data.session) {
+        router.replace("/welcome");
+      }
+
+      const email = data.session?.user.email;
+      if (email && isAdminEmail(email)) {
+        router.replace("/admin/tabs/orders");
+      } else if (data.session) {
+        router.replace("/(tabs)/menu");
+      }
     }
 
     boot();
