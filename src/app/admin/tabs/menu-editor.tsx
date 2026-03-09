@@ -53,7 +53,7 @@ export default function MenuEditor() {
               style={styles.card}
               onPress={() =>
                 router.push({
-                  pathname: "/admin/edit-item",
+                  pathname: "/admin/create-item",
                   params: { id: item.id },
                 })
               }
@@ -94,7 +94,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderWidth: 5,
     borderColor: "#D7C3A6",
-    width: "80%",
+    width: "100%",
   },
   topBar: {
     flexDirection: "row",

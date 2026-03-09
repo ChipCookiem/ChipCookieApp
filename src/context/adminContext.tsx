@@ -63,7 +63,7 @@ export default function AdminProvider({ children }: any) {
   const [items, setItems] = useState<MenuItem[] | null>(null);
 
   async function loadItems() {
-    let BATCH_SIZE = 9;
+    const BATCH_SIZE = 10;
     let start = 0;
     let items: MenuItem[] = [];
 
@@ -72,7 +72,7 @@ export default function AdminProvider({ children }: any) {
         .from('menu_items')
         .select('*')
         .eq("is_deleted", false)
-        .range(start, start + BATCH_SIZE);
+        .range(start, start + BATCH_SIZE - 1);
 
       if (data?.length === 0) 
         break;
@@ -81,8 +81,7 @@ export default function AdminProvider({ children }: any) {
         items = items.concat(data);
       }
 
-      BATCH_SIZE += 10;
-      start += 10;
+      start += BATCH_SIZE;
     }
     setItems(items.sort((a,b) => a.name.localeCompare(b.name)));
   }

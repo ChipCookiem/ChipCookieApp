@@ -1,11 +1,9 @@
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, Tabs } from "expo-router";
 import { Pressable } from "react-native";
-import AdminProvider from "../../../context/adminContext";
 
 export default function AdminTabsLayout() {
   return (
-    <AdminProvider>
       <Tabs>
         <Tabs.Screen
           name="orders"
@@ -59,6 +57,5 @@ export default function AdminTabsLayout() {
           }}
         />
       </Tabs>
-    </AdminProvider>
   );
 }
