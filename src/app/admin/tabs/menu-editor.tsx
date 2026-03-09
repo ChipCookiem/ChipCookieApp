@@ -1,27 +1,12 @@
 import MenuItemCard from "@/src/components/menu-item-card";
 import { router } from "expo-router";
-import { useState } from "react";
-import {
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
+import React, { useState } from "react";
+import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { MenuItem, useAdminContext } from "../../../context/adminContext";
 
 export default function MenuEditor() {
   const [search, setSearch] = useState<string>("");
-  const ctx = useAdminContext();
-  if (!ctx) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Text>Admin context not loaded.</Text>
-      </View>
-    );
-  }
-  const { items, setItems } = ctx;
+  const { items, setItems } = useAdminContext();
 
   if (!items) {
     return (
@@ -34,39 +19,25 @@ export default function MenuEditor() {
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
-        <TextInput
-          onChangeText={setSearch}
-          value={search}
+        <TextInput 
+          onChangeText={setSearch} 
+          value={search} 
           placeholder="Search"
-          placeholderTextColor={"#7A6A5A"}
+          placeholderTextColor={'#7A6A5A'}
           autoCorrect={true}
           style={styles.input}
         />
       </View>
       <FlatList
-        data={items.filter((item: MenuItem) =>
-          item.name.toLowerCase().includes(search),
-        )}
-        renderItem={({ item }) => (
+        data={items.filter((item: MenuItem) => item.name.toLowerCase().includes(search.toLowerCase()))}
+        renderItem={({item}) => 
           <View>
-            <Pressable
-              style={styles.card}
-              onPress={() =>
-                router.push({
-                  pathname: "/admin/edit-item",
-                  params: { id: item.id },
-                })
-              }
-            >
-              <MenuItemCard
-                name={item.name}
-                src={item.item_image_url}
-                id={item.id}
-                nutritionLabel={item.nutrition_label_url}
-              />
+            <Pressable style={styles.card} onPress={() => router.push({pathname: '/admin/create-item', params: {id: item.id}})}>
+              <MenuItemCard name={item.name} src={item.item_image_url} id={item.id} nutritionLabel={item.nutrition_label_url} />
             </Pressable>
           </View>
-        )}
+          
+        }
         horizontal={false}
         numColumns={1}
       />
@@ -77,11 +48,11 @@ export default function MenuEditor() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "white",
+    backgroundColor: 'white'
   },
   card: {
     alignItems: "center",
-    paddingHorizontal: 10,
+    paddingHorizontal: 10
   },
   subtitle: {
     fontSize: 13,
@@ -94,10 +65,10 @@ const styles = StyleSheet.create({
     padding: 12,
     borderWidth: 5,
     borderColor: "#D7C3A6",
-    width: "80%",
+    width: '100%'
   },
   topBar: {
-    flexDirection: "row",
-    marginBottom: 15,
+    flexDirection: 'row',
+    marginBottom: 15
   },
 });
