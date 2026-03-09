@@ -1,25 +1,87 @@
-import { router } from "expo-router";
+import { supabase } from "@/lib/supabase";
 import React, { useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
 
-export default function Help() {
 
-  const [feedback, setFeedback] = useState("");
+
+
+
+
+  const KeyboardAvoidingComponent = () => {
+    const [feedback, setFeedback] = useState("");
+    const [submitFeedback, setSubmitFeedback] = useState("");
+    const [isSubmittingFeedback, setisSubmittingFeedback] = useState (false);
+    const [val, setVal] = useState("");
+
+    
+
+
+  const handleSubmitFeedback = async () => {
+
+  const WordCount = feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length;
+
+
+      if(WordCount<5){
+      Alert.alert("You must type a minimum of 5 words.")
+      return;
+
+      }
+
+      if(WordCount>=50){
+      Alert.alert("You can type a maxiumum of 6 words.")
+      return;
+
+      }
+      setisSubmittingFeedback(true);
+
+    const { data: {user } }=await supabase.auth.getUser();
+
+    if (!user){
+      Alert.alert("You must be logged in to sumbit feedback.");
+      return;
+    }
+    const {error} = await supabase 
+      .from("help_feedback")
+      .insert([
+        {message: feedback,
+          user_id: user.id,
+          email: user.email,
+        }
+      ]);
+      if(error){
+        console.log("Error submitting feedback", error);
+        Alert.alert("Error sumbitting feedback. Please try again later");
+      }
+        else{
+          Alert.alert("Feedback submitted!");
+          setFeedback("")
+        }
+      };
+  
+
   return (
-    <View style={styles.view}>
+    <KeyboardAvoidingView 
+    behavior={Platform.OS === 'ios' ? 'padding' : 'height' }
+    style={{flex: 1, backgroundColor: "#FFF"}} >
+    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+      <ScrollView style={{flex: 1}}
+      contentContainerStyle={{paddingBottom: 300, alignItems: 'center'}}
+      keyboardShouldPersistTaps='handled'
+      >
+
+    <View style={{width: '100%', alignItems: 'center'}}>
       <View style={styles.card}>
       <Text style={styles.title}>Help Center</Text>
       <Text style={styles.subtext}>At ChipCookie we are always here to help!</Text>
     </View>
 
-    <View style={styles.subsection}>
+    <View style={styles.FAQcard}>
       <Text style={styles.subtitle}>Frequently asked questions</Text>
       <Text style={styles.subtitletwo}>Are your cookies fresh?</Text>
-      <Text style={styles.questiontext}>All our cookies are baked to order! So no cookie sits unloved!</Text>
+      <Text style={styles.questiontext}>At ChipCookie we bake to order meaning no cookies will be baked till you order. This also ensures no cookie goes unloved!</Text>
       <Text style={styles.subtitletwo}>Can I change my pickup date or time?</Text>
-      <Text style={styles.questiontext}>At ChipCookie we aim to serve the customer. To change pickup date or time please contact ChipCookie@gmail.com</Text>
+      <Text style={styles.questiontext}>At ChipCookie we are here to help you in anyway. Please contant Chipcookie@gmail.com for more help.</Text>
     </View>
-  
 
     <View style={styles.bottomcard}>
       <Text style={styles.title}>Want to ask a question or leave some feedback?</Text>
@@ -36,28 +98,48 @@ export default function Help() {
                 maxLength={50}
                 multiline={true}
               />
-      <Pressable 
-            style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-               onPress={() => router.push("/help")}
-               >
-             <Text style={styles.subtext}>Sumbit!</Text>
-            </Pressable>
+
+
+        <View>
+          
+          
+          <Text style={{ textAlign: 'center'}}>  Word count: {feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length}{'\n'}</Text>
+
+          <Text style={{ textAlign: 'center'}}> 
+          A minimum of 5 words is required {'\n'} and a maximum of 50 words.</Text>
+
+          <TextInput value={val}onChangeText={(handleSubmitFeedback)} />
+
+
+        </View>
+
+        <Pressable
+           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+           onPress={handleSubmitFeedback}
+                              >
+          <Text style={styles.label}>
+          { isSubmittingFeedback ? "Submiting....." : "Submit"}
+           </Text>
+           </Pressable>
       
     </View>
 
     
-    <Text style={styles.subtext}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
+    <Text style={styles.subtextbottom}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
 
     </View>
+    </ScrollView>
+    </TouchableWithoutFeedback>
+    </KeyboardAvoidingView>
   );
-}
+};
+
+export default KeyboardAvoidingComponent;
 
 const styles = StyleSheet.create({
   view: {
     backgroundColor: "#fff",
-    alignItems: 'center',
     justifyContent: 'flex-start',
-    flex: 1,
   },
 
   title: {
@@ -75,7 +157,7 @@ const styles = StyleSheet.create({
   },
 
   card: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#f7efe3ff",
     width: "85%",
     padding: 18,
     borderRadius: 18,
@@ -93,17 +175,18 @@ const styles = StyleSheet.create({
     fontSize: 20,
     color: 'black',
     textAlign: 'left',
-    marginTop: 30,
+    marginTop: 0,
     marginLeft: 15,
+    fontWeight: 700
   },
   subtitletwo: {
-    fontSize: 20,
+    fontSize: 18,
     color: 'black',
     textAlign: 'left',
     marginTop: 15,
     marginLeft: 15,
   },
-
+  
    questiontext: {
     fontSize: 12,
     color: 'black',
@@ -113,15 +196,15 @@ const styles = StyleSheet.create({
   },
 
   bottomcard: {
-    backgroundColor: "#EFEFEF",
+    backgroundColor: "#f7efe3ff",
     width: "85%",
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: "#D0D0D0",
     alignItems: "center",
-    bottom: 20,
-    marginTop: 100,
+    marginTop: 50,
+    marginBottom: 20,
   },
 
   label: {
@@ -142,14 +225,8 @@ const styles = StyleSheet.create({
     minHeight: 80,
   },
 
-  image: {
-    width: 48,
-    height: 48,
-  },
-
-
   button: {
-    backgroundColor: "#D7C3A6",
+    backgroundColor: "#6B3F1D",
     borderRadius: 10,
     paddingVertical: 5,
     marginTop: 18,
@@ -157,4 +234,22 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
 
+    subtextbottom: {
+    alignItems: 'center',
+    fontSize: 12,
+    marginBottom: 10,
+    textAlign: 'center',
+    fontWeight: 700,
+  },
+
+   FAQcard: {
+    backgroundColor: "#f7efe3ff",
+    width: "85%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    marginTop: 50,
+  },
 });
