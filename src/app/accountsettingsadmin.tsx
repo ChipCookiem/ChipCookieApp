@@ -20,8 +20,14 @@ export default function Account_Settings() {
     const [showCurrentPassword, setShowCurrentPassword] = useState(false);
     const [showNewPassword, setShowNewPassword] = useState(false);
     const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    
+    const meetsMinPasswordLength = newPassword.length >= 6;
+    const hasUppercaseLetter = /[A-Z]/.test(newPassword);
+    const hasSpecialCharacter = /[^A-Za-z0-9]/.test(newPassword);
+    const meetsPasswordRequirements =meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
+    const passwordsMatch = newPassword === confirmnewPassword && confirmnewPassword.length > 0;
+    const emailMatch= currentemail === newEmail && newEmail.length > 0;
    
+
     async function handlenewEmail() {
         setIsChangingEmail(true);
 
@@ -39,7 +45,6 @@ export default function Account_Settings() {
         });
         setIsChangingEmail(false);
     }
-
 
 
     async function handlenewPassword() {
@@ -61,11 +66,23 @@ export default function Account_Settings() {
         Alert.alert("Passwords do not match")
     }
 
+     if (!meetsPasswordRequirements) {
+      Alert.alert(
+        "Password requirements not met",
+        "Use at least 6 characters, one uppercase letter, and one special character.",
+      );
+      return;
+    }
+
          Alert.alert("Password changed!");
 
         setIsChangingPassword(false);
     };
 
+
+     
+    
+     
 
 
     return(
@@ -99,6 +116,24 @@ export default function Account_Settings() {
           value={newEmail}
           onChangeText={setnewEmail}
         />
+
+        <View style={styles.requirementRow}>
+                      <Ionicons
+                      name={emailMatch ? "checkmark-circle" : "ellipse-outline"}
+                      size={16}
+                      color={emailMatch ? "#2F855A" : "#7A6A5A"}
+                     />
+                        <Text
+                        style={[
+                          styles.requirementText,
+                          emailMatch && styles.requirementTextMet,
+                        ]}
+                      >
+                        Emails match
+                      </Text>
+                
+            
+                     </View>
 
         <Pressable
                   style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
@@ -171,6 +206,52 @@ export default function Account_Settings() {
     </Pressable>
     </View>
 
+    <View style={styles.requirementRow}>
+          <Ionicons
+            name={meetsMinPasswordLength ? "checkmark-circle" : "ellipse-outline"}
+            size={16}
+            color={meetsMinPasswordLength ? "#2F855A" : "#7A6A5A"}
+          />
+          <Text
+            style={[
+              styles.requirementText,
+              meetsMinPasswordLength && styles.requirementTextMet,
+            ]}
+          >
+            At least 6 characters
+          </Text>
+        </View>
+        <View style={styles.requirementRow}>
+          <Ionicons
+            name={hasUppercaseLetter ? "checkmark-circle" : "ellipse-outline"}
+            size={16}
+            color={hasUppercaseLetter ? "#2F855A" : "#7A6A5A"}
+          />
+          <Text
+            style={[
+              styles.requirementText,
+              hasUppercaseLetter && styles.requirementTextMet,
+            ]}
+          >
+            At least one uppercase letter
+          </Text>
+        </View>
+        <View style={styles.requirementRow}>
+          <Ionicons
+            name={hasSpecialCharacter ? "checkmark-circle" : "ellipse-outline"}
+            size={16}
+            color={hasSpecialCharacter ? "#2F855A" : "#7A6A5A"}
+          />
+          <Text
+            style={[
+              styles.requirementText,
+              hasSpecialCharacter && styles.requirementTextMet,
+            ]}
+          >
+            At least one special character
+          </Text>
+        </View>
+
 
         
         <Text style={styles.label}>Confirm new password</Text>
@@ -198,7 +279,27 @@ export default function Account_Settings() {
           color="#6B3F1D"
           />
     </Pressable>
-    </View>
+     </View>
+
+      <View style={styles.requirementRow}>
+          <Ionicons
+          name={passwordsMatch ? "checkmark-circle" : "ellipse-outline"}
+          size={16}
+          color={passwordsMatch ? "#2F855A" : "#7A6A5A"}
+         />
+            <Text
+            style={[
+              styles.requirementText,
+              passwordsMatch && styles.requirementTextMet,
+            ]}
+          >
+            Passwords match
+          </Text>
+    
+
+         </View>
+
+   
 
          <Pressable
                   style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
@@ -327,6 +428,21 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     marginTop: 10,
     marginBottom: 4,
+  },
+
+  requirementRow: {
+    marginTop: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  requirementText: {
+    fontSize: 12,
+    color: "#7A6A5A",
+    fontWeight: "600",
+  },
+  requirementTextMet: {
+    color: "#2F855A",
   },
 
 

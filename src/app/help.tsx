@@ -70,7 +70,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
       >
 
     <View style={{width: '100%', alignItems: 'center'}}>
-      <View style={styles.card}>
+      <View style={styles.card1}>
       <Text style={styles.title}>Help Center</Text>
       <Text style={styles.subtext}>At ChipCookie we are always here to help!</Text>
     </View>
@@ -252,4 +252,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 50,
   },
+
+    card1: {
+    backgroundColor: "#f7efe3ff",
+    width: "85%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    marginTop: 60,
+  },
+
 });
