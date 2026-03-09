@@ -26,3 +26,4 @@ export function isAdminEmail(email: string) {
   if (ADMIN_EMAILS.size > 0) return ADMIN_EMAILS.has(e);
   return FALLBACK_ADMINS.has(e);
 }
+export { adminEmails, isAdminEmail } from "../../lib/admin";

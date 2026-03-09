@@ -35,3 +35,4 @@ export async function getSessionSafe() {
     throw e;
   }
 }
+export { getSessionSafe, supabase } from "../../lib/supabase";

@@ -1,3 +1,6 @@
+import { adminEmails } from "@/lib/admin";
+import { determinStatusColor } from "@/lib/orderStatusChanges";
+import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
@@ -5,7 +8,7 @@ import {
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import { useFocusEffect } from "@react-navigation/native";
-import { supabase } from "@/lib/supabase";
+import { useRouter } from "expo-router";
 import React, { useCallback, useMemo, useRef, useState } from "react";
 import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import {
@@ -13,8 +16,6 @@ import {
   useSafeAreaInsets,
 } from "react-native-safe-area-context";
 import { useCart } from "../../../context/CartContext";
-import { adminEmails } from "@/lib/admin";
-import { determinStatusColor } from "@/lib/orderStatusChanges";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -22,6 +23,7 @@ const COLORS = {
   BROWN: "#6B3F1D",
   DARK: "#3B2A1A",
 };
+
 
 type OrderItem = {
   id: number;
@@ -107,6 +109,8 @@ async function cancelOrder(selectedOrder: Order) {
 }
 
 export default function PreviousOrdersScreen() {
+
+  const router = useRouter();
   const insets = useSafeAreaInsets();
   const { addItems, clearPreviousOrdersBadge } = useCart();
   const [orders, setOrders] = useState<Order[]>([]);
@@ -710,6 +714,29 @@ export default function PreviousOrdersScreen() {
                 {reordering ? "Adding..." : "Add Previous Order to Cart"}
               </Text>
             </Pressable>
+
+
+
+          <Pressable
+              onPress={()=>{
+                closeSheet();
+                router.push('/reviews?orderId=${selectedOrder?.id}')}}
+              style={({ pressed }) => ({
+                marginTop: 14,
+                backgroundColor: COLORS.BEIGE,
+                borderRadius: 14,
+                paddingVertical: 14,
+                alignItems: "center",
+                borderWidth: 1,
+                borderColor: "rgba(107,63,29,0.24)",
+                opacity: pressed || reordering ? 0.85 : 1,
+              })}
+            >
+              <Text style={{ color: COLORS.BROWN, fontWeight: "900", fontSize: 16 }}>
+                Leave a Review
+              </Text>
+            </Pressable>
+
 
             <Pressable
               onPress={closeSheet}

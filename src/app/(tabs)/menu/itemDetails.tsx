@@ -3,7 +3,7 @@ import { capitalize, formatPrice } from '@/lib/textFormatting';
 import { CartItem, useCart } from '@/src/context/CartContext';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Image, ImageBackground, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MenuItemRow } from '.';
 
 export default function itemDetails() {
@@ -100,6 +100,15 @@ export default function itemDetails() {
       <Pressable style={styles.button} onPress={() => router.push({pathname: '/menu/fullScreenImage', params: {uri: item.nutrition_label_url}})}>
         <Text style={styles.buttonText}>Show nutrition label</Text>
       </Pressable>
+
+
+       <Pressable 
+          style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/cookiereviews")}
+        >
+          <Text style={styles.buttonText}>Reviews</Text>
+        </Pressable>
+
     </View>
   )
 }
@@ -178,6 +187,7 @@ const styles = StyleSheet.create({
     padding: 15,
     alignItems: "center",
     marginHorizontal: 15,
+    marginTop: 10,
   },
   buttonText: {
     color: 'white',
