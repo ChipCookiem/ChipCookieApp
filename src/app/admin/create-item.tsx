@@ -1,7 +1,7 @@
 import { getPublicURL, pickImage, uploadImage } from '@/lib/image-upload';
 import { supabase } from '@/lib/supabase';
 import * as ImagePicker from 'expo-image-picker';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { MenuItem, useAdminContext } from '../../context/adminContext';
@@ -183,8 +183,6 @@ export default function CreateItem() {
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
-      {/* dynamic header title based on editing (item ID has been passed in) or creating item */}
-      <Stack.Screen options={{headerTitle: id ? "Edit Item" : "Create Item"}} />
       <View style={styles.card}>
 
           <Text style={styles.label}>Name</Text>

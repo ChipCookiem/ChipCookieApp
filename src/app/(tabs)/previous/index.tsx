@@ -31,8 +31,6 @@ type OrderItem = {
   qty: number;
   price: number;
   item_image_url: string | null;
-  is_active: boolean;
-  is_deleted: boolean;
 };
 type Order = {
   id: string;
@@ -50,8 +48,6 @@ type MenuItemRow = {
   id: number;
   name: string;
   item_image_url: string | null;
-  is_active: boolean;
-  is_deleted: boolean;
 };
 
 function formatPlacedAt(createdAt: string | null) {
@@ -185,7 +181,7 @@ export default function PreviousOrdersScreen() {
     const { data: menuRows, error: menuError } = menuItemIds.length
       ? await supabase
           .from("menu_items")
-          .select("id,name,item_image_url,is_active,is_deleted")
+          .select("id,name,item_image_url")
           .in("id", menuItemIds)
       : { data: [], error: null };
 
@@ -206,8 +202,6 @@ export default function PreviousOrdersScreen() {
         qty: itemRow.quantity ?? 0,
         price: itemRow.unit_price ?? 0,
         item_image_url: menuItem?.item_image_url ?? null,
-        is_active: menuItem?.is_active ?? false,
-        is_deleted: menuItem?.is_deleted ?? true,
       };
       const existing = itemsByOrderId.get(itemRow.order_id) ?? [];
       existing.push(nextItem);
@@ -261,23 +255,16 @@ export default function PreviousOrdersScreen() {
 
     setReordering(true);
     try {
-      //check if previous order contains inactive or deleted items
-      const filteredOrder = selectedOrder.items.filter(item => item.is_active && !item.is_deleted);
-      console.log(filteredOrder);
-      
       await addItems(
-        filteredOrder.map((item) => ({
+        selectedOrder.items.map((item) => ({
           id: item.id,
           name: item.name,
           price: item.price,
           item_image_url: item.item_image_url,
           quantity: item.qty,
-        }
-      )));
-      if (filteredOrder.length !== selectedOrder.items.length) 
-        Alert.alert("Warning", "Only certain items from this order could be added to the cart as some are unavailable.");
-      else 
-        Alert.alert("Added to cart", "This previous order was added to your cart.");
+        })),
+      );
+      Alert.alert("Added to cart", "This previous order was added to your cart.");
       closeSheet();
     } catch (error) {
       console.warn("Add previous order to cart failed", error);

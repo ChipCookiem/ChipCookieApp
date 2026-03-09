@@ -25,8 +25,8 @@ function extractFilePath(url: string) {
 }
 
 const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl: string) => {
-  // const itemImagePath = extractFilePath(itemImageUrl);
-  // const nutritionLabelPath = extractFilePath(nutritionLabelUrl);
+  const itemImagePath = extractFilePath(itemImageUrl);
+  const nutritionLabelPath = extractFilePath(nutritionLabelUrl);
 
   const response = await supabase
   .from('menu_items')
@@ -40,9 +40,9 @@ const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl:
     return;
   }
 
-  // await supabase.storage
-  //   .from("images")
-  //   .remove([itemImagePath, nutritionLabelPath]);
+  await supabase.storage
+    .from("images")
+    .remove([itemImagePath, nutritionLabelPath]);
 }
 
 export function deleteItem(id: number, name: string, itemImageUrl: string, nutritionLabelUrl: string) {
@@ -63,7 +63,7 @@ export default function AdminProvider({ children }: any) {
   const [items, setItems] = useState<MenuItem[] | null>(null);
 
   async function loadItems() {
-    let BATCH_SIZE = 9;
+    const BATCH_SIZE = 10;
     let start = 0;
     let items: MenuItem[] = [];
 
@@ -71,8 +71,7 @@ export default function AdminProvider({ children }: any) {
       const { data, error } = await supabase
         .from('menu_items')
         .select('*')
-        .eq("is_deleted", false)
-        .range(start, start + BATCH_SIZE);
+        .range(start, start + BATCH_SIZE - 1);
 
       if (data?.length === 0) 
         break;
@@ -81,34 +80,33 @@ export default function AdminProvider({ children }: any) {
         items = items.concat(data);
       }
 
-      BATCH_SIZE += 10;
-      start += 10;
+      start += BATCH_SIZE;
     }
-    setItems(items.sort((a,b) => a.name.localeCompare(b.name)));
+    setItems(items.filter(item => item.is_deleted === false));
   }
 
   useEffect(() => {
     loadItems();
 
     const channel = supabase
-      .channel('menu_item_updates')
+      .channel('menu_item_realtime')
       .on(
         'postgres_changes',
-        { event: '*', schema: 'public', table: 'menu_items' },
+        { event: '*', schema: 'public', table: 'menu_items', filter: undefined },
         (payload) => {
           const newItem = payload.new as MenuItem;
-          const oldItem = payload.old as MenuItem;
+          const oldItem = payload.old as MenuItem;          
 
           if (payload.eventType === 'INSERT') {
             setItems(prev => (prev ? [...prev, newItem] : [newItem]));
           }
 
-          if (payload.eventType === 'UPDATE') {
+          if (payload.eventType === 'UPDATE') {            
             setItems(prev =>
               prev
                 ? prev.map(item =>
                     item.id === newItem.id ? newItem : item
-                  ).filter(item => item.is_deleted === false)
+                  )
                 : prev
             );
           }
@@ -122,7 +120,9 @@ export default function AdminProvider({ children }: any) {
           }
         }
       )
-      .subscribe()
+      .subscribe((status, error) => {
+  console.log("Realtime status:", status, error);
+})
 
     return () => {
       supabase.removeChannel(channel);
