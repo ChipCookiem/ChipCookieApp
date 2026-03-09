@@ -248,6 +248,7 @@ export default function OrderScreen() {
             value={pickupAt}
             onChange={setPickupAt}
             title="Pickup date & time"
+            
           />
 
           <View style={styles.summary}>
