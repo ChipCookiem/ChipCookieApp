@@ -25,7 +25,6 @@ export default function Account_Settings() {
     const hasSpecialCharacter = /[^A-Za-z0-9]/.test(newPassword);
     const meetsPasswordRequirements =meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
     const passwordsMatch = newPassword === confirmnewPassword && confirmnewPassword.length > 0;
-    const emailMatch= currentemail === newEmail && newEmail.length > 0;
    
 
     async function handlenewEmail() {
@@ -117,23 +116,7 @@ export default function Account_Settings() {
           onChangeText={setnewEmail}
         />
 
-        <View style={styles.requirementRow}>
-                      <Ionicons
-                      name={emailMatch ? "checkmark-circle" : "ellipse-outline"}
-                      size={16}
-                      color={emailMatch ? "#2F855A" : "#7A6A5A"}
-                     />
-                        <Text
-                        style={[
-                          styles.requirementText,
-                          emailMatch && styles.requirementTextMet,
-                        ]}
-                      >
-                        Emails match
-                      </Text>
-                
-            
-                     </View>
+    
 
         <Pressable
                   style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}

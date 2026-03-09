@@ -89,6 +89,7 @@ useEffect(()=>{
     <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
    
     <Text style={{ fontWeight: "bold"}}>ID: {f.id}</Text>
+    <Text>Created at: {new Date(f.created_at).toLocaleString()}</Text>
     <Text>Email: {f.email}</Text>
     <Text>Item: {f.item}</Text>
     <Text>Rating: {f.rating}</Text>
