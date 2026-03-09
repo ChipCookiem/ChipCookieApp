@@ -1,10 +1,11 @@
-import { getSessionSafe } from "@/src/lib/supabase";
+import { getSessionSafe } from "@/lib/supabase";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useEffect, useMemo, useState } from "react";
 import {
   Alert,
   FlatList,
   Pressable,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -132,7 +133,12 @@ export default function AdminScheduleScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.screen}>
+      <ScrollView
+        style={{ flex: 1 }}
+        contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
+        showsVerticalScrollIndicator={true}
+      >
+        <View style={styles.screen}>
         <Text style={styles.header}>Schedule</Text>
         <Text style={styles.helper}>
           Add CLOSED windows only. Everything else is open.
@@ -272,6 +278,7 @@ export default function AdminScheduleScreen() {
         <FlatList
           data={closedRules}
           keyExtractor={(r) => r.id}
+          scrollEnabled={false}
           contentContainerStyle={{ paddingBottom: 24 }}
           renderItem={({ item }) => (
             <View style={styles.card}>
@@ -292,7 +299,8 @@ export default function AdminScheduleScreen() {
             <Text style={styles.emptyText}>No closed times yet.</Text>
           }
         />
-      </View>
+        </View>
+      </ScrollView>
     </SafeAreaView>
   );
 }

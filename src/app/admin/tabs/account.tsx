@@ -15,8 +15,27 @@ export default function Account() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.card}>
-        <Text style={styles.title}>Account</Text>
-        <Text style={styles.sub}>Profile/settings UI goes here.</Text>
+        <Text style={styles.title}>Account Settings</Text>
+          <Pressable 
+          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/adminfeedback")}
+        >
+          <Text style={styles.logoutText}>Feedback</Text>
+        </Pressable>
+
+         <Pressable 
+          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/adminreviews")}
+        >
+          <Text style={styles.logoutText}>Reviews</Text>
+        </Pressable>
+
+        <Pressable 
+          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/accountsettingsadmin")}
+        >
+          <Text style={styles.logoutText}>Account</Text>
+        </Pressable>
 
         <Pressable style={styles.logoutBtn} onPress={handleLogout}>
           <Text style={styles.logoutText}>Logout</Text>
@@ -47,15 +66,25 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#111",
     textAlign: "center",
+    marginBottom: 20,
   },
   sub: { marginTop: 8, marginBottom: 18, color: "#666", textAlign: "center" },
   logoutBtn: {
-    backgroundColor: "#111",
+    backgroundColor: "brown",
     borderRadius: 14,
     paddingVertical: 14,
     paddingHorizontal: 28,
     minWidth: 160,
     alignItems: "center",
+  },
+  basicBtn: {
+    backgroundColor: "#111",
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 28, 
+    minWidth: 160,
+    alignItems: "center",
+    marginBottom: 28, 
   },
   logoutText: { color: "#FFF", fontSize: 17, fontWeight: "700" },
 });

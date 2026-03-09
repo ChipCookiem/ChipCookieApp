@@ -1,19 +1,19 @@
-import { getSessionSafe, supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
 import {
-  Alert,
-  FlatList,
-  Modal,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
+    Alert,
+    FlatList,
+    Image,
+    Modal,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
 } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SchedulePicker from "../../components/UserPickupScheduler";
 import { useCart } from "../../context/CartContext";
+import { getSessionSafe, supabase } from "../../lib/supabase";
 import { isPickupTimeAvailable } from "../../utils/scheduleService";
 
 const COLORS = {
