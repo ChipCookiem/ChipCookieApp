@@ -30,12 +30,12 @@ export default function Account() {
           <Text style={styles.logoutText}>Reviews</Text>
         </Pressable>
 
-        <Pressable 
+        {/* <Pressable 
           style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
           onPress={() => router.push("/accountsettingsadmin")}
         >
           <Text style={styles.logoutText}>Account</Text>
-        </Pressable>
+        </Pressable> */}
 
         <Pressable style={styles.logoutBtn} onPress={handleLogout}>
           <Text style={styles.logoutText}>Logout</Text>
