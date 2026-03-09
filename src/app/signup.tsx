@@ -19,11 +19,24 @@ export default function Signup() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false)
+  const [showPassword, setShowPassword] = useState(false);
+  const meetsMinPasswordLength = password.length >= 6;
+  const hasUppercaseLetter = /[A-Z]/.test(password);
+  const hasSpecialCharacter = /[^A-Za-z0-9]/.test(password);
+  const meetsPasswordRequirements =
+    meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
 
   async function handleSignUp() {
     if (!firstName.trim() || !lastName.trim() || !email.trim() || !password) {
       Alert.alert("Missing info", "Please fill out all fields.");
+      return;
+    }
+
+    if (!meetsPasswordRequirements) {
+      Alert.alert(
+        "Password requirements not met",
+        "Use at least 6 characters, one uppercase letter, and one special character.",
+      );
       return;
     }
 
@@ -115,6 +128,51 @@ export default function Signup() {
           </Pressable>
 
 
+        </View>
+        <View style={styles.requirementRow}>
+          <Ionicons
+            name={meetsMinPasswordLength ? "checkmark-circle" : "ellipse-outline"}
+            size={16}
+            color={meetsMinPasswordLength ? "#2F855A" : "#7A6A5A"}
+          />
+          <Text
+            style={[
+              styles.requirementText,
+              meetsMinPasswordLength && styles.requirementTextMet,
+            ]}
+          >
+            At least 6 characters
+          </Text>
+        </View>
+        <View style={styles.requirementRow}>
+          <Ionicons
+            name={hasUppercaseLetter ? "checkmark-circle" : "ellipse-outline"}
+            size={16}
+            color={hasUppercaseLetter ? "#2F855A" : "#7A6A5A"}
+          />
+          <Text
+            style={[
+              styles.requirementText,
+              hasUppercaseLetter && styles.requirementTextMet,
+            ]}
+          >
+            At least one uppercase letter
+          </Text>
+        </View>
+        <View style={styles.requirementRow}>
+          <Ionicons
+            name={hasSpecialCharacter ? "checkmark-circle" : "ellipse-outline"}
+            size={16}
+            color={hasSpecialCharacter ? "#2F855A" : "#7A6A5A"}
+          />
+          <Text
+            style={[
+              styles.requirementText,
+              hasSpecialCharacter && styles.requirementTextMet,
+            ]}
+          >
+            At least one special character
+          </Text>
         </View>
 
         <Pressable
@@ -224,5 +282,18 @@ const styles = StyleSheet.create({
     height: "100%",
     justifyContent: "center",
   },
-  
+  requirementRow: {
+    marginTop: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  requirementText: {
+    fontSize: 12,
+    color: "#7A6A5A",
+    fontWeight: "600",
+  },
+  requirementTextMet: {
+    color: "#2F855A",
+  },
 });
