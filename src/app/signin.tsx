@@ -35,7 +35,18 @@ export default function SignIn() {
     setLoading(false);
 
     if (error) {
-      Alert.alert("Login failed", error.message);
+      let message = error.message;
+      if (message.includes("Network request failed")) {
+        message =
+          "Could not reach the server. Check your internet connection and that EXPO_PUBLIC_SUPABASE_URL in .env points to your real Supabase project (e.g. https://xxx.supabase.co), not localhost.";
+      } else if (
+        message.includes("Invalid login credentials") ||
+        message.includes("Email not confirmed")
+      ) {
+        message =
+          "Invalid email or password. If you just signed up, check your email to confirm your account.";
+      }
+      Alert.alert("Login failed", message);
       return;
     }
 

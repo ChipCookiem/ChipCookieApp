@@ -15,6 +15,10 @@ const FALLBACK_ADMINS = new Set<string>([
   // "maryam@example.com",
 ]);
 
+/** Array of admin emails (for index routing and display). */
+export const adminEmails: string[] =
+  ADMIN_EMAILS.size > 0 ? Array.from(ADMIN_EMAILS) : Array.from(FALLBACK_ADMINS);
+
 export function isAdminEmail(email: string) {
   const e = (email ?? "").trim().toLowerCase();
   if (!e) return false;
