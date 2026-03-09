@@ -1,5 +1,4 @@
 import { getSessionSafe, supabase } from "../lib/supabase";
-import { getSessionSafe, supabase } from "@/lib/supabase";
 import React, {
   createContext,
   useCallback,

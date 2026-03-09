@@ -1,5 +1,4 @@
 import { supabase } from "../lib/supabase";
-import { supabase } from "@/lib/supabase";
 import {
   DEFAULT_SLOT_OPTIONS,
   type SlotOptions,

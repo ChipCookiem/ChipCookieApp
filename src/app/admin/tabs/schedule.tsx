@@ -1,5 +1,4 @@
-import { getSessionSafe } from "../../../../lib/supabase";
-import { getSessionSafe } from "@/src/lib/supabase";
+import { getSessionSafe } from "@/lib/supabase";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -140,7 +139,6 @@ export default function AdminScheduleScreen() {
         showsVerticalScrollIndicator={true}
       >
         <View style={styles.screen}>
-      <View style={styles.screen}>
         <Text style={styles.header}>Schedule</Text>
         <Text style={styles.helper}>
           Add CLOSED windows only. Everything else is open.
@@ -303,7 +301,6 @@ export default function AdminScheduleScreen() {
         />
         </View>
       </ScrollView>
-      </View>
     </SafeAreaView>
   );
 }

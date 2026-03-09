@@ -1,20 +1,19 @@
-import { getSessionSafe, supabase } from "../../lib/supabase";
-import { getSessionSafe, supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
 import {
-  Alert,
-  FlatList,
-  Modal,
-  Image,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
+    Alert,
+    FlatList,
+    Image,
+    Modal,
+    Pressable,
+    StyleSheet,
+    Text,
+    View,
 } from "react-native";
 import { Swipeable } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SchedulePicker from "../../components/UserPickupScheduler";
 import { useCart } from "../../context/CartContext";
+import { getSessionSafe, supabase } from "../../lib/supabase";
 import { isPickupTimeAvailable } from "../../utils/scheduleService";
 
 const COLORS = {
@@ -38,7 +37,6 @@ export default function OrderScreen() {
   const [pickupAt, setPickupAt] = useState<Date | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [placedOrderNumber, setPlacedOrderNumber] = useState("");
-  const [pickupAt, setPickupAt] = useState<Date | null>(null);
 
   const taxRate = 0.06;
   const taxes = totalPrice * taxRate;
