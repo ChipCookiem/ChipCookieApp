@@ -1,3 +1,4 @@
+import { getSessionSafe, supabase } from "../../lib/supabase";
 import { getSessionSafe, supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
 import {
@@ -37,6 +38,7 @@ export default function OrderScreen() {
   const [pickupAt, setPickupAt] = useState<Date | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [placedOrderNumber, setPlacedOrderNumber] = useState("");
+  const [pickupAt, setPickupAt] = useState<Date | null>(null);
 
   const taxRate = 0.06;
   const taxes = totalPrice * taxRate;
