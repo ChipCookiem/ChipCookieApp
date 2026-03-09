@@ -45,7 +45,7 @@ export default function MenuEditor() {
       </View>
       <FlatList
         data={items.filter((item: MenuItem) =>
-          item.name.toLowerCase().includes(search),
+          item.name.toLowerCase().includes(search.toLowerCase()),
         )}
         renderItem={({ item }) => (
           <View>
