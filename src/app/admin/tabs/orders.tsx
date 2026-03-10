@@ -159,7 +159,7 @@ export default function OrdersScreen() {
         <TextInput
           onChangeText={text => handleSearch(text)}
           value={search}
-          placeholder="Search"
+          placeholder="Search by order items"
           placeholderTextColor={"#7A6A5A"}
           autoCorrect={true}
           style={styles.input}
