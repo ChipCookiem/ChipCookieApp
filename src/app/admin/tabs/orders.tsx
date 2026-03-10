@@ -114,16 +114,29 @@ export default function OrdersScreen() {
     setOrders(newOrders);
   }
 
-  const handleSearch = () => {
+  const handleSearch = (searchText: string) => {
+    setSearch(searchText.toLowerCase());
 
+    const searchedOrders: OrderRow[] = [];
+    
+    for (const order of initialOrders) {
+      for (const item of order.order_items ?? []) {
+        if (item.menu_items?.name?.toLowerCase().includes(search)) {
+          searchedOrders.push(order);
+          break;
+        }
+      }
+    }
+
+    setOrders(searchedOrders);
   }
 
-  const handleFilter = (val: string) => {
-    if (val === "No Filter") {
+  const handleFilter = (filter: string) => {
+    if (filter === "No Filter") {
       setOrders(initialOrders);
       return;
     }
-    const filteredOrders = initialOrders.filter(order => order.status === val.toLowerCase());
+    const filteredOrders = initialOrders.filter(order => order.status === filter.toLowerCase());
     setOrders(filteredOrders);
   }
 
@@ -140,7 +153,7 @@ export default function OrdersScreen() {
     <View style={styles.screen}>
       <View style={styles.topBar}>
         <TextInput
-          onChangeText={handleSearch}
+          onChangeText={text => handleSearch(text)}
           value={search}
           placeholder="Search"
           placeholderTextColor={"#7A6A5A"}
@@ -160,6 +173,8 @@ export default function OrdersScreen() {
       </View>
       {/* end top bar */}
 
+      
+
       {loading ? <Text style={styles.statusText}>Loading orders...</Text> : null}
       {errorMessage ? (
         <Text style={styles.statusText}>{errorMessage}</Text>
@@ -170,6 +185,7 @@ export default function OrdersScreen() {
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
+        ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first</Text>}
         renderItem={({ item }) => {
           const orderItems = item.order_items ?? [];
           const totalItems = orderItems.reduce(
@@ -256,7 +272,8 @@ const styles = StyleSheet.create({
     color: "#3B2A1A",
   },
   sub: {
-    marginTop: 6,
+    padding: 6,
+    marginHorizontal: 'auto',
     color: "#5C4A3A",
   },
   statusText: {
