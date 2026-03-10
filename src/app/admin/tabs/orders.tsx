@@ -1,7 +1,8 @@
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { determinStatusColor } from "@/lib/orderStatusChanges";
+import { SelectList } from 'react-native-dropdown-select-list'
 
 type OrderItemRow = {
   quantity: number;
@@ -18,12 +19,22 @@ export type OrderRow = {
   order_items?: OrderItemRow[] | null;
 };
 
+const filterOptions = [
+  {key: 0, value:'No Filter'},
+  {key: 1, value:'Pending'},
+  {key: 2, value:'Cancelled'},
+  {key: 3, value:'Approved'},
+  {key: 4, value:'Completed'},
+];
+
 const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
 export default function OrdersScreen() {
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [search, setSearch] = useState<string>("");
+  const [filter, setFilter] = useState<string>("");
 
   useEffect(() => {
     let mounted = true;
@@ -101,6 +112,15 @@ export default function OrdersScreen() {
     setOrders(newOrders);
   }
 
+  const handleSearch = () => {
+
+  }
+
+  const handleFilter = (val: string) => {
+    const filteredOrders = orders.filter(order => order.status === val.toLowerCase());
+    setOrders(filteredOrders);
+  }
+
   const emptyState = (
     <View style={styles.emptyState}>
       <Text style={styles.emptyTitle}>No orders yet</Text>
@@ -112,10 +132,27 @@ export default function OrdersScreen() {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Incoming Orders</Text>
-        <Text style={styles.sub}>Newest orders appear first.</Text>
+      <View style={styles.topBar}>
+        <TextInput
+          onChangeText={handleSearch}
+          value={search}
+          placeholder="Search"
+          placeholderTextColor={"#7A6A5A"}
+          autoCorrect={true}
+          style={styles.input}
+        />
+        <SelectList 
+          setSelected={(val: string) => setFilter(val)}
+          data={filterOptions}
+          save="value"
+          search={false}
+          placeholder="Filter"
+          boxStyles={styles.dropdown}
+          dropdownStyles={styles.dropdown}
+          defaultOption={filterOptions.at(0)}
+        />
       </View>
+      {/* end top bar */}
 
       {loading ? <Text style={styles.statusText}>Loading orders...</Text> : null}
       {errorMessage ? (
@@ -123,7 +160,7 @@ export default function OrdersScreen() {
       ) : null}
 
       <FlatList
-        data={orders}
+        data={orders.filter(order => filter !== "No Filter" ? order.status === filter.toLowerCase() : order)}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
@@ -184,12 +221,28 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: "#FFFFFF",
-    paddingTop: 10
   },
-  header: {
-    paddingHorizontal: 18,
-    paddingTop: 6,
-    paddingBottom: 4,
+  topBar: {
+    flexDirection: "row",
+  },
+  input: {
+    backgroundColor: "#ffffff",
+    padding: 12,
+    borderWidth: 5,
+    borderColor: "#F3E7D3",
+    width: "70%",
+    maxHeight: 50
+  },
+  dropdownContainer: {
+    flexDirection: 'row', 
+    backgroundColor: "#F3E7D3"
+  },
+  dropdown: {
+    minWidth: "30%",
+    borderWidth: 0,
+    backgroundColor: "#F3E7D3",
+    borderRadius: 0,
+    minHeight: 50
   },
   title: {
     fontSize: 24,
