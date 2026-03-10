@@ -116,6 +116,10 @@ export default function OrdersScreen() {
 
   const handleSearch = (searchText: string) => {
     setSearch(searchText.toLowerCase());
+    if (!search) {
+      setOrders(initialOrders);
+      return;
+    }
 
     const searchedOrders: OrderRow[] = [];
     
