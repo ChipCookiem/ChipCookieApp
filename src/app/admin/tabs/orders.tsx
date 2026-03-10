@@ -30,11 +30,11 @@ const filterOptions = [
 const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
 export default function OrdersScreen() {
+  const [initialOrders, setInitialOrders] = useState<OrderRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [search, setSearch] = useState<string>("");
-  const [filter, setFilter] = useState<string>("");
 
   useEffect(() => {
     let mounted = true;
@@ -52,6 +52,7 @@ export default function OrdersScreen() {
       if (error) {
         setErrorMessage("Unable to load orders.");
         setOrders([]);
+        setInitialOrders([]);
         setLoading(false);
         console.log(error);
         
@@ -59,6 +60,7 @@ export default function OrdersScreen() {
       }
 
       setOrders((data as OrderRow[]) ?? []);
+      setInitialOrders((data as OrderRow[]) ?? []);
       setErrorMessage(null);
       setLoading(false);
     };
@@ -117,7 +119,11 @@ export default function OrdersScreen() {
   }
 
   const handleFilter = (val: string) => {
-    const filteredOrders = orders.filter(order => order.status === val.toLowerCase());
+    if (val === "No Filter") {
+      setOrders(initialOrders);
+      return;
+    }
+    const filteredOrders = initialOrders.filter(order => order.status === val.toLowerCase());
     setOrders(filteredOrders);
   }
 
@@ -142,7 +148,7 @@ export default function OrdersScreen() {
           style={styles.input}
         />
         <SelectList 
-          setSelected={(val: string) => setFilter(val)}
+          setSelected={(val: string) => handleFilter(val)}
           data={filterOptions}
           save="value"
           search={false}
@@ -160,7 +166,7 @@ export default function OrdersScreen() {
       ) : null}
 
       <FlatList
-        data={orders.filter(order => filter !== "No Filter" ? order.status === filter.toLowerCase() : order)}
+        data={orders}
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
