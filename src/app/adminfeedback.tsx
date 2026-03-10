@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 
 export default function AdminFeedback(){
@@ -24,6 +24,22 @@ const handleFeedback = async () => {
             setFeedback(data);
         }
 };
+
+
+ const handleAnswered = async (id: any)=>{
+    const {error} = await supabase
+        .from("help_feedback")
+        .update({status: "Answered"})
+        .eq("id", id);
+
+         if(error){
+      console.log("Error marking answered", error);
+    }
+    else{
+      Alert.alert("Review has been answered!")
+      handleFeedback();
+    }
+  }
 
 const handleDelete = async (id: any)=>{
   const {error} = await supabase
@@ -62,12 +78,21 @@ useEffect(()=>{
 
     <Text>Message: {f.message}</Text>
 
+     <Pressable
+                  style={styles.button}
+                  onPress={()=>handleAnswered(f.id)}
+                  
+            >
+              <Text style={{color: "white", fontWeight: "600",}}>Mark as answered</Text>
+            </Pressable>
+
+
     <Pressable
       style={styles.button}
       onPress={()=>handleDelete(f.id)}
       
 >
-  <Text style={{color: "white", fontWeight: "600",}}>Mark as answered</Text>
+  <Text style={{color: "white", fontWeight: "600",}}>Delete</Text>
 </Pressable>
 
     </View>

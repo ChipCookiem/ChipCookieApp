@@ -1,17 +1,13 @@
 import { supabase } from "@/lib/supabase";
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
-
-
-
-
-
 
   const KeyboardAvoidingComponent = () => {
     const [feedback, setFeedback] = useState("");
     const [submitFeedback, setSubmitFeedback] = useState("");
     const [isSubmittingFeedback, setisSubmittingFeedback] = useState (false);
     const [val, setVal] = useState("");
+    const [help, setHelp] = useState([]);
 
     
 
@@ -57,7 +53,30 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
           setFeedback("")
         }
       };
-  
+
+      useEffect(()=>{
+        const fetchHelp= async ()=> {
+        
+        const {data: {user}}= await supabase.auth.getUser();
+
+        if (!user){
+          <Text>No Status to show.</Text>
+          return;
+        }
+        const {data, error}: {data: any, error: any}=await supabase
+             .from("help_feedback")
+             .select("*")
+             .eq ("user_id", user.id)
+     
+             if (error){
+              console.log("Error fetching feedback", error);
+             } else {
+                 setHelp(data);
+             }
+     };
+     fetchHelp();
+    }, []);
+
 
   return (
     <KeyboardAvoidingView 
@@ -77,9 +96,9 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
 
     <View style={styles.FAQcard}>
       <Text style={styles.subtitle}>Frequently asked questions</Text>
-      <Text style={styles.subtitletwo}>Are your cookies fresh?</Text>
+      <Text style={styles.subtitletwo}>Q: Are your cookies fresh?</Text>
       <Text style={styles.questiontext}>At ChipCookie we bake to order meaning no cookies will be baked till you order. This also ensures no cookie goes unloved!</Text>
-      <Text style={styles.subtitletwo}>Can I change my pickup date or time?</Text>
+      <Text style={styles.subtitletwo}>Q: Can I change my pickup date or time?</Text>
       <Text style={styles.questiontext}>At ChipCookie we are here to help you in anyway. Please contant Chipcookie@gmail.com for more help.</Text>
     </View>
 
@@ -87,7 +106,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
       <Text style={styles.title}>Want to ask a question or leave some feedback?</Text>
       <Text style={styles.subtext}>Let us know below!</Text>
       
-       <Text style={styles.label}>Feedback</Text>
+       <Text style={styles.labeltop}>Feedback</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Type here"
@@ -113,6 +132,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
 
         </View>
 
+
         <Pressable
            style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
            onPress={handleSubmitFeedback}
@@ -121,6 +141,21 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
           { isSubmittingFeedback ? "Submiting....." : "Submit"}
            </Text>
            </Pressable>
+      
+    </View>
+
+    <View style={styles.statuscard}>
+    
+      <Text style={styles.title}> Status </Text> 
+
+       {help.map((f: any) => (   
+      
+          <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
+      
+          <Text>Status: {f.status}</Text>
+      
+          </View>
+           ))}
       
     </View>
 
@@ -208,7 +243,7 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    color: "#3B2A1A",
+    color: "#ffffffff",
     fontWeight: "600",
     marginTop: 10,
     marginBottom: 4,
@@ -262,6 +297,33 @@ const styles = StyleSheet.create({
     borderColor: "#D0D0D0",
     alignItems: "center",
     marginTop: 60,
+  },
+
+
+  labeltop: {
+    color: "black",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
+  },
+
+   statuscard: {
+    backgroundColor: "#f7efe3ff",
+    width: "85%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    marginTop: 50,
+    marginBottom: 20,
+  },
+
+  labelstatus: {
+    color: "black",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
   },
 
 });
