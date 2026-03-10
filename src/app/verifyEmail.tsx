@@ -1,65 +1,53 @@
-import { View, Text, Pressable, StyleSheet, TextInput, Alert } from 'react-native'
-import React, { useState } from 'react'
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { supabase } from '@/lib/supabase';
+import React from "react";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
 
 export default function verifyEmail() {
-    const { email } = useLocalSearchParams();
-    const router = useRouter()
-    const [password, setPassword] = useState("");
-    const [loading, setLoading] = useState(false);
+  const { email, access_token, error_code, error_description, token_hash } =
+    useLocalSearchParams<{
+      email?: string;
+      access_token?: string;
+      error_code?: string;
+      error_description?: string;
+      token_hash?: string;
+    }>();
+  const router = useRouter();
 
-    async function handleSignUp() {
-        const emailString = email.toString();
-        if (!emailString.trim() || !password) {
-          Alert.alert("Missing info", "Please fill out all fields.");
-          return;
-        }
-    
-        setLoading(true);
-    
-        const { error } = await supabase.auth.signInWithPassword({
-          email: emailString.trim(),
-          password,
-        });
-    
-        setLoading(false);
-    
-        if (error) {
-          Alert.alert("Sign up failed", error.message);
-          return;
-        }
-    
-        router.replace('/(tabs)/menu');
-    }
+  const openedFromEmailLink = Boolean(access_token || token_hash || error_code);
+  const hasError = Boolean(error_code || error_description);
 
-    return (
-        <View style={styles.screen}>
-            <View style={styles.card}>
-                <Text style={styles.title}>Verification email sent to {email}!</Text>
-                <Text style={styles.subtitle}>Once you've verified your email, enter your password again to sign in.</Text>
-                <TextInput 
-                value={password}
-                onChangeText={setPassword}
-                placeholder="••••••••"
-                placeholderTextColor="#666"
-                secureTextEntry
-                style={styles.input}
-                />
-                <Pressable
-                    onPress={handleSignUp}
-                    disabled={loading}
-                    style={({ pressed }) => [
-                    styles.button,
-                    pressed && { opacity: 0.85 },
-                    loading && { opacity: 0.6 },
-                    ]}
-                >
-                    <Text style={styles.buttonText}>Sign In</Text>
-                </Pressable>
-            </View>
-        </View>
-    )
+  return (
+    <View style={styles.screen}>
+      <View style={styles.card}>
+        {openedFromEmailLink ? (
+          <>
+            <Text style={styles.title}>
+              {hasError ? "Verification link issue" : "Thanks for verifying your email!"}
+            </Text>
+            <Text style={styles.subtitle}>
+              {hasError
+                ? String(error_description ?? "This link is invalid or expired. Request a new one and try again.")
+                : "Your account is verified. You can sign in now."}
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.title}>Verification email sent!</Text>
+            <Text style={styles.subtitle}>
+              We sent a verification link to {String(email ?? "your email")}. Open it to confirm your account.
+            </Text>
+          </>
+        )}
+
+        <Pressable
+          onPress={() => router.replace("/signin")}
+          style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+        >
+          <Text style={styles.buttonText}>{hasError ? "Back to Sign In" : "Go to Sign In"}</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -69,14 +57,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 18,
   },
-  input: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#D7C3A6",
-  },
-
   card: {
     backgroundColor: "#F3E7D3",
     borderRadius: 22,
@@ -94,13 +74,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#5C4A3A",
     textAlign: "center",
-    margin: 15
-  },
-
-  label: {
-    color: "#3B2A1A",
-    fontWeight: "600",
-    marginTop: 10,
+    marginTop: 14,
     marginBottom: 4,
   },
 
@@ -118,10 +92,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 
-  backText: {
-    textAlign: "center",
-    marginTop: 14,
-    color: "#6B3F1D",
-    fontWeight: "700",
-  },
 });

@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,6 +11,7 @@ import {
   Text,
   TextInput,
   View,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -41,12 +43,21 @@ export default function Signup() {
     }
 
     setLoading(true);
+    const configuredRedirect = process.env.EXPO_PUBLIC_EMAIL_REDIRECT_URL?.trim();
+    const fallbackRedirect =
+      Platform.OS === "web"
+        ? Linking.createURL("/verifyEmail")
+        : __DEV__
+          ? "http://localhost:8081/verifyEmail"
+          : "chipcookie://verifyEmail";
+    const emailRedirectTo = configuredRedirect || fallbackRedirect;
 
     const { error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
       options: {
         data: { first_name: firstName.trim(), last_name: lastName.trim() },
+        emailRedirectTo,
       },
     });
 
