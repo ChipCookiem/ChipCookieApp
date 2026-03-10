@@ -407,7 +407,7 @@ const styles = StyleSheet.create({
   },
 
   label1: {
-    color: "white",
+    color: "#FFF",
     fontWeight: "600",
     marginTop: 10,
     marginBottom: 4,

@@ -106,7 +106,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
           <Text style={{ textAlign: 'center'}}>  Word count: {feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length}{'\n'}</Text>
 
           <Text style={{ textAlign: 'center'}}> 
-          A minimum of 5 words is required {'\n'} and a maximum of 50 words.</Text>
+          A minimum of 5 words is req ]uired {'\n'} and a maximum of 50 words.</Text>
 
           <TextInput value={val}onChangeText={(handleSubmitFeedback)} />
 
@@ -117,7 +117,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
            style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
            onPress={handleSubmitFeedback}
                               >
-          <Text style={styles.label}>
+          <Text style={styles.labelone}>
           { isSubmittingFeedback ? "Submiting....." : "Submit"}
            </Text>
            </Pressable>
@@ -262,6 +262,13 @@ const styles = StyleSheet.create({
     borderColor: "#D0D0D0",
     alignItems: "center",
     marginTop: 60,
+  },
+
+  labelone: {
+    color: "#FFF",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
   },
 
 });

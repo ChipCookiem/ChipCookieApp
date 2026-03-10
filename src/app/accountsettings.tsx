@@ -118,7 +118,7 @@ export default function Account_Settings() {
                   style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
                   onPress={handlenewEmail}
                 >
-                  <Text style={styles.label}>
+                  <Text style={styles.labelone}>
                     { isChangingEmail ? "Changing..." : "Update"}
                   </Text>
                 </Pressable>
@@ -283,7 +283,7 @@ export default function Account_Settings() {
                   style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
                   onPress={handlenewPassword}
                 >
-                  <Text style={styles.label}>
+                  <Text style={styles.labelone}>
                     { isChangingPassword ? "Changing..." : "Update"}
                   </Text>
                 </Pressable>
@@ -414,6 +414,13 @@ const styles = StyleSheet.create({
   },
   requirementTextMet: {
     color: "#2F855A",
+  },
+
+  labelone: {
+    color: "#FFF",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
   },
 
 
