@@ -117,7 +117,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
            style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
            onPress={handleSubmitFeedback}
                               >
-          <Text style={styles.label}>
+          <Text style={styles.labelone}>
           { isSubmittingFeedback ? "Submiting....." : "Submit"}
            </Text>
            </Pressable>
@@ -262,6 +262,13 @@ const styles = StyleSheet.create({
     borderColor: "#D0D0D0",
     alignItems: "center",
     marginTop: 60,
+  },
+
+  labelone: {
+    color: "#FFF",
+    fontWeight: "600",
+    marginTop: 6,
+    marginBottom: 6,
   },
 
 });
