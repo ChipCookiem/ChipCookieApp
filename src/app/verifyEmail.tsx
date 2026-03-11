@@ -1,20 +1,43 @@
-import React from "react";
-import { Pressable, StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 
 export default function verifyEmail() {
-  const { email, access_token, error_code, error_description, token_hash } =
+  const { email, access_token, error_code, token_hash, type, message } =
     useLocalSearchParams<{
       email?: string;
       access_token?: string;
       error_code?: string;
-      error_description?: string;
       token_hash?: string;
+      type?: string;
+      message?: string;
     }>();
-  const router = useRouter();
+  const hashParams = useMemo(() => {
+    if (typeof window === "undefined") return new URLSearchParams();
+    const hash = window.location.hash.startsWith("#")
+      ? window.location.hash.slice(1)
+      : window.location.hash;
+    return new URLSearchParams(hash);
+  }, []);
 
-  const openedFromEmailLink = Boolean(access_token || token_hash || error_code);
-  const hasError = Boolean(error_code || error_description);
+  const openedFromEmailLink = Boolean(
+    access_token ||
+      token_hash ||
+      error_code ||
+      message ||
+      hashParams.get("access_token") ||
+      hashParams.get("token_hash") ||
+      hashParams.get("message") ||
+      hashParams.get("error") ||
+      hashParams.get("error_code"),
+  );
+  const resolvedMessage = String(message || hashParams.get("message") || "").toLowerCase();
+  const resolvedType = type || hashParams.get("type") || "";
+  const isEmailChangeFlow =
+    resolvedType === "email_change" ||
+    Boolean(hashParams.get("new_email")) ||
+    resolvedMessage.includes("confirm link sent to the other email") ||
+    resolvedMessage.includes("confirmation link accepted");
 
   return (
     <View style={styles.screen}>
@@ -22,12 +45,19 @@ export default function verifyEmail() {
         {openedFromEmailLink ? (
           <>
             <Text style={styles.title}>
-              {hasError ? "Verification link issue" : "Thanks for verifying your email!"}
+              {isEmailChangeFlow
+                ? "Thanks for confirming your email change!"
+                : "Thanks for verifying your account!"}
             </Text>
             <Text style={styles.subtitle}>
-              {hasError
-                ? String(error_description ?? "This link is invalid or expired. Request a new one and try again.")
-                : "Your account is verified. You can sign in now."}
+              {isEmailChangeFlow
+                ? "To finish your email update, this confirmation must be completed from both your old email and your new email inbox."
+                : "You are all set. Please return to the ChipCookie app to sign in."}
+            </Text>
+            <Text style={styles.subtitleMuted}>
+              {isEmailChangeFlow
+                ? "Both confirmation links are required before the change is fully applied."
+                : "This browser page only confirms your email."}
             </Text>
           </>
         ) : (
@@ -39,12 +69,6 @@ export default function verifyEmail() {
           </>
         )}
 
-        <Pressable
-          onPress={() => router.replace("/signin")}
-          style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-        >
-          <Text style={styles.buttonText}>{hasError ? "Back to Sign In" : "Go to Sign In"}</Text>
-        </Pressable>
       </View>
     </View>
   );
@@ -75,21 +99,13 @@ const styles = StyleSheet.create({
     color: "#5C4A3A",
     textAlign: "center",
     marginTop: 14,
-    marginBottom: 4,
+    marginBottom: 2,
   },
-
-  button: {
-    backgroundColor: "#6B3F1D",
-    borderRadius: 14,
-    paddingVertical: 14,
-    marginTop: 18,
-    alignItems: "center",
-  },
-
-  buttonText: {
-    color: "#FFFFFF",
-    fontWeight: "800",
-    fontSize: 16,
+  subtitleMuted: {
+    fontSize: 12,
+    color: "#7A6A5A",
+    textAlign: "center",
+    marginTop: 8,
   },
 
 });

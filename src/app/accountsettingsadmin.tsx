@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from 'react';
+import * as Linking from "expo-linking";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 
@@ -29,13 +30,19 @@ export default function Account_Settings() {
 
     async function handlenewEmail() {
         setIsChangingEmail(true);
+        const configuredRedirect = process.env.EXPO_PUBLIC_EMAIL_REDIRECT_URL?.trim();
+        const fallbackRedirect = Linking.createURL("/verifyEmail");
+        const emailRedirectTo = configuredRedirect || fallbackRedirect;
 
         const {error} =await supabase.auth.updateUser({
             email: newEmail.trim(),
+        }, {
+          emailRedirectTo,
         })
 
     if (error) {
           Alert.alert("Your email was not updated. Please try again later.", error.message);
+          setIsChangingEmail(false);
           return;
         }
 
