@@ -71,6 +71,9 @@ const optionsDefined: any ={
     easyOrder: "Easy to Order",
     fastPickup: "Fast Pickup",
     friendlyService: "Friendly Service",
+    approved: "This review is showing",
+    decline: "This review is not showing",
+    pending: "Pending review"
 }
 
 useEffect(()=>{
@@ -81,16 +84,19 @@ useEffect(()=>{
     return(
     <ScrollView style={{padding: 20}}>
 
-        <View style={styles.card}>
+       
       <Text style={styles.title}>Reviews Received</Text>
-      </View>
+      <Text style={styles.subtitle}>Newest reviews appear first.</Text>
+
+     
+      
+      
     {reviews.map((f: any) => (   
 
     <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
-   
-    <Text style={{ fontWeight: "bold"}}>ID: {f.id}</Text>
-    <Text>Created at: {new Date(f.created_at).toLocaleString()}</Text>
+    <Text style ={{fontWeight: "bold"}}>Reviews </Text>
     <Text>Email: {f.email}</Text>
+    <Text>Created at: {new Date(f.created_at).toLocaleString()}</Text>
     <Text>Item: {f.item}</Text>
     <Text>Rating: {f.rating}</Text>
     <Text>Feedback: {f.feedback}</Text>
@@ -99,6 +105,7 @@ useEffect(()=>{
         .map((key)=>optionsDefined[key])
         .join(", ")
         }</Text>
+    <Text>Status: {f.status}</Text>
 
          <Pressable
               style={styles.button}
@@ -149,8 +156,33 @@ useEffect(()=>{
     title: {
     alignItems: 'center',
     fontSize: 22,
-    fontWeight: 700,
+    fontWeight: 800,
     textAlign: 'center',
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 0,
+    borderColor: "black",
+    marginBottom: -30,
+    marginTop: 40,
+    color: "#3E2418", 
+
+
+  }, 
+
+   subtitle: {
+    alignItems: 'center',
+    fontSize: 16,
+    fontWeight: 500,
+    textAlign: 'center',
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 0,
+    borderColor: "black",
+    marginBottom: 20,
+    marginTop: 0,
+    color: "#5C4A3A", 
+
+
   }, 
 
     card: {
@@ -183,6 +215,20 @@ useEffect(()=>{
     marginBottom: 10,
     textAlign: 'center',
     fontWeight: 700,
+  },
+
+    titlecard: {
+    backgroundColor: "#FFF",
+    width: "85%",
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 0,
+    borderColor: "black",
+    alignItems: "center",
+    marginBottom: 30,
+    marginTop: 40,
+    justifyContent: 'center',
+    alignSelf: 'center',
   },
 
 

@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
+import { useNavigation } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableHighlight, View } from 'react-native';
-
 
 export default function Reviews(){
   const[selected, setSelected]= useState(false);
@@ -12,6 +12,7 @@ export default function Reviews(){
   const[isSubmit, setisSubmit] = useState(false);
   const[isSubmitting, setisSubmitting] = useState(false);
 
+  const navigation= useNavigation();
  
  const handleisSubmit=()=>{
     setisSubmitting(true);
@@ -139,7 +140,7 @@ const OptionButton = ({
               alert("Failed to submit feedback.")
             }
             else{
-              alert("Review has been sumbited!");
+              Alert.alert("Review has been sumbited!");
               setItem("");
               setFeedback("");
               setFinal("");
@@ -147,6 +148,7 @@ const OptionButton = ({
               setisCookiesSelected(false);
               setisServiceSelected(false);
               setisEasySelected(false);  
+              navigation.goBack();
             }
         }
         catch(err){
