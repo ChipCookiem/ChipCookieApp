@@ -1,8 +1,16 @@
 import { supabase } from "@/lib/supabase";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { determinStatusColor } from "@/lib/orderStatusChanges";
 import { SelectList } from 'react-native-dropdown-select-list'
+import { Stack } from "expo-router";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+} from "react-native-reanimated";
 
 type OrderItemRow = {
   quantity: number;
@@ -29,6 +37,12 @@ const filterOptions = [
   {key: 4, value:'Completed'},
 ];
 
+const sortOptions = [
+  {key: 0, value:'Newest Orders First'},
+  {key: 1, value:'Largest Orders First'},
+  {key: 2, value:'Smallest Orders First'},
+];
+
 const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
 const formatter = new Intl.DateTimeFormat('en-US', {
@@ -45,6 +59,8 @@ export default function OrdersScreen() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [search, setSearch] = useState<string>("");
+  const [showSearchBar, setShowSearchBar] = useState<boolean>(false);
+  const searchProgress = useSharedValue(0);
 
   useEffect(() => {
     let mounted = true;
@@ -120,7 +136,6 @@ export default function OrdersScreen() {
     }
     
     //integrate updated row with old data
-    
     const newOrders = orders.map(order => order.id === orderToUpdate.id ? data[0] as unknown as OrderRow : order);
     setOrders(newOrders);
   }
@@ -136,7 +151,7 @@ export default function OrdersScreen() {
     
     for (const order of initialOrders) {
       for (const item of order.order_items ?? []) {
-        if (item.menu_items?.name?.toLowerCase().includes(search)) {
+        if (item.menu_items?.name?.toLowerCase().includes(search) || order.users_view.email.includes(search)) {
           searchedOrders.push(order);
           break;
         }
@@ -144,6 +159,32 @@ export default function OrdersScreen() {
     }
 
     setOrders(searchedOrders);
+  }
+
+  const compareOrderQuantities = (a: OrderRow, b: OrderRow) => {
+    let aItems = 0;
+    let bItems = 0;
+
+    a.order_items?.forEach(items => aItems += items.quantity);
+    b.order_items?.forEach(items => bItems += items.quantity);
+
+    return bItems - aItems;
+  }
+
+  const handleSort = (sort: string) => {
+    switch (sort) {
+      case "Newest Orders First":
+        setOrders(initialOrders);
+        return;
+    case "Largest Orders First":      
+      const sortedOrders = [...initialOrders].sort(compareOrderQuantities);
+      setOrders(sortedOrders);
+      return;
+    case "Smallest Orders First":
+      const sortedOrdersReversed = [...initialOrders].sort(compareOrderQuantities).reverse();
+      setOrders(sortedOrdersReversed);
+      return;
+    }
   }
 
   const handleFilter = (filter: string) => {
@@ -155,6 +196,26 @@ export default function OrdersScreen() {
     setOrders(filteredOrders);
   }
 
+  const toggleSearchBar = () => {
+    const next = showSearchBar ? 0 : 1;
+
+  searchProgress.value = withTiming(next, {
+    duration: 300,
+  });
+
+    setShowSearchBar(!showSearchBar);
+    };
+
+  const animatedStyle = useAnimatedStyle(() => {
+  return {
+    transform: [
+      {
+        translateY: -100 + searchProgress.value * 100,
+      },
+    ],
+  };
+  });
+
   const emptyState = (
     <View style={styles.emptyState}>
       <Text style={styles.emptyTitle}>No orders yet</Text>
@@ -165,15 +226,34 @@ export default function OrdersScreen() {
   );
 
   return (
-    <View style={styles.screen}>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
+      <Stack.Screen options={{
+        headerLeft: () => (
+          <Pressable onPress={toggleSearchBar}>
+            <MaterialCommunityIcons name="magnify" size={24} style={{marginLeft: 10}}/>
+          </Pressable>
+        )
+      }}/>
+
+      <Animated.View style={animatedStyle}>
+      <TextInput
+        onChangeText={text => handleSearch(text)}
+        value={search}
+        placeholder="Search by order items or email"
+        placeholderTextColor={"#7A6A5A"}
+        autoCorrect={true}
+        style={styles.input}
+      />
       <View style={styles.topBar}>
-        <TextInput
-          onChangeText={text => handleSearch(text)}
-          value={search}
-          placeholder="Search by order items"
-          placeholderTextColor={"#7A6A5A"}
-          autoCorrect={true}
-          style={styles.input}
+        <SelectList 
+          setSelected={(val: string) => handleSort(val)}
+          data={sortOptions}
+          save="value"
+          search={false}
+          placeholder="Sort"
+          boxStyles={styles.dropdown}
+          dropdownStyles={styles.dropdown}
+          defaultOption={sortOptions.at(0)}
         />
         <SelectList 
           setSelected={(val: string) => handleFilter(val)}
@@ -186,6 +266,7 @@ export default function OrdersScreen() {
           defaultOption={filterOptions.at(0)}
         />
       </View>
+
       {/* end top bar */}
 
       
@@ -199,7 +280,7 @@ export default function OrdersScreen() {
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
-        ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first</Text>}
+        ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first. Tap an order to change its status.</Text>}
         renderItem={({ item }) => {
           const orderItems = item.order_items ?? [];
           const totalItems = orderItems.reduce(
@@ -255,7 +336,8 @@ export default function OrdersScreen() {
           );
         }}
       />
-    </View>
+      </Animated.View>
+    </SafeAreaView>
   );
 }
 
@@ -272,7 +354,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderWidth: 5,
     borderColor: "#F3E7D3",
-    width: "70%",
+    width: "100%",
     maxHeight: 50
   },
   dropdownContainer: {
@@ -280,7 +362,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#F3E7D3"
   },
   dropdown: {
-    minWidth: "30%",
+    minWidth: "50%",
     borderWidth: 0,
     backgroundColor: "#F3E7D3",
     borderRadius: 0,

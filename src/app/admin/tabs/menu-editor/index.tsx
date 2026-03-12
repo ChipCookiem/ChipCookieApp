@@ -1,5 +1,5 @@
 import MenuItemCard from "@/src/components/menu-item-card";
-import { router } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useState } from "react";
 import {
   FlatList,
@@ -9,7 +9,8 @@ import {
   TextInput,
   View,
 } from "react-native";
-import { MenuItem, useAdminContext } from "../../../context/adminContext";
+import { MenuItem, useAdminContext } from "../../../../context/adminContext";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 export default function MenuEditor() {
   const [search, setSearch] = useState<string>("");
@@ -49,22 +50,14 @@ export default function MenuEditor() {
         )}
         renderItem={({ item }) => (
           <View>
-            <Pressable
-              style={styles.card}
-              onPress={() =>
-                router.push({
-                  pathname: "/admin/create-item",
-                  params: { id: item.id },
-                })
-              }
-            >
-              <MenuItemCard
-                name={item.name}
-                src={item.item_image_url}
-                id={item.id}
-                nutritionLabel={item.nutrition_label_url}
-              />
-            </Pressable>
+            <MenuItemCard
+              name={item.name}
+              src={item.item_image_url}
+              id={item.id}
+              nutritionLabel={item.nutrition_label_url}
+              price={item.price}
+              isActive={item.is_active}
+            />
           </View>
         )}
         horizontal={false}
@@ -78,10 +71,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "white",
-  },
-  card: {
-    alignItems: "center",
-    paddingHorizontal: 10,
   },
   subtitle: {
     fontSize: 13,
