@@ -17,6 +17,8 @@ export type OrderRow = {
   status: string | null;
   created_at: string;
   order_items?: OrderItemRow[] | null;
+  users_view: { email: string };
+  pickup_at: string;
 };
 
 const filterOptions = [
@@ -43,7 +45,7 @@ export default function OrdersScreen() {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "id,status,created_at,order_items ( quantity, unit_price, menu_items ( name ) )"
+          "id,user_id,status,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
         )
         .order("created_at", { ascending: false });
 
@@ -178,7 +180,6 @@ export default function OrdersScreen() {
       {/* end top bar */}
 
       
-
       {loading ? <Text style={styles.statusText}>Loading orders...</Text> : null}
       {errorMessage ? (
         <Text style={styles.statusText}>{errorMessage}</Text>
@@ -200,6 +201,15 @@ export default function OrdersScreen() {
             (sum, row) => sum + (row.unit_price ?? 0) * row.quantity,
             0
           );
+          const formatter = new Intl.DateTimeFormat('en-US', {
+            weekday: 'long',
+            year: 'numeric',
+            month: 'long',
+            day: 'numeric',
+            timeZone: 'America/New_York', 
+          })
+          const created = new Date(item.created_at);
+          const pickup = new Date(item.pickup_at);
 
           return (
             <View style={styles.card}>
@@ -214,6 +224,9 @@ export default function OrdersScreen() {
                   </View>
                 </View>
 
+                <Text style={styles.orderMeta}>Email: {item.users_view.email}</Text>
+                <Text style={styles.orderMeta}>Created on: {formatter.format(created)}</Text>
+                <Text style={styles.orderMeta}>Pickup on: {formatter.format(pickup)}</Text>
                 <Text style={styles.orderMeta}>
                   {totalItems} {totalItems === 1 ? "item" : "items"} •{" "}
                   {formatCurrency(totalPrice)}
