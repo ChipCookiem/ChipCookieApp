@@ -31,6 +31,14 @@ const filterOptions = [
 
 const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
+const formatter = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'America/New_York', 
+});
+
 export default function OrdersScreen() {
   const [initialOrders, setInitialOrders] = useState<OrderRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
@@ -75,7 +83,8 @@ export default function OrdersScreen() {
   }, []);
 
   const handleChangeOrderStatus = (item: OrderRow) => {
-    Alert.alert("Change Status", `Select the appropriate order status for Order #${item.id}`, [
+    const pickup = new Date(item.pickup_at);
+    Alert.alert("Change Status", `Order #${item.id}\nEmail: ${item.users_view.email}\nPickup at: ${formatter.format(pickup)}`, [
       {
         text: "Dismiss",
         style: 'cancel'
@@ -201,13 +210,7 @@ export default function OrdersScreen() {
             (sum, row) => sum + (row.unit_price ?? 0) * row.quantity,
             0
           );
-          const formatter = new Intl.DateTimeFormat('en-US', {
-            weekday: 'long',
-            year: 'numeric',
-            month: 'long',
-            day: 'numeric',
-            timeZone: 'America/New_York', 
-          })
+          
           const created = new Date(item.created_at);
           const pickup = new Date(item.pickup_at);
 
