@@ -2,6 +2,8 @@ import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React from "react";
 import { useCart } from "../../context/CartContext";
+import { useEffect } from "react";
+import { registerForPushNotificationsAsync, savePushToken } from "@/src/utils/notifications";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -12,6 +14,14 @@ const COLORS = {
 
 export default function TabsLayout() {
   const { totalCount, previousOrdersBadgeCount } = useCart();
+
+  useEffect(() => {
+      registerForPushNotificationsAsync().then(token => {
+        if (token) {
+          savePushToken(token);
+        }
+      })
+    }, []);
 
   return (
     <Tabs
