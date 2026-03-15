@@ -1,6 +1,11 @@
 import { supabase } from "@/lib/supabase";
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B2A1A" };
 
 
 export default function AdminFeedback(){
@@ -44,11 +49,21 @@ useEffect(()=>{
 }, []);
 
 
-    return(
-    <ScrollView style={{padding: 20}}>
-
-      
-      <Text style={styles.titlefinal}>Feedback Received</Text>
+    return (
+      <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }} edges={["top"]}>
+        <View style={styles.topBar}>
+          <Pressable
+            style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
+            onPress={() => router.back()}
+            hitSlop={12}
+          >
+            <Ionicons name="arrow-back" size={24} color={theme.primary} />
+          </Pressable>
+          <Text style={styles.topBarTitle}>Feedback</Text>
+          <View style={styles.backBtn} />
+        </View>
+        <ScrollView style={{ flex: 1, padding: 20 }}>
+          <Text style={styles.titlefinal}>Feedback Received</Text>
       <Text style={styles.subtitle}>Newest feedback appear first.</Text>
      
     {feedback.map((f: any) => (   
@@ -79,12 +94,33 @@ useEffect(()=>{
     
        
         </ScrollView>
-    
+      </SafeAreaView>
 
         );
     }
 
         const styles = StyleSheet.create({
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 8,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.border,
+    backgroundColor: theme.bg,
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  topBarTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: theme.text,
+  },
   view: {
     backgroundColor: "#fff",
     alignItems: 'center',
