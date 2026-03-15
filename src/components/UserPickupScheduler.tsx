@@ -7,6 +7,7 @@ import {
 } from "../utils/schedule";
 import {
   fetchClosedRulesForDate,
+  fetchOrderCountsForDay,
   type ScheduleRule,
 } from "../utils/scheduleService";
 
@@ -43,6 +44,7 @@ export default function SchedulePicker({
   });
 
   const [closedRules, setClosedRules] = useState<ScheduleRule[]>([]);
+  const [orderCountsBySlot, setOrderCountsBySlot] = useState<Record<string, number>>({});
   const [slotsLoading, setSlotsLoading] = useState(false);
 
   const selectedDate = useMemo(() => {
@@ -55,12 +57,21 @@ export default function SchedulePicker({
   useEffect(() => {
     let cancelled = false;
     setSlotsLoading(true);
-    fetchClosedRulesForDate(selectedDate)
-      .then((rules) => {
-        if (!cancelled) setClosedRules(rules);
+    Promise.all([
+      fetchClosedRulesForDate(selectedDate),
+      fetchOrderCountsForDay(selectedDate),
+    ])
+      .then(([rules, counts]) => {
+        if (!cancelled) {
+          setClosedRules(rules);
+          setOrderCountsBySlot(counts);
+        }
       })
       .catch(() => {
-        if (!cancelled) setClosedRules([]);
+        if (!cancelled) {
+          setClosedRules([]);
+          setOrderCountsBySlot({});
+        }
       })
       .finally(() => {
         if (!cancelled) setSlotsLoading(false);
@@ -79,12 +90,14 @@ export default function SchedulePicker({
 
   const slots = useMemo(() => {
     const base = generateAvailableSlots(selectedDate);
-    if (closedRules.length === 0) return base;
     return base.filter((timeHHMM) => {
       const slotTime = combineDateAndTime(selectedDate, timeHHMM);
-      return !isInClosedWindow(slotTime, closedRules);
+      if (isInClosedWindow(slotTime, closedRules)) return false;
+      const count = orderCountsBySlot[timeHHMM] ?? 0;
+      if (count >= 2) return false;
+      return true;
     });
-  }, [selectedDate, closedRules]);
+  }, [selectedDate, closedRules, orderCountsBySlot]);
 
   useEffect(() => {
     if (!value || slotsLoading) return;

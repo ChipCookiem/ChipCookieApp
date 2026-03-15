@@ -8,7 +8,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getSessionSafe, supabase } from "../../../../lib/supabase";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 
 type Order = {
   id: string | number | null;

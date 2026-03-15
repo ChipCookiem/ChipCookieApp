@@ -1,7 +1,5 @@
 import { Redirect, Slot } from "expo-router";
 import { useEffect, useState } from "react";
-import { isAdminEmail } from "../../lib/admin";
-import { getSessionSafe, supabase } from "../../../lib/supabase";
 import { isAdminEmail } from "@/lib/admin";
 import { getSessionSafe, supabase } from "@/lib/supabase";
 
