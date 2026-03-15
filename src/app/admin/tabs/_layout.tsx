@@ -2,9 +2,30 @@ import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
 import { router, Tabs } from "expo-router";
 import { Pressable } from "react-native";
 
+const COLORS = {
+  WHITE: "#FFFFFF",
+  BEIGE: "#F3E7D3",
+  BROWN: "#6B3F1D",
+  DARK: "#3B2A1A",
+};
+
 export default function AdminTabsLayout() {
   return (
-      <Tabs>
+      <Tabs
+        screenOptions={{
+          tabBarStyle: {
+            backgroundColor: COLORS.WHITE,
+            borderTopColor: COLORS.BEIGE,
+            height: 80,
+            paddingTop: 10,
+          },
+          tabBarActiveTintColor: COLORS.BROWN,
+          tabBarInactiveTintColor: COLORS.DARK,
+          tabBarLabelStyle: {
+            fontWeight: "600",
+          },
+        }}
+      >
         <Tabs.Screen
           name="orders"
           options={{
