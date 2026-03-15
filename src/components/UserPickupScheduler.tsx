@@ -203,7 +203,7 @@ export default function SchedulePicker({
         >
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            style={{ backgroundColor: "#fff", borderRadius: 16, padding: 16 }}
+            style={{ backgroundColor: "#000000", borderRadius: 16, padding: 16 }}
           >
             <Text style={{ fontSize: 16, fontWeight: "700", marginBottom: 8 }}>
               Pick a date

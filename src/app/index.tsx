@@ -1,5 +1,6 @@
-import { adminEmails, isAdminEmail } from "@/lib/admin";
-import { getSessionSafe } from "@/lib/supabase";
+import { adminEmails } from "@/lib/admin";
+import { getSessionSafe } from "../../lib/supabase";
+import { isAdminEmail } from "@/lib/admin";
 import { router } from "expo-router";
 import { useEffect } from "react";
 

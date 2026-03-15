@@ -2,6 +2,7 @@ import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useState } from 'react';
+import * as Linking from "expo-linking";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 
@@ -25,18 +26,23 @@ export default function Account_Settings() {
     const hasSpecialCharacter = /[^A-Za-z0-9]/.test(newPassword);
     const meetsPasswordRequirements =meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
     const passwordsMatch = newPassword === confirmnewPassword && confirmnewPassword.length > 0;
-    const emailMatch= currentemail === newEmail && newEmail.length > 0;
    
 
     async function handlenewEmail() {
         setIsChangingEmail(true);
+        const configuredRedirect = process.env.EXPO_PUBLIC_EMAIL_REDIRECT_URL?.trim();
+        const fallbackRedirect = Linking.createURL("/verifyEmail");
+        const emailRedirectTo = configuredRedirect || fallbackRedirect;
 
         const {error} =await supabase.auth.updateUser({
             email: newEmail.trim(),
+        }, {
+          emailRedirectTo,
         })
 
     if (error) {
           Alert.alert("Your email was not updated. Please try again later.", error.message);
+          setIsChangingEmail(false);
           return;
         }
 
@@ -117,23 +123,7 @@ export default function Account_Settings() {
           onChangeText={setnewEmail}
         />
 
-        <View style={styles.requirementRow}>
-                      <Ionicons
-                      name={emailMatch ? "checkmark-circle" : "ellipse-outline"}
-                      size={16}
-                      color={emailMatch ? "#2F855A" : "#7A6A5A"}
-                     />
-                        <Text
-                        style={[
-                          styles.requirementText,
-                          emailMatch && styles.requirementTextMet,
-                        ]}
-                      >
-                        Emails match
-                      </Text>
-                
-            
-                     </View>
+    
 
         <Pressable
                   style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
@@ -424,7 +414,7 @@ const styles = StyleSheet.create({
   },
 
   label1: {
-    color: "white",
+    color: "#FFF",
     fontWeight: "600",
     marginTop: 10,
     marginBottom: 4,

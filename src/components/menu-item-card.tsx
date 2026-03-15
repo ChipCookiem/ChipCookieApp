@@ -22,22 +22,29 @@ export default function MenuItemCard(props: {name: string, src: string, id: numb
 const styles = StyleSheet.create({
   card: {
     backgroundColor: "#F3E7D3", // beige
-    borderRadius: 14,
+    borderRadius: 16,
     width: '95%',
     height: 100,
     flex: 1,
     margin: 5,
-    flexDirection: 'row'
+    flexDirection: 'row',
+    borderWidth: 1,
+    borderColor: "#E3D4BF",
   },
   leftSide: {
     flexDirection: "column",
-    width: '50%'
+    width: '56%',
+    paddingTop: 4,
   },
   title: {
-    color: 'black',
-    marginTop: 5,
-    marginLeft: 10,
-    fontSize: 20,
+    color: '#3B2A1A',
+    marginTop: 6,
+    marginLeft: 12,
+    marginRight: 6,
+    fontSize: 22,
+    fontWeight: "800",
+    letterSpacing: 0.2,
+    lineHeight: 25,
   },
   image: {
     height: 75,

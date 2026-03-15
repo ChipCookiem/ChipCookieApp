@@ -1,7 +1,8 @@
 import { supabase } from '@/lib/supabase';
+import { Ionicons } from "@expo/vector-icons";
+import { useNavigation } from '@react-navigation/native';
 import React, { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableHighlight, View } from 'react-native';
-
 
 export default function Reviews(){
   const[selected, setSelected]= useState(false);
@@ -12,6 +13,7 @@ export default function Reviews(){
   const[isSubmit, setisSubmit] = useState(false);
   const[isSubmitting, setisSubmitting] = useState(false);
 
+  const navigation= useNavigation();
  
  const handleisSubmit=()=>{
     setisSubmitting(true);
@@ -89,7 +91,7 @@ const OptionButton = ({
        );
       };
         const [item, setItem] = useState ("");
-        const [feedback, setFeedback] = useState("");
+        const [rating, setRating] = useState(0);
         const [final, setFinal] = useState("");
         const [allReviews, setAllReviews] = useState ([]);
 
@@ -107,7 +109,7 @@ const OptionButton = ({
               return;
             }
 
-             if(!feedback || !feedback.trim()){
+             if(rating < 1){
               Alert.alert("All fields must be filled.");
               return;
             }
@@ -123,7 +125,7 @@ const OptionButton = ({
               {
                 email: user.email,
                 item: item,
-                rating: parseInt(feedback),
+                rating,
                 feedback: final,
                 options: {
                   fastPickup: isFastSelected,
@@ -139,14 +141,15 @@ const OptionButton = ({
               alert("Failed to submit feedback.")
             }
             else{
-              alert("Review has been sumbited!");
+              Alert.alert("Review has been sumbited!");
               setItem("");
-              setFeedback("");
+              setRating(0);
               setFinal("");
               setIsFastSelected(false);
               setisCookiesSelected(false);
               setisServiceSelected(false);
               setisEasySelected(false);  
+              navigation.goBack();
             }
         }
         catch(err){
@@ -182,19 +185,23 @@ const OptionButton = ({
 
         <View style={styles.card}>
           <Text style={styles.subtext}>Out of 5 stars what would you rate your order? </Text>
-             <TextInput
-                            style={styles.input}
-                            placeholder="1-5"
-                            placeholderTextColor="#7A6A5A"
-                            value={feedback}
-                            onChangeText={(text)=>{
-                              const cleaned = text.replace(/[^1-5]/g, "");
-                              setFeedback(cleaned);
-                            }}
-                            numberOfLines={1}
-                            maxLength={1}
-                            keyboardType="number-pad"
-                          />
+          <View style={styles.starsRow}>
+            {[1, 2, 3, 4, 5].map((star) => (
+              <Pressable
+                key={star}
+                onPress={() => setRating(star)}
+                style={styles.starButton}
+                accessibilityRole="button"
+                accessibilityLabel={`Rate ${star} stars`}
+              >
+                <Ionicons
+                  name={star <= rating ? "star" : "star-outline"}
+                  size={28}
+                  color={star <= rating ? "#6B3F1D" : "#B8AA96"}
+                />
+              </Pressable>
+            ))}
+          </View>
         </View>
         <View style={styles.card}>
           <Text style={styles.subtext}>Do you have anything else to say! </Text>
@@ -319,6 +326,17 @@ link: {
     alignItems: "center",
     paddingHorizontal: 20,
     marginBottom: 10,
+  },
+  starsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    marginVertical: 8,
+  },
+  starButton: {
+    paddingVertical: 4,
+    paddingHorizontal: 2,
   },
 });
 

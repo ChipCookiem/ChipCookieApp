@@ -41,9 +41,10 @@ useEffect(()=>{
     return(
     <ScrollView style={{padding: 20, backgroundColor: "white",}}>
 
-        <View style={styles.card}>
-      <Text style={styles.title}>Reviews</Text>
-      </View>
+        
+      <Text style={styles.titlefinal}>Reviews</Text>
+      <Text style={styles.subtitle}>Read some our reviews from our {'\n'} most loyal customers!</Text>
+      
     {reviews.map((f: any) => (   
 
     <View key={f.id} style={{marginBottom: 12, padding: 12, borderWidth: 0, borderRadius: 10, backgroundColor: "#F3E7D3"}}>  
@@ -123,6 +124,38 @@ useEffect(()=>{
     marginBottom: 10,
     textAlign: 'center',
     fontWeight: 700,
+  },
+
+  titlefinal: {
+    alignItems: 'center',
+    fontSize: 26,
+    fontWeight: 800,
+    textAlign: 'center',
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 0,
+    borderColor: "black",
+    marginBottom: 20,
+    marginTop: 40,
+    color: "#3E2418", 
+
+  }, 
+
+
+   subtitle: {
+    alignItems: 'center',
+    fontSize: 16,
+    fontWeight: 500,
+    textAlign: 'center',
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 0,
+    borderColor: "black",
+    marginBottom: 20,
+    marginTop: -50,
+    color: "#5C4A3A", 
+
+
   },
 
 });

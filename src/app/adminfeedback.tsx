@@ -47,16 +47,19 @@ useEffect(()=>{
     return(
     <ScrollView style={{padding: 20}}>
 
-        <View style={styles.card}>
-      <Text style={styles.title}>Feedback Received</Text>
-      </View>
+      
+      <Text style={styles.titlefinal}>Feedback Received</Text>
+      <Text style={styles.subtitle}>Newest feedback appear first.</Text>
+     
     {feedback.map((f: any) => (   
 
     <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
    
-    <Text style={{ fontWeight: "bold"}}>ID: {f.id}</Text>
-    
+    <Text style ={{fontWeight: "bold"}}>Feedback: </Text>
     <Text>Email: {f.email}</Text>
+
+    <Text>Created at: {new Date(f.created_at).toLocaleString()}</Text>
+    
 
     <Text>Message: {f.message}</Text>
 
@@ -136,6 +139,37 @@ useEffect(()=>{
     alignItems: "center",
     paddingHorizontal: 20,
   },
+
+  titlefinal: {
+    alignItems: 'center',
+    fontSize: 22,
+    fontWeight: 800,
+    textAlign: 'center',
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 0,
+    borderColor: "black",
+    marginBottom: 20,
+    marginTop: 40,
+    color: "#3E2418", 
+
+  }, 
+
+   subtitle: {
+    alignItems: 'center',
+    fontSize: 16,
+    fontWeight: 500,
+    textAlign: 'center',
+    padding: 18,
+    borderRadius: 20,
+    borderWidth: 0,
+    borderColor: "black",
+    marginBottom: 20,
+    marginTop: -50,
+    color: "#5C4A3A", 
+
+
+  }, 
 
 
 });
