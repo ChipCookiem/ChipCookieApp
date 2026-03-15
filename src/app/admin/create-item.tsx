@@ -1,12 +1,15 @@
 import { getPublicURL, pickImage, uploadImage } from '@/lib/image-upload';
 import { supabase } from '@/lib/supabase';
+import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MenuItem, useAdminContext } from '../../context/adminContext';
 
 export default function CreateItem() {
+  const insets = useSafeAreaInsets();
   const [itemName, setItemName] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [price, setPrice] = useState<string>("");
@@ -184,8 +187,18 @@ export default function CreateItem() {
 
   return (
     <ScrollView contentContainerStyle={styles.screen}>
-      {/* dynamic header title based on editing (item ID has been passed in) or creating item */}
-      <Stack.Screen options={{headerTitle: id ? "Edit Item" : "Create Item"}} />
+      <View style={[styles.topBar, { marginTop: insets.top + 4 }]}>
+        <Pressable
+          onPress={() => router.back()}
+          style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.75 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <Ionicons name="chevron-back" size={24} color="#6B3F1D" />
+        </Pressable>
+        <Text style={styles.topBarTitle}>{id ? "Edit Item" : "Create Item"}</Text>
+        <View style={styles.topBarSpacer} />
+      </View>
       <View style={styles.card}>
 
           <Text style={styles.label}>Name</Text>
@@ -262,6 +275,29 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFFFFF", // white
     justifyContent: "center",
     padding: 18,
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 10,
+  },
+  backButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: "#F3E7D3",
+  },
+  topBarTitle: {
+    fontSize: 26,
+    fontWeight: "800",
+    color: "#3B2A1A",
+  },
+  topBarSpacer: {
+    width: 36,
+    height: 36,
   },
 
   card: {

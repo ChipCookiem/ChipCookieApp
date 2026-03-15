@@ -1,57 +1,55 @@
 import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useState } from "react";
-import {
-  Alert,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useState } from 'react';
+import * as Linking from "expo-linking";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-const theme = {
-  bg: "#FFFBF7",
-  card: "#F3E7D3",
-  border: "#D7C3A6",
-  primary: "#6B3F1D",
-  text: "#3B2A1A",
-  textMuted: "#7A6A5A",
-  success: "#2F855A",
-  white: "#FFFFFF",
-  inputBg: "#FFFFFF",
-};
 
-export default function AccountSettings() {
-  const [currentemail, setcurrentEmail] = useState("");
-  const [newEmail, setnewEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [newPassword, setnewPassword] = useState("");
-  const [confirmnewPassword, setconfirmnewPassword] = useState("");
-  const [isChangingEmail, setIsChangingEmail] = useState(false);
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-  const [showNewPassword, setShowNewPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
-  const meetsMinPasswordLength = newPassword.length >= 6;
-  const hasUppercaseLetter = /[A-Z]/.test(newPassword);
-  const hasSpecialCharacter = /[^A-Za-z0-9]/.test(newPassword);
-  const meetsPasswordRequirements =
-    meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
-  const passwordsMatch =
-    newPassword === confirmnewPassword && confirmnewPassword.length > 0;
+export default function Account_Settings() {
 
-  async function handlenewEmail() {
-    setIsChangingEmail(true);
-    const { error } = await supabase.auth.updateUser({ email: newEmail.trim() });
+    
+    const [currentemail, setcurrentEmail] = useState("");
+    const [newEmail, setnewEmail] = useState("");
+    const [password, setPassword] = useState("");
+    const [newPassword, setnewPassword] = useState("")
+    const [confirmnewPassword, setconfirmnewPassword] = useState("");
+    const [showPassword, setShowPassword]=useState(false);
+    const [isChangingEmail, setIsChangingEmail] = useState(false);
+    const [isChangingPassword, setIsChangingPassword] = useState(false);
+    const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+    const [showNewPassword, setShowNewPassword] = useState(false);
+    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+    const meetsMinPasswordLength = newPassword.length >= 6;
+    const hasUppercaseLetter = /[A-Z]/.test(newPassword);
+    const hasSpecialCharacter = /[^A-Za-z0-9]/.test(newPassword);
+    const meetsPasswordRequirements =meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
+    const passwordsMatch = newPassword === confirmnewPassword && confirmnewPassword.length > 0;
+    
+   
+    async function handlenewEmail() {
+        setIsChangingEmail(true);
+        const configuredRedirect = process.env.EXPO_PUBLIC_EMAIL_REDIRECT_URL?.trim();
+        const fallbackRedirect = Linking.createURL("/verifyEmail");
+        const emailRedirectTo = configuredRedirect || fallbackRedirect;
+
+        const {error} =await supabase.auth.updateUser({
+            email: newEmail.trim(),
+        }, {
+          emailRedirectTo,
+        })
+
     if (error) {
-      Alert.alert("Email not updated", error.message);
-      setIsChangingEmail(false);
-      return;
+          Alert.alert("Your email was not updated. Please try again later.", error.message);
+          setIsChangingEmail(false);
+          return;
+        }
+
+
+         router.replace({pathname: '/verifyEmail', params: {email: newEmail}
+        });
+        setIsChangingEmail(false);
     }
     router.replace({ pathname: "/verifyEmail", params: { email: newEmail } });
     setIsChangingEmail(false);

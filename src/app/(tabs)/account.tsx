@@ -25,11 +25,32 @@ export default function Account() {
     router.replace("/welcome");
   }
 
-  const menuItems = [
-    { label: "Email & password", href: "/accountsettings", icon: "person-circle-outline" as const },
-    { label: "Notifications", href: "/notifications", icon: "notifications-outline" as const },
-    { label: "Help", href: "/help", icon: "help-circle-outline" as const },
-  ];
+  return (
+    <SafeAreaView style={styles.screen}>
+      <View style={styles.card}>
+        <Text style={styles.title}>Account Settings</Text>
+        <Text style={styles.sub}></Text>
+
+        <Pressable 
+         style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+         onPress={() => router.push("/accountsettings")}
+        >
+          <Text style={styles.logoutText}>Account</Text>
+        </Pressable>
+
+        {/* <Pressable 
+         style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+         onPress={() => router.push("/notifications")}
+        >
+          <Text style={styles.logoutText}>Notifications</Text>
+        </Pressable> */}
+
+        <Pressable 
+          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/help")}
+        >
+          <Text style={styles.logoutText}>Help</Text>
+        </Pressable>
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>

@@ -136,7 +136,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
           <Text style={{ textAlign: 'center'}}>  Word count: {feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length}{'\n'}</Text>
 
           <Text style={{ textAlign: 'center'}}> 
-          A minimum of 5 words is req ]uired {'\n'} and a maximum of 50 words.</Text>
+          A minimum of 5 words is required {'\n'} and a maximum of 50 words.</Text>
 
           <TextInput value={val}onChangeText={(handleSubmitFeedback)} />
 
