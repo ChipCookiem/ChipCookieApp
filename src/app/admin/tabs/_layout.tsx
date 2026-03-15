@@ -28,7 +28,7 @@ export default function AdminTabsLayout() {
             ),
             headerRight: () => (
               <Pressable
-                onPress={() => router.push("/admin/create-item")}
+                onPress={() => router.push("/admin/tabs/create-item")}
                 style={{ padding: 10 }}
               >
                 <MaterialCommunityIcons name="plus" size={24} />
@@ -54,6 +54,13 @@ export default function AdminTabsLayout() {
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="person-outline" size={size} color={color} />
             ),
+          }}
+        />
+        <Tabs.Screen
+          name="create-item"
+          options={{
+            href: null,
+            headerShown: false,
           }}
         />
       </Tabs>

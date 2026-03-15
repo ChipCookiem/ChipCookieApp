@@ -53,7 +53,7 @@ export default function MenuEditor() {
               style={styles.card}
               onPress={() =>
                 router.push({
-                  pathname: "/admin/create-item",
+                  pathname: "/admin/tabs/create-item",
                   params: { id: item.id },
                 })
               }
