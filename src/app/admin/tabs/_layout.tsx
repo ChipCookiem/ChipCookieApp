@@ -18,6 +18,7 @@ export default function AdminTabsLayout() {
         <Tabs.Screen
           name="menu-editor"
           options={{
+            headerShown: false,
             title: "Menu Editor",
             tabBarIcon: ({ color, size }) => (
               <MaterialCommunityIcons
@@ -25,14 +26,6 @@ export default function AdminTabsLayout() {
                 size={size}
                 color={color}
               />
-            ),
-            headerRight: () => (
-              <Pressable
-                onPress={() => router.push("/admin/create-item")}
-                style={{ padding: 10 }}
-              >
-                <MaterialCommunityIcons name="plus" size={24} />
-              </Pressable>
             ),
           }}
         />

@@ -1,18 +1,33 @@
 import { View, Text, StyleSheet, Image, Pressable, Alert } from 'react-native'
 import React from 'react'
 import { deleteItem } from '../context/adminContext';
+import { router } from 'expo-router';
 
-export default function MenuItemCard(props: {name: string, src: string, id: number, nutritionLabel: string}) {
-  const {name, src, id, nutritionLabel} = props;
+export default function MenuItemCard(props: {name: string, src: string, id: number, nutritionLabel: string, price: number, isActive: boolean}) {
+  const {name, src, id, nutritionLabel, price, isActive} = props;
 
   
   return (
     <View style={styles.card}>
       <View style={styles.leftSide}>
         <Text style={styles.title}>{name}</Text>
-        <Pressable style={styles.deleteButton} onPress={() => deleteItem(id, name, src, nutritionLabel)}>
-          <Text style={styles.deleteText}>Delete</Text>
-        </Pressable>
+        <Text style={styles.meta}>${price.toFixed(2)}</Text>
+        <Text style={styles.meta}>{isActive ? "Active" : "Hidden"}</Text>
+        <View style={styles.buttonContainer}>
+          <Pressable style={styles.button} onPress={() => deleteItem(id, name, src, nutritionLabel)}>
+            <Text style={styles.buttonText}>Delete</Text>
+          </Pressable>
+          <Pressable 
+            style={styles.button} 
+            onPress={() =>
+              router.push({
+                pathname: "/admin/tabs/menu-editor/create-item",
+                params: { id: id },
+              })
+            }>
+            <Text style={styles.buttonText}>Edit</Text>
+          </Pressable>
+        </View>
       </View>
       <Image style={styles.image} src={src}/>
     </View>
@@ -26,18 +41,23 @@ const styles = StyleSheet.create({
     width: '95%',
     height: 100,
     flex: 1,
-    margin: 5,
-    flexDirection: 'row'
+    marginVertical: 5,
+    flexDirection: 'row',
+    marginHorizontal: 'auto'
   },
   leftSide: {
     flexDirection: "column",
-    width: '50%'
+    width: '50%',
+    marginLeft: 10,
   },
   title: {
     color: 'black',
     marginTop: 5,
-    marginLeft: 10,
     fontSize: 20,
+  },
+  meta: {
+    color: '#767676',
+    marginTop: 2
   },
   image: {
     height: 75,
@@ -47,15 +67,20 @@ const styles = StyleSheet.create({
     borderRadius: 5,
     marginVertical: 'auto'
   },
-  deleteButton: {
-    padding: 8,
+  buttonContainer: {
+    flexDirection: 'row',
     marginTop: 'auto',
-    marginRight: 'auto',
+  },
+  button: {
+    padding: 8,
     backgroundColor: '#6B3F1D',
     borderRadius: 10,
-    margin: 10,
+    marginBottom: 10,
+    marginRight: 10,
+    width: 50,
+    alignItems: 'center'
   },
-  deleteText: {
+  buttonText: {
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "700",
