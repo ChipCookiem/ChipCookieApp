@@ -1,6 +1,23 @@
 import { supabase } from "@/lib/supabase";
-import React, { useState } from 'react';
-import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableWithoutFeedback, View } from 'react-native';
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import React, { useState } from "react";
+import {
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableWithoutFeedback,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+
+const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B2A1A" };
 
 
 
@@ -60,20 +77,33 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
   
 
   return (
-    <KeyboardAvoidingView 
-    behavior={Platform.OS === 'ios' ? 'padding' : 'height' }
-    style={{flex: 1, backgroundColor: "#FFF"}} >
-    <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-      <ScrollView style={{flex: 1}}
-      contentContainerStyle={{paddingBottom: 300, alignItems: 'center'}}
-      keyboardShouldPersistTaps='handled'
+    <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }} edges={["top"]}>
+      <View style={styles.topBar}>
+        <Pressable
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
+          onPress={() => router.back()}
+          hitSlop={12}
+        >
+          <Ionicons name="arrow-back" size={24} color={theme.primary} />
+        </Pressable>
+        <Text style={styles.topBarTitle}>Help</Text>
+        <View style={styles.backBtn} />
+      </View>
+      <KeyboardAvoidingView
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        style={{ flex: 1, backgroundColor: theme.bg }}
       >
-
-    <View style={{width: '100%', alignItems: 'center'}}>
-      <View style={styles.card1}>
-      <Text style={styles.title}>Help Center</Text>
-      <Text style={styles.subtext}>At ChipCookie we are always here to help!</Text>
-    </View>
+        <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+          <ScrollView
+            style={{ flex: 1 }}
+            contentContainerStyle={{ paddingBottom: 300, alignItems: "center" }}
+            keyboardShouldPersistTaps="handled"
+          >
+            <View style={{ width: "100%", alignItems: "center" }}>
+              <View style={styles.card1}>
+                <Text style={styles.title}>Help Center</Text>
+                <Text style={styles.subtext}>At ChipCookie we are always here to help!</Text>
+              </View>
 
     <View style={styles.FAQcard}>
       <Text style={styles.subtitle}>Frequently asked questions</Text>
@@ -128,20 +158,41 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
     <Text style={styles.subtextbottom}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
 
     </View>
-    </ScrollView>
-    </TouchableWithoutFeedback>
-    </KeyboardAvoidingView>
+            </ScrollView>
+          </TouchableWithoutFeedback>
+        </KeyboardAvoidingView>
+      </SafeAreaView>
   );
 };
 
 export default KeyboardAvoidingComponent;
 
 const styles = StyleSheet.create({
-  view: {
-    backgroundColor: "#fff",
-    justifyContent: 'flex-start',
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 8,
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.border,
+    backgroundColor: theme.bg,
   },
-
+  backBtn: {
+    width: 40,
+    height: 40,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  topBarTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: theme.text,
+  },
+  view: {
+    backgroundColor: theme.bg,
+    justifyContent: "flex-start",
+  },
   title: {
     alignItems: 'center',
     fontSize: 22,
