@@ -6,7 +6,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { MenuItem, useAdminContext } from '../../context/adminContext';
+import { MenuItem, useAdminContext } from '../../../../context/adminContext';
 
 export default function CreateItem() {
   const insets = useSafeAreaInsets();
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#6B3F1D", // brown
     borderRadius: 14,
     paddingVertical: 14,
-    marginTop: 18,
+    marginVertical: 18,
     alignItems: "center",
   },
 

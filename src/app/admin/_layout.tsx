@@ -10,7 +10,6 @@ export default function AdminLayout() {
     <AdminProvider>
       <Stack>
         <Stack.Screen name="tabs" options={{headerShown: false}}/>
-        <Stack.Screen name="create-item" options={{headerTitle: "Create Item", headerBackButtonDisplayMode: 'generic'}}/>
       </Stack>
     </AdminProvider>
   );
