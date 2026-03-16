@@ -26,33 +26,6 @@ export default function Account() {
   }
 
   return (
-    <SafeAreaView style={styles.screen}>
-      <View style={styles.card}>
-        <Text style={styles.title}>Account Settings</Text>
-        <Text style={styles.sub}></Text>
-
-        <Pressable 
-         style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
-         onPress={() => router.push("/accountsettings")}
-        >
-          <Text style={styles.logoutText}>Account</Text>
-        </Pressable>
-
-        {/* <Pressable 
-         style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
-         onPress={() => router.push("/notifications")}
-        >
-          <Text style={styles.logoutText}>Notifications</Text>
-        </Pressable> */}
-
-        <Pressable 
-          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push("/help")}
-        >
-          <Text style={styles.logoutText}>Help</Text>
-        </Pressable>
-
-  return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
@@ -64,20 +37,6 @@ export default function Account() {
           </View>
           <Text style={styles.title}>Account</Text>
           <Text style={styles.subtitle}>Manage your profile and preferences</Text>
-        </View>
-
-        <View style={styles.card}>
-          {menuItems.map((item) => (
-            <Pressable
-              key={item.href}
-              style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}
-              onPress={() => router.push(item.href as any)}
-            >
-              <Ionicons name={item.icon} size={22} color={theme.primary} />
-              <Text style={styles.menuLabel}>{item.label}</Text>
-              <Ionicons name="chevron-forward" size={20} color={theme.textMuted} />
-            </Pressable>
-          ))}
         </View>
 
         <Pressable
