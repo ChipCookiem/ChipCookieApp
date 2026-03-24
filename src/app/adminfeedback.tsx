@@ -1,10 +1,12 @@
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View, TextInput} from "react-native";
 
 
 export default function AdminFeedback(){
     const[feedback, setFeedback] = useState([]);
+    const [reply, setReply] = useState ("");
+    const [newFeedback, setNewFeedback] = useState("");
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -24,6 +26,22 @@ const handleFeedback = async () => {
             setFeedback(data);
         }
 };
+
+
+ const handleMessage = async (id: any)=>{
+  const {error}=await supabase
+  .from("help_feedback")
+  .update({reply_message: reply})
+   .eq("id", id);
+       if(error){
+        console.log("Error submitting feedback", error);
+        Alert.alert("Error sumbitting feedback. Please try again later");
+      }
+        else{
+          Alert.alert("Feedback submitted!");
+          setReply("")
+        }
+ }
 
 
  const handleAnswered = async (id: any)=>{
@@ -61,9 +79,10 @@ useEffect(()=>{
 
 
     return(
-    <ScrollView style={{padding: 20}}>
+      
+    <ScrollView style={{padding: 30}}>
 
-        <View style={styles.card}>
+      <View style={styles.card}>
       <Text style={styles.title}>Feedback Received</Text>
       </View>
     {feedback.map((f: any) => (   
@@ -77,6 +96,39 @@ useEffect(()=>{
     <Text>Email: {f.email}</Text>
 
     <Text>Message: {f.message}</Text>
+
+    <View style={styles.bottomcard}>
+      <Text style={styles.messagetitle}>Reply to feedback below.</Text>
+      
+       <Text style={styles.labeltop}></Text>
+              <TextInput
+                style={{height: 100,
+                  borderWidth: 1,
+                  borderColor: "7A6A5A",
+                  borderRadius: 8,
+                  padding: 10,
+                }}
+                placeholder="Type here"
+                placeholderTextColor="#7A6A5A"
+                value={reply}
+                onChangeText={setReply}
+                numberOfLines={4}
+                maxLength={50}
+                multiline={true}
+              />
+
+      
+    </View>
+
+    <Pressable
+                  style={styles.button}
+                  onPress={()=>handleMessage(f.id)}
+                  
+            >
+              <Text style={{color: "white", fontWeight: "600",}}>Send Message</Text>
+            </Pressable>
+
+
 
      <Pressable
                   style={styles.button}
@@ -162,6 +214,14 @@ useEffect(()=>{
     marginTop: 18,
     alignItems: "center",
     paddingHorizontal: 20,
+  },
+  messagetitle: {
+    alignItems: 'center',
+    fontSize: 16,
+    marginBottom: 5,
+    textAlign: 'center',
+    fontWeight: 700,
+    marginTop: 5,
   },
 
 

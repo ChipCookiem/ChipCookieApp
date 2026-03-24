@@ -12,7 +12,11 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
     
 
 
+
   const handleSubmitFeedback = async () => {
+
+
+  
 
   const WordCount = feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length;
 
@@ -54,6 +58,22 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
         }
       };
 
+
+
+    const handleDelete = async (id: any)=>{
+  const {error} = await supabase
+    .from("help_feedback")
+    .delete()
+    .eq("id", id);
+
+    if(error){
+      console.log("Error marking as complete.", error);
+    }
+    else{
+      fetchHelp();
+    }
+  }
+  
       useEffect(()=>{
         const fetchHelp= async ()=> {
         
@@ -152,7 +172,16 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
       
           <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
       
-          <Text>Status: {f.status}</Text>
+          <Text>Your message: {f.message}</Text>
+          <Text>Reply: {f.reply_message}</Text>
+          
+          <Pressable
+      style={styles.button}
+      onPress={()=>handleDelete(f.id)}
+      
+        >
+      <Text style={{color: "white", fontWeight: "600",}}>Delete</Text>
+      </Pressable>
       
           </View>
            ))}
