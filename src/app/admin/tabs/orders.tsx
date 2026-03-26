@@ -1,4 +1,5 @@
 import { supabase } from "@/lib/supabase";
+import { sendOrderStatusNotification } from "@/lib/notifications";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -22,7 +23,9 @@ type OrderItemRow = {
 
 export type OrderRow = {
   id: number;
+  user_id: string;
   status: string | null;
+  notes?: string | null;
   created_at: string;
   order_items?: OrderItemRow[] | null;
   users_view: { email: string };
@@ -69,7 +72,7 @@ export default function OrdersScreen() {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "id,user_id,status,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
+          "id,user_id,status,notes,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
         )
         .order("created_at", { ascending: false });
 
@@ -127,7 +130,7 @@ export default function OrdersScreen() {
     .update({status: newStatus})
     .eq("id", orderToUpdate.id)
     .select(
-      "id,status,created_at,order_items ( quantity, unit_price, menu_items ( name ) )"
+      "id,user_id,status,notes,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
     ) //returns updated row 
 
     if (error) {
@@ -138,6 +141,20 @@ export default function OrdersScreen() {
     //integrate updated row with old data
     const newOrders = orders.map(order => order.id === orderToUpdate.id ? data[0] as unknown as OrderRow : order);
     setOrders(newOrders);
+
+    const { attempted, sent } = await sendOrderStatusNotification({
+      userId: orderToUpdate.user_id,
+      email: orderToUpdate.users_view?.email ?? null,
+      orderId: orderToUpdate.id,
+      newStatus,
+      notes: orderToUpdate.notes ?? null,
+    });
+    if (attempted > 0 && sent === 0) {
+      Alert.alert(
+        "Status updated",
+        "Order status changed, but notification could not be delivered.",
+      );
+    }
   }
 
   const handleSearch = (searchText: string) => {

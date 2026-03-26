@@ -1,7 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
-import React from "react";
+import React, { useEffect } from "react";
+import * as Notifications from "expo-notifications";
+import { Platform } from "react-native";
 import { useCart } from "../../context/CartContext";
+import { supabase } from "@/lib/supabase";
+import { syncCurrentUserPushToken } from "@/lib/notifications";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -12,6 +16,24 @@ const COLORS = {
 
 export default function TabsLayout() {
   const { totalCount, previousOrdersBadgeCount } = useCart();
+
+  useEffect(() => {
+    if (Platform.OS === "android") {
+      void Notifications.setNotificationChannelAsync("default", {
+        name: "default",
+        importance: Notifications.AndroidImportance.MAX,
+      });
+    }
+
+    void syncCurrentUserPushToken();
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (session?.user) void syncCurrentUserPushToken();
+    });
+
+    return () => {
+      sub.subscription.unsubscribe();
+    };
+  }, []);
 
   return (
     <Tabs

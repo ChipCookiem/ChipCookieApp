@@ -21,7 +21,7 @@ export default function AdminAccount() {
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    router.replace("/welcome");
+    router.replace("/(tabs)/account");
   }
 
   const menuItems = [

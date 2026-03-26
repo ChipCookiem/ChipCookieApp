@@ -119,13 +119,17 @@ export default function OrderScreen() {
     }
 
     const userId = sessionData.session.user.id;
+    const pushToken =
+      typeof sessionData.session.user.user_metadata?.expo_push_token === "string"
+        ? sessionData.session.user.user_metadata.expo_push_token
+        : null;
 
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
         user_id: userId,
         status: "pending",
-        notes: null,
+        notes: pushToken ? `push_token:${pushToken}` : null,
         pickup_at: pickupAt.toISOString(),
       })
       .select("*")
