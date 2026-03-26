@@ -14,9 +14,13 @@ export default function MenuItemCard(props: {name: string, src: string, id: numb
         <Text style={styles.meta}>${price.toFixed(2)}</Text>
         <Text style={styles.meta}>{isActive ? "Active" : "Hidden"}</Text>
         <View style={styles.buttonContainer}>
+
+          {/* Delete button */}
           <Pressable style={styles.button} onPress={() => deleteItem(id, name, src, nutritionLabel)}>
             <Text style={styles.buttonText}>Delete</Text>
           </Pressable>
+
+          {/* edit button */}
           <Pressable 
             style={styles.button} 
             onPress={() =>
@@ -27,6 +31,7 @@ export default function MenuItemCard(props: {name: string, src: string, id: numb
             }>
             <Text style={styles.buttonText}>Edit</Text>
           </Pressable>
+          
         </View>
       </View>
       <Image style={styles.image} src={src}/>

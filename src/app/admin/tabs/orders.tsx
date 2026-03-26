@@ -43,8 +43,10 @@ const sortOptions = [
   {key: 2, value:'Smallest Orders First'},
 ];
 
+//format price to USD
 const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
+//formate date to day, month date, year. Example: Tuesday, March 31, 2026
 const formatter = new Intl.DateTimeFormat('en-US', {
   weekday: 'long',
   year: 'numeric',
@@ -65,9 +67,12 @@ export default function OrdersScreen() {
   useEffect(() => {
     let mounted = true;
 
+    //fetch orders
     const loadOrders = async () => {
       const { data, error } = await supabase
         .from("orders")
+
+        //join order_items and users table in one query
         .select(
           "id,user_id,status,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
         )
@@ -98,6 +103,7 @@ export default function OrdersScreen() {
     };
   }, []);
 
+  //display alert to change order status
   const handleChangeOrderStatus = (item: OrderRow) => {
     const pickup = new Date(item.pickup_at);
     Alert.alert("Change Status", `Order #${item.id}\nEmail: ${item.users_view.email}\nPickup at: ${formatter.format(pickup)}`, [
@@ -149,6 +155,7 @@ export default function OrdersScreen() {
 
     const searchedOrders: OrderRow[] = [];
     
+    //returns orders with items that include the search text or emails the include the search text
     for (const order of initialOrders) {
       for (const item of order.order_items ?? []) {
         if (item.menu_items?.name?.toLowerCase().includes(search) || order.users_view.email.includes(search)) {
@@ -161,10 +168,12 @@ export default function OrdersScreen() {
     setOrders(searchedOrders);
   }
 
+  //compare orders based on total item quantity
   const compareOrderQuantities = (a: OrderRow, b: OrderRow) => {
     let aItems = 0;
     let bItems = 0;
 
+    //sum the quantities
     a.order_items?.forEach(items => aItems += items.quantity);
     b.order_items?.forEach(items => bItems += items.quantity);
 
@@ -192,10 +201,13 @@ export default function OrdersScreen() {
       setOrders(initialOrders);
       return;
     }
+
+    //filter items to only those whose status equals the chosen status
     const filteredOrders = initialOrders.filter(order => order.status === filter.toLowerCase());
     setOrders(filteredOrders);
   }
 
+  //show/hide the search bar through animations
   const toggleSearchBar = () => {
     const next = showSearchBar ? 0 : 1;
 
@@ -236,6 +248,8 @@ export default function OrdersScreen() {
       }}/>
 
       <Animated.View style={animatedStyle}>
+      
+      {/* search input */}
       <TextInput
         onChangeText={text => handleSearch(text)}
         value={search}
@@ -244,7 +258,11 @@ export default function OrdersScreen() {
         autoCorrect={true}
         style={styles.input}
       />
+
+    {/* sort and filter dropdowns */}
       <View style={styles.topBar}>
+
+        {/* sort */}
         <SelectList 
           setSelected={(val: string) => handleSort(val)}
           data={sortOptions}
@@ -255,6 +273,8 @@ export default function OrdersScreen() {
           dropdownStyles={styles.dropdown}
           defaultOption={sortOptions.at(0)}
         />
+
+        {/* filter */}
         <SelectList 
           setSelected={(val: string) => handleFilter(val)}
           data={filterOptions}
@@ -270,11 +290,13 @@ export default function OrdersScreen() {
       {/* end top bar */}
 
       
+      {/* error/loading handling */}
       {loading ? <Text style={styles.statusText}>Loading orders...</Text> : null}
       {errorMessage ? (
         <Text style={styles.statusText}>{errorMessage}</Text>
       ) : null}
 
+      {/* display orders */}
       <FlatList
         data={orders}
         keyExtractor={(item) => item.id.toString()}
@@ -283,10 +305,14 @@ export default function OrdersScreen() {
         ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first. Tap an order to change its status.</Text>}
         renderItem={({ item }) => {
           const orderItems = item.order_items ?? [];
+
+          //get total amount of items in the order
           const totalItems = orderItems.reduce(
             (sum, row) => sum + row.quantity,
             0
           );
+
+          //get total price based on items in the order
           const totalPrice = orderItems.reduce(
             (sum, row) => sum + (row.unit_price ?? 0) * row.quantity,
             0
@@ -301,7 +327,7 @@ export default function OrdersScreen() {
                 <View style={styles.cardHeader}>
                   <Text style={styles.orderId}>Order #{item.id}</Text>
                   <View style={
-                    //determine pill styling based on order status being cancelled
+                    //determine pill styling based on order status
                     [styles.statusPill, {backgroundColor: determinStatusColor(item)}]
                     }>
                     <Text style={styles.statusTextPill}>{item.status ?? "pending"}</Text>

@@ -17,13 +17,9 @@ export type MenuItem = {
   is_deleted: boolean
 };
 
-function extractFilePath(url: string) {
-  const parts = url.split('/');
-  const bucketIndex = parts.indexOf('images');
-
-  return parts.slice(bucketIndex + 1).join('/');
-}
-
+//updates the is_deleted field of the item to true
+//the logic to remove images in this funciton has been commented out as this behavior is not longer needed.
+//it is kept in case the functionality needs to be restored
 const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl: string) => {
   // const itemImagePath = extractFilePath(itemImageUrl);
   // const nutritionLabelPath = extractFilePath(nutritionLabelUrl);
@@ -45,6 +41,7 @@ const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl:
   //   .remove([itemImagePath, nutritionLabelPath]);
 }
 
+//show delete item alert
 export function deleteItem(id: number, name: string, itemImageUrl: string, nutritionLabelUrl: string) {
   Alert.alert("Confirm", `Are you sure you'd like to delete ${name}?`, [
     {
@@ -62,6 +59,7 @@ export function deleteItem(id: number, name: string, itemImageUrl: string, nutri
 export default function AdminProvider({ children }: any) {
   const [items, setItems] = useState<MenuItem[] | null>(null);
 
+  //load items in batches of BATCH_SIZE
   async function loadItems() {
     const BATCH_SIZE = 10;
     let start = 0;
@@ -89,6 +87,7 @@ export default function AdminProvider({ children }: any) {
   useEffect(() => {
     loadItems();
 
+    //create subscription to table to allow realtime changes 
     const channel = supabase
       .channel('menu_item_updates')
       .on(
@@ -98,10 +97,12 @@ export default function AdminProvider({ children }: any) {
           const newItem = payload.new as MenuItem;
           const oldItem = payload.old as MenuItem;
 
+          //handle INSERT events by appending the incoming item to the list 
           if (payload.eventType === 'INSERT') {
             setItems(prev => (prev ? [...prev, newItem] : [newItem]));
           }
 
+          //handle UPDATE events by replacing the item whose ID matches the incoming item 
           if (payload.eventType === 'UPDATE') {
             setItems(prev =>
               prev
@@ -112,6 +113,7 @@ export default function AdminProvider({ children }: any) {
             );
           }
 
+          //handle DELETE events by filtering items to exclude the item whose ID matches the deleted item's ID
           if (payload.eventType === 'DELETE') {
             setItems(prev =>
               prev

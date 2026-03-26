@@ -16,6 +16,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 export default function MenuEditor() {
   const [search, setSearch] = useState<string>("");
   const ctx = useAdminContext();
+
+  //error handling UI
   if (!ctx) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -25,6 +27,7 @@ export default function MenuEditor() {
   }
   const { items, setItems } = ctx;
 
+  //loading and error handling UI
   if (!items) {
     return (
       <View style={styles.container}>
@@ -35,6 +38,8 @@ export default function MenuEditor() {
 
   return (
     <View style={styles.container}>
+
+      {/* search bar */}
       <View style={styles.topBar}>
         <View style={styles.searchWrap}>
           <Ionicons name="search" size={18} color="#7A6A5A" />
@@ -48,6 +53,8 @@ export default function MenuEditor() {
           />
         </View>
       </View>
+
+      {/* items list */}
       <FlatList
         data={items.filter((item: MenuItem) =>
           item.name.toLowerCase().includes(search.toLowerCase()),

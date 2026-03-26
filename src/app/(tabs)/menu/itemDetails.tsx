@@ -11,11 +11,11 @@ export default function itemDetails() {
   const [item, setItem] = useState<MenuItemRow | null>(null);
   const [quantity, setQuantity] = useState<number>(0);
   const { addItems } = useCart();
-  const [modalVisible, setModalVisible] = useState(false);
 
-  const handlebutton = () => {
+  const handleAddToCart = () => {
     if (!item) return;
 
+    //convert the menu item object to a cart item object
     const cartItem: CartItem = {
       id: item.id,
       name: item.name,
@@ -28,6 +28,7 @@ export default function itemDetails() {
     setQuantity(0);
   }
 
+  //fetch the specified item from the database
   const loadItem = async () => {
     const { data, error } = await supabase
     .from('menu_items')
@@ -43,6 +44,7 @@ export default function itemDetails() {
     loadItem();
   }, []);
 
+  //error handling UI
   if (!item) {
     return (
       <View>
@@ -58,7 +60,10 @@ export default function itemDetails() {
       <View style={styles.header}>
         <Text style={styles.headerText}>{capitalize(item.name)}</Text>
 
+        {/* add to cart handling */}
         <View style={styles.stepper}>
+
+          {/* minus button */}
           <Pressable
             style={({ pressed }) => [
               styles.stepperButton,
@@ -73,6 +78,7 @@ export default function itemDetails() {
 
           <Text style={styles.quantity}>{quantity}</Text>
 
+          {/* plus button */}
           <Pressable
             style={({ pressed }) => [
               styles.stepperButton,
@@ -88,7 +94,7 @@ export default function itemDetails() {
         <Text style={styles.price}>${formatPrice(item.price)}</Text>
         
         {/* add to cart button */}
-        <Pressable style={[styles.button, styles.addToCart]} onPress={() => handlebutton()}>
+        <Pressable style={[styles.button, styles.addToCart]} onPress={() => handleAddToCart()}>
             <Text style={styles.buttonText}>Add to cart</Text>
         </Pressable>
       </View> 
@@ -101,13 +107,13 @@ export default function itemDetails() {
         <Text style={styles.buttonText}>Show nutrition label</Text>
       </Pressable>
 
-
-       <Pressable 
-          style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push("/cookiereviews")}
-        >
-          <Text style={styles.buttonText}>Reviews</Text>
-        </Pressable>
+      {/* show reviews */}
+      <Pressable 
+        style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+        onPress={() => router.push("/cookiereviews")}
+      >
+        <Text style={styles.buttonText}>Reviews</Text>
+      </Pressable>
 
     </View>
   )

@@ -174,6 +174,7 @@ export default function CreateItem() {
     ]);
   }
 
+  //clear all information from the screen (start from scratch)
   const clearItem = () => {
     setItemName("");
     setDescription("");

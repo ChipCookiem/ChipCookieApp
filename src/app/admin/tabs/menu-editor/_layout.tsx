@@ -8,6 +8,9 @@ export default function MenuEditorLayout() {
     <Stack screenOptions={{headerShown: true}}>
       <Stack.Screen name='index' options={{
         headerTitle: "Menu Editor",
+        
+        //create item button in header:
+        //responsible for navigating to create-item screen 
         headerRight: () => (
             <Pressable onPress={() => router.push("/admin/tabs/menu-editor/create-item")}>
               <MaterialCommunityIcons name="plus" size={24} style={{paddingLeft: 6}}/>

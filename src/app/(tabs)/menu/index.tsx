@@ -41,6 +41,7 @@ export default function MenuScreen() {
   useEffect(() => {
     let isMounted = true;
 
+    //load items who are active and have not been marked for deletion
     const loadMenu = async () => {
       const { data, error } = await supabase
         .from("menu_items")
@@ -72,11 +73,17 @@ export default function MenuScreen() {
     };
   }, []);
 
+  //format the item's price to USD format
   const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
+  //update the quantity of an item based on the item's ID
   const updateQuantity = (id: number, delta: number) => {
     setQuantities((prev) => {
+      // this function chooses the max between 0 and the incoming quantity
+      // this mean if the incoming quantity is less than 0, the quantity will be set to 0
       const next = Math.max(0, (prev[id] ?? 0) + delta);
+
+      //update the menu list
       if (next === 0) {
         const { [id]: _removed, ...rest } = prev;
         return rest;
@@ -86,11 +93,13 @@ export default function MenuScreen() {
   };
 
   const handleAddToCart = async (item: MenuItemRow) => {
+    //if the item attempting to be added to the cart has a quantity of 0, do not continue
     const qty = quantities[item.id] ?? 0;
     if (qty === 0) {
       return;
     }
 
+    //convert the menu item object to a cart item object
     const cartItem: CartItem = {
       id: item.id,
       name: item.name,
@@ -109,6 +118,8 @@ export default function MenuScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'right', 'left']}>
       <Text style={styles.header}>Menu</Text>
+
+      {/* search bar */}
       <TextInput
         onChangeText={text => setSearch(text.toLowerCase())}
         value={search}
@@ -118,11 +129,13 @@ export default function MenuScreen() {
         style={styles.input}
       />
 
+      {/* error and loading handling */}
       {loading ? <Text style={styles.statusText}>Loading menu...</Text> : null}
       {errorMessage ? (
         <Text style={styles.statusText}>{errorMessage}</Text>
       ) : null}
 
+      {/* list of menu items */}
       <FlatList
         style={{ backgroundColor: COLORS.WHITE }}
         data={items.filter(item => item.name.toLowerCase().includes(search))}
@@ -132,6 +145,8 @@ export default function MenuScreen() {
           return (
             <Pressable onPress={() => router.push({pathname: '/menu/itemDetails', params: {id: item.id}})}>
             <View style={styles.card}>
+
+              {/* load the image if it is available */}
               {item.item_image_url ? (
                 <Image source={{ uri: item.item_image_url }} style={styles.image} />
               ) : (
@@ -140,20 +155,25 @@ export default function MenuScreen() {
                 </View>
               )}
 
+              {/* load the description if the item has one */}
               <View style={{ flex: 1 }}>
                 <Text style={styles.name}>{item.name}</Text>
                 {item.description ? (
                   <Text style={styles.desc}>{item.description}</Text>
                 ) : null}
 
+                {/* item price */}
                 <View style={styles.priceRow}>
                   <Text style={styles.price}>
                     {item.price !== null ? formatCurrency(item.price) : "—"}
                   </Text>
                 </View>
 
+                {/* quantity and add to cart controls */}
                 <View style={styles.controlsRow}>
                   <View style={styles.stepper}>
+
+                    {/* minus button */}
                     <Pressable
                       style={({ pressed }) => [
                         styles.stepperButton,
@@ -168,6 +188,7 @@ export default function MenuScreen() {
 
                     <Text style={styles.quantity}>{qty}</Text>
 
+                    {/* plus button */}
                     <Pressable
                       style={({ pressed }) => [
                         styles.stepperButton,
@@ -179,6 +200,7 @@ export default function MenuScreen() {
                     </Pressable>
                   </View>
 
+                  {/* add to cart button */}
                   <Pressable
                     onPress={() => handleAddToCart(item)}
                     style={({ pressed }) => [
@@ -190,6 +212,7 @@ export default function MenuScreen() {
                   >
                     <Text style={styles.addBtnText}>Add to cart</Text>
                   </Pressable>
+                  
                 </View>
               </View>
             </View>

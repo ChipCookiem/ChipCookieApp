@@ -12,13 +12,17 @@ export default function Index() {
       const { data } = await getSessionSafe();
       if (!mounted) return;
 
+      //if there is not auth session return to the welcome screen
       if (!data.session) {
         router.replace("/welcome");
       }
 
+      //if the email is an admin email, open the admin interface.
       const email = data.session?.user.email;
       if (email && isAdminEmail(email)) {
         router.replace("/admin/tabs/orders");
+
+      //if a session exists but the email is not an admin, open the customer interface
       } else if (data.session) {
         router.replace("/(tabs)/menu");
       }
