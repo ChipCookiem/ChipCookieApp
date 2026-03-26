@@ -142,6 +142,7 @@ export default function Signup() {
         </View>
         <View style={styles.requirementRow}>
           <Ionicons
+            testID="meets-min-password-length-checkmark"
             name={meetsMinPasswordLength ? "checkmark-circle" : "ellipse-outline"}
             size={16}
             color={meetsMinPasswordLength ? "#2F855A" : "#7A6A5A"}
@@ -157,6 +158,7 @@ export default function Signup() {
         </View>
         <View style={styles.requirementRow}>
           <Ionicons
+            testID="has-uppercase-letter-checkmark"
             name={hasUppercaseLetter ? "checkmark-circle" : "ellipse-outline"}
             size={16}
             color={hasUppercaseLetter ? "#2F855A" : "#7A6A5A"}
@@ -172,6 +174,7 @@ export default function Signup() {
         </View>
         <View style={styles.requirementRow}>
           <Ionicons
+            testID="has-special-character-checkmark"
             name={hasSpecialCharacter ? "checkmark-circle" : "ellipse-outline"}
             size={16}
             color={hasSpecialCharacter ? "#2F855A" : "#7A6A5A"}
