@@ -1,6 +1,6 @@
 import { supabase } from '@/lib/supabase';
 import { Ionicons } from "@expo/vector-icons";
-import { useNavigation } from '@react-navigation/native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableHighlight, View } from 'react-native';
 
@@ -13,7 +13,23 @@ export default function Reviews(){
   const[isSubmit, setisSubmit] = useState(false);
   const[isSubmitting, setisSubmitting] = useState(false);
 
-  const navigation= useNavigation();
+  const router = useRouter();
+  const { orderId } = useLocalSearchParams<{ orderId?: string }>();
+
+  const handleBack = () => {
+    if (orderId) {
+      router.replace({
+        pathname: "/(tabs)/previous",
+        params: { openOrderId: String(orderId) },
+      });
+      return;
+    }
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace("/(tabs)/previous");
+  };
  
  const handleisSubmit=()=>{
     setisSubmitting(true);
@@ -149,7 +165,7 @@ const OptionButton = ({
               setisCookiesSelected(false);
               setisServiceSelected(false);
               setisEasySelected(false);  
-              navigation.goBack();
+              handleBack();
             }
         }
         catch(err){
@@ -163,6 +179,16 @@ const OptionButton = ({
         behavior={Platform.OS === "ios" ? "padding" : 'height'}>
         <ScrollView contentContainerStyle={{padding: 0, flexGrow: 1}}>
       <View style={styles.view}>
+          <View style={styles.topRow}>
+            <Pressable
+              onPress={handleBack}
+              style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.8 }]}
+              accessibilityRole="button"
+              accessibilityLabel="Go back"
+            >
+              <Ionicons name="chevron-back" size={22} color="#6B3F1D" />
+            </Pressable>
+          </View>
           <View style={styles.card1}>
           <Text style={styles.title}>Reviews</Text>
           <Text style={styles.subtext}>Leave a review below!</Text>
@@ -249,6 +275,23 @@ const OptionButton = ({
     justifyContent: 'flex-start',
     flex: 1,
   },
+  topRow: {
+    width: 350,
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 40,
+    marginBottom: 8,
+  },
+  backButton: {
+    width: 34,
+    height: 34,
+    borderRadius: 17,
+    backgroundColor: "#F3E7D3",
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
+    alignItems: "center",
+    justifyContent: "center",
+  },
 
   title: {
     padding: 20,
@@ -298,7 +341,7 @@ link: {
     borderColor: "#D0D0D0",
     alignItems: "center",
     marginBottom: 30,
-    marginTop: 60,
+    marginTop: 0,
   },
 
   input: {
