@@ -1,18 +1,33 @@
 import { View, Text, StyleSheet, Image, Pressable, Alert } from 'react-native'
 import React from 'react'
 import { deleteItem } from '../context/adminContext';
+import { router } from 'expo-router';
 
-export default function MenuItemCard(props: {name: string, src: string, id: number, nutritionLabel: string}) {
-  const {name, src, id, nutritionLabel} = props;
+export default function MenuItemCard(props: {name: string, src: string, id: number, nutritionLabel: string, price: number, isActive: boolean}) {
+  const {name, src, id, nutritionLabel, price, isActive} = props;
 
   
   return (
     <View style={styles.card}>
       <View style={styles.leftSide}>
-        <Text style={styles.title}>{name}</Text>
-        <Pressable style={styles.deleteButton} onPress={() => deleteItem(id, name, src, nutritionLabel)}>
-          <Text style={styles.deleteText}>Delete</Text>
-        </Pressable>
+        <Text style={styles.title} numberOfLines={2}>{name}</Text>
+        <Text style={styles.meta}>${price.toFixed(2)}</Text>
+        <Text style={styles.meta}>{isActive ? "Active" : "Hidden"}</Text>
+        <View style={styles.buttonContainer}>
+          <Pressable style={styles.button} onPress={() => deleteItem(id, name, src, nutritionLabel)}>
+            <Text style={styles.buttonText} numberOfLines={1}>Delete</Text>
+          </Pressable>
+          <Pressable 
+            style={styles.button} 
+            onPress={() =>
+              router.push({
+                pathname: "/admin/tabs/menu-editor/create-item",
+                params: { id: id },
+              })
+            }>
+            <Text style={styles.buttonText} numberOfLines={1}>Edit</Text>
+          </Pressable>
+        </View>
       </View>
       <Image style={styles.image} src={src}/>
     </View>
@@ -22,42 +37,60 @@ export default function MenuItemCard(props: {name: string, src: string, id: numb
 const styles = StyleSheet.create({
   card: {
     backgroundColor: "#F3E7D3", // beige
-    borderRadius: 14,
+    borderRadius: 16,
     width: '95%',
-    height: 100,
+    minHeight: 122,
     flex: 1,
-    margin: 5,
-    flexDirection: 'row'
+    marginVertical: 5,
+    flexDirection: 'row',
+    marginHorizontal: 'auto',
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: "#E3D4BF",
   },
   leftSide: {
     flexDirection: "column",
-    width: '50%'
+    width: '65%',
   },
   title: {
-    color: 'black',
-    marginTop: 5,
-    marginLeft: 10,
+    color: '#3B2A1A',
+    marginTop: 2,
     fontSize: 20,
+    fontWeight: "800",
+    lineHeight: 24,
+  },
+  meta: {
+    color: '#767676',
+    marginTop: 2,
+    fontSize: 14,
+    fontWeight: "600",
   },
   image: {
-    height: 75,
-    width: 75,
-    marginRight: 12,
+    height: 84,
+    width: 84,
+    marginRight: 8,
     marginLeft: 'auto',
-    borderRadius: 5,
-    marginVertical: 'auto'
-  },
-  deleteButton: {
-    padding: 8,
-    marginTop: 'auto',
-    marginRight: 'auto',
-    backgroundColor: '#6B3F1D',
     borderRadius: 10,
-    margin: 10,
+    marginVertical: 'auto',
   },
-  deleteText: {
+  buttonContainer: {
+    flexDirection: 'row',
+    marginTop: 'auto'
+  },
+  button: {
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    backgroundColor: '#6B3F1D',
+    borderRadius: 11,
+    marginBottom: 10,
+    marginRight: 10,
+    minWidth: 70,
+    alignItems: 'center'
+  },
+  buttonText: {
     color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "800",
   },
 });

@@ -1,206 +1,475 @@
-import { useEffect, useState } from "react";
-import {
-  Alert,
-  FlatList,
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-} from "react-native";
+import { supabase } from "@/lib/supabase";
+import { sendOrderStatusNotification } from "@/lib/notifications";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { getSessionSafe, supabase } from "@/lib/supabase";
+import { determinStatusColor } from "@/lib/orderStatusChanges";
+import { SelectList } from 'react-native-dropdown-select-list'
+import { Stack } from "expo-router";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+} from "react-native-reanimated";
 
-type Order = {
-  id: string | number | null;
-  order_number?: string | number | null;
-  created_at?: string | null;
-  pickup_at?: string | null;
-  status?: string | null;
-  total?: number | null;
+type OrderItemRow = {
+  quantity: number;
+  unit_price: number | null;
+  menu_items?: {
+    name: string | null;
+  } | null;
 };
 
-function formatDateTime(iso: string | null | undefined) {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return isNaN(d.getTime()) ? "—" : d.toLocaleString();
-}
+export type OrderRow = {
+  id: number;
+  user_id: string;
+  status: string | null;
+  notes?: string | null;
+  created_at: string;
+  order_items?: OrderItemRow[] | null;
+  users_view: { email: string };
+  pickup_at: string;
+};
 
-function safeToString(v: unknown) {
-  if (v === null || v === undefined) return "";
-  return String(v);
-}
+const filterOptions = [
+  {key: 0, value:'No Filter'},
+  {key: 1, value:'Pending'},
+  {key: 2, value:'Cancelled'},
+  {key: 3, value:'Approved'},
+  {key: 4, value:'Completed'},
+];
 
-function shortId(v: unknown) {
-  const s = safeToString(v);
-  if (!s) return "—";
-  return s.length > 6 ? s.slice(-6).toUpperCase() : s.toUpperCase();
-}
+const sortOptions = [
+  {key: 0, value:'Newest Orders First'},
+  {key: 1, value:'Largest Orders First'},
+  {key: 2, value:'Smallest Orders First'},
+];
 
-export default function AdminOrdersScreen() {
-  const [orders, setOrders] = useState<Order[]>([]);
-  const [loading, setLoading] = useState(false);
+const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
-  async function load() {
-    setLoading(true);
-    try {
+const formatter = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'America/New_York', 
+});
+
+export default function OrdersScreen() {
+  const [initialOrders, setInitialOrders] = useState<OrderRow[]>([]);
+  const [orders, setOrders] = useState<OrderRow[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [search, setSearch] = useState<string>("");
+  const [showSearchBar, setShowSearchBar] = useState<boolean>(false);
+  const searchProgress = useSharedValue(0);
+
+  useEffect(() => {
+    let mounted = true;
+
+    const loadOrders = async () => {
       const { data, error } = await supabase
         .from("orders")
-        .select("id, order_number, created_at, pickup_at, status, total")
+        .select(
+          "id,user_id,status,notes,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
+        )
         .order("created_at", { ascending: false });
 
-      if (error) throw error;
+      if (!mounted) return;
 
-      setOrders((data ?? []) as Order[]);
-    } catch (e: unknown) {
-      Alert.alert("Load failed", (e as Error)?.message ?? String(e));
-    } finally {
+      if (error) {
+        setErrorMessage("Unable to load orders.");
+        setOrders([]);
+        setInitialOrders([]);
+        setLoading(false);
+        console.log(error);
+        
+        return;
+      }
+
+      setOrders((data as OrderRow[]) ?? []);
+      setInitialOrders((data as OrderRow[]) ?? []);
+      setErrorMessage(null);
       setLoading(false);
+    };
+
+    loadOrders();
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleChangeOrderStatus = (item: OrderRow) => {
+    const pickup = new Date(item.pickup_at);
+    Alert.alert("Change Status", `Order #${item.id}\nEmail: ${item.users_view.email}\nPickup at: ${formatter.format(pickup)}`, [
+      {
+        text: "Dismiss",
+        style: 'cancel'
+      },
+      {
+        text: "Reject Order",
+        style: 'destructive',
+        onPress: async () => changeOrderStatus(item, "rejected")
+      },
+      {
+        text: "Approve Order",
+        onPress: async () => changeOrderStatus(item, "approved")
+      },
+      {
+        text: "Complete Order",
+        onPress: async () => changeOrderStatus(item, "completed")
+      }
+    ]);
+  }
+
+  const changeOrderStatus = async (orderToUpdate: OrderRow, newStatus: string) => {
+    //update the order row
+    const { data, error } = await supabase.from("orders")
+    .update({status: newStatus})
+    .eq("id", orderToUpdate.id)
+    .select(
+      "id,user_id,status,notes,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
+    ) //returns updated row 
+
+    if (error) {
+      Alert.alert("Error", error.message);
+      return;
+    }
+    
+    //integrate updated row with old data
+    const newOrders = orders.map(order => order.id === orderToUpdate.id ? data[0] as unknown as OrderRow : order);
+    setOrders(newOrders);
+
+    const { attempted, sent } = await sendOrderStatusNotification({
+      userId: orderToUpdate.user_id,
+      email: orderToUpdate.users_view?.email ?? null,
+      orderId: orderToUpdate.id,
+      newStatus,
+      notes: orderToUpdate.notes ?? null,
+    });
+    if (attempted > 0 && sent === 0) {
+      Alert.alert(
+        "Status updated",
+        "Order status changed, but notification could not be delivered.",
+      );
     }
   }
 
-  useEffect(() => {
-    getSessionSafe().then(() => {});
-  }, []);
+  const handleSearch = (searchText: string) => {
+    setSearch(searchText.toLowerCase());
+    if (!search) {
+      setOrders(initialOrders);
+      return;
+    }
 
-  useEffect(() => {
-    load();
-  }, []);
+    const searchedOrders: OrderRow[] = [];
+    
+    for (const order of initialOrders) {
+      for (const item of order.order_items ?? []) {
+        if (item.menu_items?.name?.toLowerCase().includes(search) || order.users_view.email.includes(search)) {
+          searchedOrders.push(order);
+          break;
+        }
+      }
+    }
 
-  function renderOrder(item: Order) {
-    const displayNumber =
-      item.order_number !== null &&
-      item.order_number !== undefined &&
-      safeToString(item.order_number) !== ""
-        ? safeToString(item.order_number)
-        : shortId(item.id);
-
-    return (
-      <View style={styles.card}>
-        <Text style={styles.orderNumber}>Order #{displayNumber}</Text>
-
-        <Text style={styles.metaText}>
-          Placed: {formatDateTime(item.created_at ?? null)}
-        </Text>
-
-        <Text style={styles.metaText}>
-          Pickup: {formatDateTime(item.pickup_at)}
-        </Text>
-
-        <Text style={styles.metaText}>Status: {item.status ?? "—"}</Text>
-
-        <Text style={styles.totalText}>
-          {typeof item.total === "number" ? `$${item.total.toFixed(2)}` : "—"}
-        </Text>
-      </View>
-    );
+    setOrders(searchedOrders);
   }
 
+  const compareOrderQuantities = (a: OrderRow, b: OrderRow) => {
+    let aItems = 0;
+    let bItems = 0;
+
+    a.order_items?.forEach(items => aItems += items.quantity);
+    b.order_items?.forEach(items => bItems += items.quantity);
+
+    return bItems - aItems;
+  }
+
+  const handleSort = (sort: string) => {
+    switch (sort) {
+      case "Newest Orders First":
+        setOrders(initialOrders);
+        return;
+    case "Largest Orders First":      
+      const sortedOrders = [...initialOrders].sort(compareOrderQuantities);
+      setOrders(sortedOrders);
+      return;
+    case "Smallest Orders First":
+      const sortedOrdersReversed = [...initialOrders].sort(compareOrderQuantities).reverse();
+      setOrders(sortedOrdersReversed);
+      return;
+    }
+  }
+
+  const handleFilter = (filter: string) => {
+    if (filter === "No Filter") {
+      setOrders(initialOrders);
+      return;
+    }
+    const filteredOrders = initialOrders.filter(order => order.status === filter.toLowerCase());
+    setOrders(filteredOrders);
+  }
+
+  const toggleSearchBar = () => {
+    const next = showSearchBar ? 0 : 1;
+
+  searchProgress.value = withTiming(next, {
+    duration: 300,
+  });
+
+    setShowSearchBar(!showSearchBar);
+    };
+
+  const animatedStyle = useAnimatedStyle(() => {
+  return {
+    transform: [
+      {
+        translateY: -100 + searchProgress.value * 100,
+      },
+    ],
+  };
+  });
+
+  const emptyState = (
+    <View style={styles.emptyState}>
+      <Text style={styles.emptyTitle}>No orders yet</Text>
+      <Text style={styles.emptySubtitle}>
+        New customer orders will show up here.
+      </Text>
+    </View>
+  );
+
   return (
-    <SafeAreaView style={styles.safe} edges={["top"]}>
-      <View style={styles.screen}>
-        <Text style={styles.header}>Orders</Text>
-
-        <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>All Orders</Text>
-          <Pressable onPress={load} disabled={loading}>
-            <Text style={styles.linkText}>
-              {loading ? "Loading…" : "Refresh"}
-            </Text>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
+      <Stack.Screen options={{
+        headerLeft: () => (
+          <Pressable onPress={toggleSearchBar}>
+            <MaterialCommunityIcons name="magnify" size={24} style={{marginLeft: 10}}/>
           </Pressable>
-        </View>
+        )
+      }}/>
 
-        <FlatList
-          data={orders}
-          keyExtractor={(o, idx) => {
-            const idStr = safeToString(o.id);
-            return idStr ? idStr : `order-${idx}`;
-          }}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          renderItem={({ item }) => renderOrder(item)}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>No orders yet.</Text>
-          }
+      <Animated.View style={animatedStyle}>
+      <TextInput
+        onChangeText={text => handleSearch(text)}
+        value={search}
+        placeholder="Search by order items or email"
+        placeholderTextColor={"#7A6A5A"}
+        autoCorrect={true}
+        style={styles.input}
+      />
+      <View style={styles.topBar}>
+        <SelectList 
+          setSelected={(val: string) => handleSort(val)}
+          data={sortOptions}
+          save="value"
+          search={false}
+          placeholder="Sort"
+          boxStyles={styles.dropdown}
+          dropdownStyles={styles.dropdown}
+          defaultOption={sortOptions.at(0)}
+        />
+        <SelectList 
+          setSelected={(val: string) => handleFilter(val)}
+          data={filterOptions}
+          save="value"
+          search={false}
+          placeholder="Filter"
+          boxStyles={styles.dropdown}
+          dropdownStyles={styles.dropdown}
+          defaultOption={filterOptions.at(0)}
         />
       </View>
+
+      {/* end top bar */}
+
+      
+      {loading ? <Text style={styles.statusText}>Loading orders...</Text> : null}
+      {errorMessage ? (
+        <Text style={styles.statusText}>{errorMessage}</Text>
+      ) : null}
+
+      <FlatList
+        data={orders}
+        keyExtractor={(item) => item.id.toString()}
+        contentContainerStyle={styles.listContent}
+        ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
+        ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first. Tap an order to change its status.</Text>}
+        renderItem={({ item }) => {
+          const orderItems = item.order_items ?? [];
+          const totalItems = orderItems.reduce(
+            (sum, row) => sum + row.quantity,
+            0
+          );
+          const totalPrice = orderItems.reduce(
+            (sum, row) => sum + (row.unit_price ?? 0) * row.quantity,
+            0
+          );
+          
+          const created = new Date(item.created_at);
+          const pickup = new Date(item.pickup_at);
+
+          return (
+            <View style={styles.card}>
+              <Pressable onPress={() => handleChangeOrderStatus(item)}>
+                <View style={styles.cardHeader}>
+                  <Text style={styles.orderId}>Order #{item.id}</Text>
+                  <View style={
+                    //determine pill styling based on order status being cancelled
+                    [styles.statusPill, {backgroundColor: determinStatusColor(item)}]
+                    }>
+                    <Text style={styles.statusTextPill}>{item.status ?? "pending"}</Text>
+                  </View>
+                </View>
+
+                <Text style={styles.orderMeta}>Email: {item.users_view.email}</Text>
+                <Text style={styles.orderMeta}>Created on: {formatter.format(created)}</Text>
+                <Text style={styles.orderMeta}>Pickup on: {formatter.format(pickup)}</Text>
+                <Text style={styles.orderMeta}>
+                  {totalItems} {totalItems === 1 ? "item" : "items"} •{" "}
+                  {formatCurrency(totalPrice)}
+                </Text>
+
+                {orderItems.length > 0 ? (
+                  <View style={styles.itemsBlock}>
+                    {orderItems.map((row, index) => {
+                      const name = row.menu_items?.name ?? "Item";
+                      return (
+                        <View style={styles.itemRow} key={`${item.id}-${index}`}>
+                          <Text style={styles.itemName}>{name}</Text>
+                          <Text style={styles.itemQty}>x{row.quantity}</Text>
+                        </View>
+                      );
+                    })}
+                  </View>
+                ) : (
+                  <Text style={styles.emptyItemsText}>No items found.</Text>
+                )}
+              </Pressable>
+            </View>
+          );
+        }}
+      />
+      </Animated.View>
     </SafeAreaView>
   );
 }
 
-const theme = {
-  bg: "#F7F2E8",
-  card: "#FFFFFF",
-  border: "#E3D7C7",
-  brown: "#5B3A29",
-  brownDark: "#3E2418",
-  text: "#1B1B1B",
-  textMuted: "#7A6E63",
-};
-
 const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: theme.bg },
-
   screen: {
     flex: 1,
-    backgroundColor: theme.bg,
-    paddingHorizontal: 16,
-    paddingTop: 10,
-    gap: 10,
+    backgroundColor: "#FFFFFF",
   },
-
-  header: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: theme.brownDark,
-  },
-
-  sectionHeaderRow: {
-    marginTop: 6,
+  topBar: {
     flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
   },
-
-  sectionTitle: {
-    fontSize: 18,
-    fontWeight: "900",
-    color: theme.brownDark,
+  input: {
+    backgroundColor: "#ffffff",
+    padding: 12,
+    borderWidth: 5,
+    borderColor: "#F3E7D3",
+    width: "100%",
+    maxHeight: 50
   },
-
-  linkText: {
-    color: theme.brown,
-    fontWeight: "900",
+  dropdownContainer: {
+    flexDirection: 'row', 
+    backgroundColor: "#F3E7D3"
   },
-
-  emptyText: {
-    color: theme.textMuted,
+  dropdown: {
+    minWidth: "50%",
+    borderWidth: 0,
+    backgroundColor: "#F3E7D3",
+    borderRadius: 0,
+    minHeight: 50
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: "800",
+    color: "#3B2A1A",
+  },
+  sub: {
+    padding: 6,
+    marginHorizontal: 'auto',
+    color: "#5C4A3A",
+  },
+  statusText: {
+    paddingHorizontal: 18,
+    color: "rgba(59,42,26,0.7)",
+    marginBottom: 4,
+  },
+  listContent: {
+    paddingHorizontal: 18,
+    paddingBottom: 16,
+    paddingTop: 2,
+  },
+  card: {
+    backgroundColor: "#F3E7D3",
+    borderRadius: 18,
+    padding: 14,
     marginTop: 8,
   },
-
-  card: {
-    backgroundColor: theme.card,
-    borderRadius: 16,
-    borderWidth: 1.5,
-    borderColor: theme.border,
-    padding: 14,
-    marginTop: 10,
-    gap: 4,
+  cardHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
   },
-
-  orderNumber: {
-    fontWeight: "900",
+  orderId: {
     fontSize: 16,
-    color: theme.text,
+    fontWeight: "800",
+    color: "#3B2A1A",
   },
-
-  metaText: {
-    color: theme.textMuted,
+  statusPill: {
+    backgroundColor: "#6B3F1D",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  statusTextPill: {
+    color: "#FFFFFF",
+    fontSize: 12,
     fontWeight: "700",
   },
-
-  totalText: {
+  orderMeta: {
     marginTop: 6,
-    fontWeight: "900",
-    fontSize: 16,
-    color: theme.brownDark,
+    color: "#5C4A3A",
+  },
+  itemsBlock: {
+    marginTop: 8,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 14,
+    padding: 10,
+  },
+  itemRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    paddingVertical: 4,
+  },
+  itemName: {
+    color: "#3B2A1A",
+    fontWeight: "600",
+  },
+  itemQty: {
+    color: "#6B3F1D",
+    fontWeight: "700",
+  },
+  emptyItemsText: {
+    marginTop: 8,
+    color: "rgba(59,42,26,0.65)",
+  },
+  emptyState: {
+    marginTop: 40,
+    alignItems: "center",
+  },
+  emptyTitle: {
+    fontSize: 18,
+    fontWeight: "800",
+    color: "#3B2A1A",
+  },
+  emptySubtitle: {
+    marginTop: 6,
+    color: "#5C4A3A",
   },
 });

@@ -6,6 +6,7 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -35,6 +36,7 @@ export default function MenuScreen() {
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [quantities, setQuantities] = useState<Record<number, number>>({});
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     let isMounted = true;
@@ -107,6 +109,14 @@ export default function MenuScreen() {
   return (
     <SafeAreaView style={styles.screen} edges={['top', 'right', 'left']}>
       <Text style={styles.header}>Menu</Text>
+      <TextInput
+        onChangeText={text => setSearch(text.toLowerCase())}
+        value={search}
+        placeholder="Search by item name"
+        placeholderTextColor={"#7A6A5A"}
+        autoCorrect={true}
+        style={styles.input}
+      />
 
       {loading ? <Text style={styles.statusText}>Loading menu...</Text> : null}
       {errorMessage ? (
@@ -115,7 +125,7 @@ export default function MenuScreen() {
 
       <FlatList
         style={{ backgroundColor: COLORS.WHITE }}
-        data={items}
+        data={items.filter(item => item.name.toLowerCase().includes(search))}
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => {
           const qty = quantities[item.id] ?? 0;
@@ -204,7 +214,16 @@ const styles = StyleSheet.create({
     color: COLORS.DARK,
     marginBottom: 14,
   },
-
+  input: {
+    backgroundColor: "#ffffff",
+    padding: 12,
+    borderWidth: 2,
+    width: "100%",
+    maxHeight: 50,
+    borderRadius: 15,
+    borderColor: 'lightgray',
+    marginBottom: 10
+  },
   card: {
     backgroundColor: COLORS.BEIGE,
     borderRadius: 18,
