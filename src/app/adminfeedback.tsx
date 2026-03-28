@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import React, { useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View, TextInput} from "react-native";
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
 
 export default function AdminFeedback(){
@@ -222,6 +222,23 @@ useEffect(()=>{
     textAlign: 'center',
     fontWeight: 700,
     marginTop: 5,
+  },
+  labeltop: {
+    color: "black",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
+  },
+  bottomcard: {
+    backgroundColor: "#f7efe3ff",
+    width: "85%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    marginTop: 50,
+    marginBottom: 20,
   },
 
 
