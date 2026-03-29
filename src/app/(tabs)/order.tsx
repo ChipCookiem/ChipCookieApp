@@ -1,8 +1,6 @@
+import { registerForPushNotificationsAsync, syncCurrentUserPushToken } from "@/lib/notifications";
 import { getSessionSafe, supabase } from "@/lib/supabase";
-<<<<<<< HEAD
-=======
 import { router } from "expo-router";
->>>>>>> 6779fe69986082490da37f437d22acbbe143ede1
 import React, { useEffect, useState } from "react";
 import {
     Alert,
@@ -112,20 +110,37 @@ export default function OrderScreen() {
 
     setSubmitting(true);
 
-    const { data: sessionData, error: sessionError } =
-      await getSessionSafe();
+    const sessionResult = await getSessionSafe();
+    const sessionUser = sessionResult.data.session?.user;
 
-    if (sessionError || !sessionData.session?.user) {
+    if (!sessionUser) {
       setSubmitting(false);
       Alert.alert("Sign in required", "Please sign in to place an order.");
       return;
     }
 
-    const userId = sessionData.session.user.id;
-    const pushToken =
-      typeof sessionData.session.user.user_metadata?.expo_push_token === "string"
-        ? sessionData.session.user.user_metadata.expo_push_token
+    const userId = sessionUser.id;
+    let pushToken =
+      typeof sessionUser.user_metadata?.expo_push_token === "string"
+        ? sessionUser.user_metadata.expo_push_token
         : null;
+
+    // First try the shared sync path so metadata/table stay current.
+    if (!pushToken) {
+      pushToken = await syncCurrentUserPushToken();
+    }
+
+    if (!pushToken) {
+      pushToken = await registerForPushNotificationsAsync();
+      if (pushToken) {
+        await supabase.auth.updateUser({
+          data: {
+            ...(sessionUser.user_metadata ?? {}),
+            expo_push_token: pushToken,
+          },
+        });
+      }
+    }
 
     const { data: order, error: orderError } = await supabase
       .from("orders")

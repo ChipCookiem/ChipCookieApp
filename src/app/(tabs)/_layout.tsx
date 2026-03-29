@@ -5,7 +5,11 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { useCart } from "../../context/CartContext";
 import { supabase } from "@/lib/supabase";
-import { syncCurrentUserPushToken } from "@/lib/notifications";
+import {
+  buildOrderStatusNotificationBody,
+  shouldUseRealtimeLocalFallbackNotifications,
+  syncCurrentUserPushToken,
+} from "@/lib/notifications";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -32,6 +36,69 @@ export default function TabsLayout() {
 
     return () => {
       sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!shouldUseRealtimeLocalFallbackNotifications()) {
+      return;
+    }
+
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    const removeCurrentChannel = async () => {
+      if (!channel) return;
+      const toRemove = channel;
+      channel = null;
+      await supabase.removeChannel(toRemove);
+    };
+
+    const subscribeForUser = async (userId: string | null | undefined) => {
+      await removeCurrentChannel();
+      if (!userId) return;
+
+      channel = supabase
+        .channel(`order-status-${userId}`)
+        .on(
+          "postgres_changes",
+          {
+            event: "UPDATE",
+            schema: "public",
+            table: "orders",
+            filter: `user_id=eq.${userId}`,
+          },
+          async (payload: any) => {
+            const oldStatus = String(payload.old?.status ?? "").toLowerCase();
+            const newStatus = String(payload.new?.status ?? "").toLowerCase();
+            if (!newStatus || newStatus === oldStatus) return;
+
+            const orderId = payload.new?.order_number ?? payload.new?.id ?? "";
+            const body = buildOrderStatusNotificationBody(newStatus, orderId);
+
+            await Notifications.scheduleNotificationAsync({
+              content: {
+                title: "ChipCookie",
+                body,
+                sound: true,
+              },
+              trigger: null,
+            });
+          },
+        )
+        .subscribe();
+    };
+
+    void supabase.auth.getSession().then(({ data }) => {
+      void subscribeForUser(data.session?.user?.id);
+    });
+
+    const { data: authSub } = supabase.auth.onAuthStateChange((_event, session) => {
+      void subscribeForUser(session?.user?.id);
+    });
+
+    return () => {
+      authSub.subscription.unsubscribe();
+      void removeCurrentChannel();
     };
   }, []);
 

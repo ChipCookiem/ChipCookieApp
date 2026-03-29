@@ -149,12 +149,6 @@ export default function OrdersScreen() {
       newStatus,
       notes: orderToUpdate.notes ?? null,
     });
-    if (attempted > 0 && sent === 0) {
-      Alert.alert(
-        "Status updated",
-        "Order status changed, but notification could not be delivered.",
-      );
-    }
   }
 
   const handleSearch = (searchText: string) => {

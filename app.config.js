@@ -2,6 +2,11 @@ import "dotenv/config";
 
 export default ({ config }) => ({
   ...config,
+  ios: {
+    ...(config.ios || {}),
+    bundleIdentifier:
+      config.ios?.bundleIdentifier || process.env.EXPO_PUBLIC_IOS_BUNDLE_IDENTIFIER || "com.chipcookie.app",
+  },
   extra: {
     ...(config.extra || {}),
     eas: {
