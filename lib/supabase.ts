@@ -41,14 +41,18 @@ const safeStorage = {
   },
 };
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: {
-    storage: safeStorage,
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: false,
+export const supabase = createClient(
+  SUPABASE_URL || fallbackUrl,
+  SUPABASE_ANON_KEY || fallbackAnonKey,
+  {
+    auth: {
+      storage: safeStorage,
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: false,
+    },
   },
-});
+);
 
 export async function getSessionSafe() {
   try {

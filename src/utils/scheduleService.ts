@@ -1,8 +1,11 @@
-import { supabase } from "../lib/supabase";
+import { supabase } from "@/lib/supabase";
 import {
   DEFAULT_SLOT_OPTIONS,
+  slotKeyForDate,
   type SlotOptions,
 } from "./schedule";
+
+const MAX_ORDERS_PER_SLOT = 2;
 
 export type Slot = {
   slot_start: string;
@@ -113,6 +116,46 @@ function isInClosedWindow(
   return false;
 }
 
+/** Orders that occupy a slot (exclude cancelled/rejected). */
+const SLOT_COUNT_STATUS_EXCLUDE = new Set(["cancelled", "rejected"]);
+
+/** Fetch count of orders per time slot for a given day (slot key "HH:MM" -> count). */
+export async function fetchOrderCountsForDay(
+  date: Date,
+): Promise<Record<string, number>> {
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(date);
+  end.setHours(23, 59, 59, 999);
+  const startISO = start.toISOString();
+  const endISO = end.toISOString();
+
+  const { data, error } = await supabase
+    .from("orders")
+    .select("pickup_at, status")
+    .gte("pickup_at", startISO)
+    .lte("pickup_at", endISO);
+
+  if (error) throw error;
+
+  const counts: Record<string, number> = {};
+  for (const row of data ?? []) {
+    if (SLOT_COUNT_STATUS_EXCLUDE.has((row.status as string) ?? "")) continue;
+    const at = row.pickup_at as string;
+    if (!at) continue;
+    const key = slotKeyForDate(new Date(at), DEFAULT_SLOT_OPTIONS.intervalMinutes);
+    counts[key] = (counts[key] ?? 0) + 1;
+  }
+  return counts;
+}
+
+/** Return whether a slot still has capacity (fewer than MAX_ORDERS_PER_SLOT). */
+export async function isSlotUnderCapacity(pickupAt: Date): Promise<boolean> {
+  const counts = await fetchOrderCountsForDay(pickupAt);
+  const key = slotKeyForDate(pickupAt, DEFAULT_SLOT_OPTIONS.intervalMinutes);
+  return (counts[key] ?? 0) < MAX_ORDERS_PER_SLOT;
+}
+
 export async function isPickupTimeAvailable(
   pickupAt: Date,
   opts: SlotOptions = DEFAULT_SLOT_OPTIONS,
@@ -132,5 +175,6 @@ export async function isPickupTimeAvailable(
   if (pickupAt.getTime() < open.getTime() || pickupAt.getTime() >= close.getTime())
     return false;
   const closedRules = await fetchClosedRulesForDate(pickupAt);
-  return !isInClosedWindow(pickupAt, closedRules);
+  if (isInClosedWindow(pickupAt, closedRules)) return false;
+  return isSlotUnderCapacity(pickupAt);
 }

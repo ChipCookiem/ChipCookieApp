@@ -1,6 +1,11 @@
+<<<<<<< HEAD
+import { adminEmails, isAdminEmail } from "@/lib/admin";
+import { getSessionSafe } from "@/lib/supabase";
+=======
 import { adminEmails } from "@/lib/admin";
 import { getSessionSafe } from "../../lib/supabase";
 import { isAdminEmail } from "@/lib/admin";
+>>>>>>> 6779fe69986082490da37f437d22acbbe143ede1
 import { router } from "expo-router";
 import { useEffect } from "react";
 
@@ -13,7 +18,8 @@ export default function Index() {
       if (!mounted) return;
 
       if (!data.session) {
-        router.replace("/welcome");
+        router.replace("/(tabs)/menu");
+        return;
       }
 
       const email = data.session?.user.email;

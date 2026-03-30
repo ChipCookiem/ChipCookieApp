@@ -1,7 +1,17 @@
 import { supabase } from "@/lib/supabase";
-import React, { useEffect, useMemo, useState } from "react";
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { sendOrderStatusNotification } from "@/lib/notifications";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { determinStatusColor } from "@/lib/orderStatusChanges";
+import { SelectList } from 'react-native-dropdown-select-list'
+import { Stack } from "expo-router";
+import { MaterialCommunityIcons } from "@expo/vector-icons";
+import Animated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withTiming,
+} from "react-native-reanimated";
 
 type OrderItemRow = {
   quantity: number;
@@ -13,17 +23,47 @@ type OrderItemRow = {
 
 export type OrderRow = {
   id: number;
+  user_id: string;
   status: string | null;
+  notes?: string | null;
   created_at: string;
   order_items?: OrderItemRow[] | null;
+  users_view: { email: string };
+  pickup_at: string;
 };
+
+const filterOptions = [
+  {key: 0, value:'No Filter'},
+  {key: 1, value:'Pending'},
+  {key: 2, value:'Cancelled'},
+  {key: 3, value:'Approved'},
+  {key: 4, value:'Completed'},
+];
+
+const sortOptions = [
+  {key: 0, value:'Newest Orders First'},
+  {key: 1, value:'Largest Orders First'},
+  {key: 2, value:'Smallest Orders First'},
+];
 
 const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
+const formatter = new Intl.DateTimeFormat('en-US', {
+  weekday: 'long',
+  year: 'numeric',
+  month: 'long',
+  day: 'numeric',
+  timeZone: 'America/New_York', 
+});
+
 export default function OrdersScreen() {
+  const [initialOrders, setInitialOrders] = useState<OrderRow[]>([]);
   const [orders, setOrders] = useState<OrderRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [search, setSearch] = useState<string>("");
+  const [showSearchBar, setShowSearchBar] = useState<boolean>(false);
+  const searchProgress = useSharedValue(0);
 
   useEffect(() => {
     let mounted = true;
@@ -32,7 +72,7 @@ export default function OrdersScreen() {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "id,status,created_at,order_items ( quantity, unit_price, menu_items ( name ) )"
+          "id,user_id,status,notes,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
         )
         .order("created_at", { ascending: false });
 
@@ -41,6 +81,7 @@ export default function OrdersScreen() {
       if (error) {
         setErrorMessage("Unable to load orders.");
         setOrders([]);
+        setInitialOrders([]);
         setLoading(false);
         console.log(error);
         
@@ -48,6 +89,7 @@ export default function OrdersScreen() {
       }
 
       setOrders((data as OrderRow[]) ?? []);
+      setInitialOrders((data as OrderRow[]) ?? []);
       setErrorMessage(null);
       setLoading(false);
     };
@@ -60,7 +102,8 @@ export default function OrdersScreen() {
   }, []);
 
   const handleChangeOrderStatus = (item: OrderRow) => {
-    Alert.alert("Change Status", `Select the appropriate order status for Order #${item.id}`, [
+    const pickup = new Date(item.pickup_at);
+    Alert.alert("Change Status", `Order #${item.id}\nEmail: ${item.users_view.email}\nPickup at: ${formatter.format(pickup)}`, [
       {
         text: "Dismiss",
         style: 'cancel'
@@ -87,7 +130,7 @@ export default function OrdersScreen() {
     .update({status: newStatus})
     .eq("id", orderToUpdate.id)
     .select(
-      "id,status,created_at,order_items ( quantity, unit_price, menu_items ( name ) )"
+      "id,user_id,status,notes,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
     ) //returns updated row 
 
     if (error) {
@@ -96,10 +139,99 @@ export default function OrdersScreen() {
     }
     
     //integrate updated row with old data
-    
     const newOrders = orders.map(order => order.id === orderToUpdate.id ? data[0] as unknown as OrderRow : order);
     setOrders(newOrders);
+
+    const { attempted, sent } = await sendOrderStatusNotification({
+      userId: orderToUpdate.user_id,
+      email: orderToUpdate.users_view?.email ?? null,
+      orderId: orderToUpdate.id,
+      newStatus,
+      notes: orderToUpdate.notes ?? null,
+    });
+    if (attempted > 0 && sent === 0) {
+      Alert.alert(
+        "Status updated",
+        "Order status changed, but notification could not be delivered.",
+      );
+    }
   }
+
+  const handleSearch = (searchText: string) => {
+    setSearch(searchText.toLowerCase());
+    if (!search) {
+      setOrders(initialOrders);
+      return;
+    }
+
+    const searchedOrders: OrderRow[] = [];
+    
+    for (const order of initialOrders) {
+      for (const item of order.order_items ?? []) {
+        if (item.menu_items?.name?.toLowerCase().includes(search) || order.users_view.email.includes(search)) {
+          searchedOrders.push(order);
+          break;
+        }
+      }
+    }
+
+    setOrders(searchedOrders);
+  }
+
+  const compareOrderQuantities = (a: OrderRow, b: OrderRow) => {
+    let aItems = 0;
+    let bItems = 0;
+
+    a.order_items?.forEach(items => aItems += items.quantity);
+    b.order_items?.forEach(items => bItems += items.quantity);
+
+    return bItems - aItems;
+  }
+
+  const handleSort = (sort: string) => {
+    switch (sort) {
+      case "Newest Orders First":
+        setOrders(initialOrders);
+        return;
+    case "Largest Orders First":      
+      const sortedOrders = [...initialOrders].sort(compareOrderQuantities);
+      setOrders(sortedOrders);
+      return;
+    case "Smallest Orders First":
+      const sortedOrdersReversed = [...initialOrders].sort(compareOrderQuantities).reverse();
+      setOrders(sortedOrdersReversed);
+      return;
+    }
+  }
+
+  const handleFilter = (filter: string) => {
+    if (filter === "No Filter") {
+      setOrders(initialOrders);
+      return;
+    }
+    const filteredOrders = initialOrders.filter(order => order.status === filter.toLowerCase());
+    setOrders(filteredOrders);
+  }
+
+  const toggleSearchBar = () => {
+    const next = showSearchBar ? 0 : 1;
+
+  searchProgress.value = withTiming(next, {
+    duration: 300,
+  });
+
+    setShowSearchBar(!showSearchBar);
+    };
+
+  const animatedStyle = useAnimatedStyle(() => {
+  return {
+    transform: [
+      {
+        translateY: -100 + searchProgress.value * 100,
+      },
+    ],
+  };
+  });
 
   const emptyState = (
     <View style={styles.emptyState}>
@@ -111,12 +243,50 @@ export default function OrdersScreen() {
   );
 
   return (
-    <View style={styles.screen}>
-      <View style={styles.header}>
-        <Text style={styles.title}>Incoming Orders</Text>
-        <Text style={styles.sub}>Newest orders appear first.</Text>
+    <SafeAreaView edges={['bottom']} style={styles.screen}>
+      <Stack.Screen options={{
+        headerLeft: () => (
+          <Pressable onPress={toggleSearchBar}>
+            <MaterialCommunityIcons name="magnify" size={24} style={{marginLeft: 10}}/>
+          </Pressable>
+        )
+      }}/>
+
+      <Animated.View style={animatedStyle}>
+      <TextInput
+        onChangeText={text => handleSearch(text)}
+        value={search}
+        placeholder="Search by order items or email"
+        placeholderTextColor={"#7A6A5A"}
+        autoCorrect={true}
+        style={styles.input}
+      />
+      <View style={styles.topBar}>
+        <SelectList 
+          setSelected={(val: string) => handleSort(val)}
+          data={sortOptions}
+          save="value"
+          search={false}
+          placeholder="Sort"
+          boxStyles={styles.dropdown}
+          dropdownStyles={styles.dropdown}
+          defaultOption={sortOptions.at(0)}
+        />
+        <SelectList 
+          setSelected={(val: string) => handleFilter(val)}
+          data={filterOptions}
+          save="value"
+          search={false}
+          placeholder="Filter"
+          boxStyles={styles.dropdown}
+          dropdownStyles={styles.dropdown}
+          defaultOption={filterOptions.at(0)}
+        />
       </View>
 
+      {/* end top bar */}
+
+      
       {loading ? <Text style={styles.statusText}>Loading orders...</Text> : null}
       {errorMessage ? (
         <Text style={styles.statusText}>{errorMessage}</Text>
@@ -127,6 +297,7 @@ export default function OrdersScreen() {
         keyExtractor={(item) => item.id.toString()}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
+        ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first. Tap an order to change its status.</Text>}
         renderItem={({ item }) => {
           const orderItems = item.order_items ?? [];
           const totalItems = orderItems.reduce(
@@ -137,6 +308,9 @@ export default function OrdersScreen() {
             (sum, row) => sum + (row.unit_price ?? 0) * row.quantity,
             0
           );
+          
+          const created = new Date(item.created_at);
+          const pickup = new Date(item.pickup_at);
 
           return (
             <View style={styles.card}>
@@ -151,6 +325,9 @@ export default function OrdersScreen() {
                   </View>
                 </View>
 
+                <Text style={styles.orderMeta}>Email: {item.users_view.email}</Text>
+                <Text style={styles.orderMeta}>Created on: {formatter.format(created)}</Text>
+                <Text style={styles.orderMeta}>Pickup on: {formatter.format(pickup)}</Text>
                 <Text style={styles.orderMeta}>
                   {totalItems} {totalItems === 1 ? "item" : "items"} •{" "}
                   {formatCurrency(totalPrice)}
@@ -176,7 +353,8 @@ export default function OrdersScreen() {
           );
         }}
       />
-    </View>
+      </Animated.View>
+    </SafeAreaView>
   );
 }
 
@@ -184,12 +362,28 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: "#FFFFFF",
-    paddingTop: 10
   },
-  header: {
-    paddingHorizontal: 18,
-    paddingTop: 6,
-    paddingBottom: 4,
+  topBar: {
+    flexDirection: "row",
+  },
+  input: {
+    backgroundColor: "#ffffff",
+    padding: 12,
+    borderWidth: 5,
+    borderColor: "#F3E7D3",
+    width: "100%",
+    maxHeight: 50
+  },
+  dropdownContainer: {
+    flexDirection: 'row', 
+    backgroundColor: "#F3E7D3"
+  },
+  dropdown: {
+    minWidth: "50%",
+    borderWidth: 0,
+    backgroundColor: "#F3E7D3",
+    borderRadius: 0,
+    minHeight: 50
   },
   title: {
     fontSize: 24,
@@ -197,7 +391,8 @@ const styles = StyleSheet.create({
     color: "#3B2A1A",
   },
   sub: {
-    marginTop: 6,
+    padding: 6,
+    marginHorizontal: 'auto',
     color: "#5C4A3A",
   },
   statusText: {
