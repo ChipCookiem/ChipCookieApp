@@ -1,81 +1,50 @@
-# ChipCookie
+# Welcome to your Expo app 👋
 
-A Mobile App for Ordering Cookies and Coffee
+This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
 
-## About
+## Get started
 
-The ChipCookie mobile app is a mobile application that allows users to browse menu items, create/manage orders, and maintain user account information. The project also provides administrative functionality for managing menu items and tracking orders.
+1. Install dependencies
 
-## Customer Features
+   ```bash
+   npm install
+   ```
 
-- User registration.
-- Viewing the menu.
-- Viewing additional details about each item including an image and a nutrition label.
-- Viewing and submitting reviews about an item.
-- Placing and managing orders.
-- Viewing and managing previous orders.
-- Submitting feedback/questions about the app.
+2. Start the app
 
-## Administative Features
+   ```bash
+   npx expo start
+   ```
 
-- Viewing placed orders.
-- Manipulating order status.
-- Creating, editing, and deleting menu items.
-- Hiding menu items from user view.
-- Adding blockout times to stop orders from being placed at certain times.
-- Viewing questions and feedback submitted by users.
+In the output, you'll find options to open the app in a
 
----
+- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
+- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
+- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
+- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
 
-## Installation
+You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
 
-### Prerequisites
+## Get a fresh project
 
-- Node.js (v18+).
-- npm.
-- Expo Go mobile app for real device testing (optional).
-- Android Studio or Xcode for emulators (optional).
+When you're ready, run:
 
-1. Clone the repository
-```bash 
-git clone https://github.com/FaayzK/ChipCookie-CSC4996.git
-cd chipcookie
-```
-
-2. Install dependencies (installs all dependencies in package.json)
 ```bash
-npm install
+npm run reset-project
 ```
 
-3. Configure Environment Variables
-Create a .env file with the following lines:
-```bash
-EXPO_PUBLIC_SUPABASE_URL=supabase_project_url
-EXPO_PUBLIC_SUPABASE_ANON_KEY=supabase_public_anon_key
-```
+This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
 
-4. Start the Development Server
-```bash
-npx expo start
-```
+## Learn more
 
-If running in an emulator, press a for Android or i to run on iOS. 
+To learn more about developing your project with Expo, look at the following resources:
 
-5. Run Tests
-```bash
-npm test
-```
+- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
+- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
 
-## Tech Stack
+## Join the community
 
-- React Native
-- Expo
-- Supabase
-- TypeScript
-- Jest + React Native Testing Library
+Join our community of developers creating universal apps.
 
-## Contact
-Maryam Kassem - chipcookieapp@gmail.com
-
-## Project Link
-https://github.com/FaayzK/ChipCookie-CSC4996
+- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
+- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
