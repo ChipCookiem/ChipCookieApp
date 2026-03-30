@@ -5,7 +5,8 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 
 export default function AdminFeedback(){
     const[feedback, setFeedback] = useState([]);
-    const [reply, setReply] = useState ("");
+    const [reply, setReply] = useState ({});
+    const [replies, setReplies] = useState <any>({});
     const [newFeedback, setNewFeedback] = useState("");
 
 const COLORS = {
@@ -28,10 +29,10 @@ const handleFeedback = async () => {
 };
 
 
- const handleMessage = async (id: any)=>{
+ const handleMessage = async (id: any, replyMessage: any)=>{
   const {error}=await supabase
   .from("help_feedback")
-  .update({reply_message: reply})
+  .update({reply_message: replyMessage})
    .eq("id", id);
        if(error){
         console.log("Error submitting feedback", error);
@@ -39,7 +40,10 @@ const handleFeedback = async () => {
       }
         else{
           Alert.alert("Feedback submitted!");
-          setReply("")
+          setReply((prev: any) => ({
+            ...prev, 
+            [id]: "",
+          }));
         }
  }
 
@@ -82,9 +86,10 @@ useEffect(()=>{
       
     <ScrollView style={{padding: 30}}>
 
-      <View style={styles.card}>
+      <View style={styles.titlecard}>
       <Text style={styles.title}>Feedback Received</Text>
       </View>
+
     {feedback.map((f: any) => (   
 
     <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
@@ -104,14 +109,20 @@ useEffect(()=>{
               <TextInput
                 style={{height: 100,
                   borderWidth: 1,
-                  borderColor: "7A6A5A",
-                  borderRadius: 8,
+                  borderColor: "#7A6A5A",
+                  width: "100%",                  borderRadius: 8,
                   padding: 10,
                 }}
                 placeholder="Type here"
                 placeholderTextColor="#7A6A5A"
-                value={reply}
-                onChangeText={setReply}
+                value={replies[f.id] || ""}
+                onChangeText={(text)=>
+                  setReplies((prev: any)=>({
+                    ...prev,
+                    [f.id]: text,
+                  })
+                )
+                }
                 numberOfLines={4}
                 maxLength={50}
                 multiline={true}
@@ -122,7 +133,7 @@ useEffect(()=>{
 
     <Pressable
                   style={styles.button}
-                  onPress={()=>handleMessage(f.id)}
+                  onPress={()=>handleMessage(f.id, (replies as any)[f.id])}
                   
             >
               <Text style={{color: "white", fontWeight: "600",}}>Send Message</Text>
@@ -151,6 +162,7 @@ useEffect(()=>{
      ))}
     <View>
     <Text style={styles.subtextbottom}>Fresh Cookies. Fast Pickup. {'\n'} ChipCookie.</Text>
+
     </View>
     
        
@@ -175,6 +187,18 @@ useEffect(()=>{
     textAlign: 'center',
     justifyContent: 'center',
   }, 
+   titlecard: {
+    width: "85%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 0,
+    borderColor: "black",
+    alignItems: "center",
+    marginBottom: 30,
+    marginTop: 40,
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
 
     card: {
     backgroundColor: "#F3E7D3",
@@ -191,7 +215,7 @@ useEffect(()=>{
   },
 
   button: {
-    backgroundColor: "#6B3F1D",
+    backgroundColor: "#3E2418",
     borderRadius: 10,
     paddingVertical: 14,
     marginTop: 18,
@@ -229,17 +253,20 @@ useEffect(()=>{
     marginTop: 10,
     marginBottom: 4,
   },
-  bottomcard: {
+
+   bottomcard: {
     backgroundColor: "#f7efe3ff",
     width: "85%",
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: "#D0D0D0",
-    alignItems: "center",
-    marginTop: 50,
+    marginTop: 30,
     marginBottom: 20,
+    alignItems: "center",
+    alignSelf: "center"
   },
+ 
 
 
 });
