@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import { sendOrderStatusNotification } from "@/lib/notifications";
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { determinStatusColor } from "@/lib/orderStatusChanges";
@@ -18,7 +18,7 @@ type OrderItemRow = {
   unit_price: number | null;
   menu_items?: {
     name: string | null;
-  } | null;
+  } | { name: string | null }[] | null;
 };
 
 export type OrderRow = {
@@ -88,8 +88,8 @@ export default function OrdersScreen() {
         return;
       }
 
-      setOrders((data as OrderRow[]) ?? []);
-      setInitialOrders((data as OrderRow[]) ?? []);
+      setOrders(((data as unknown) as OrderRow[]) ?? []);
+      setInitialOrders(((data as unknown) as OrderRow[]) ?? []);
       setErrorMessage(null);
       setLoading(false);
     };
@@ -158,8 +158,9 @@ export default function OrdersScreen() {
   }
 
   const handleSearch = (searchText: string) => {
-    setSearch(searchText.toLowerCase());
-    if (!search) {
+    const nextSearch = searchText.toLowerCase();
+    setSearch(nextSearch);
+    if (!nextSearch) {
       setOrders(initialOrders);
       return;
     }
@@ -168,7 +169,12 @@ export default function OrdersScreen() {
     
     for (const order of initialOrders) {
       for (const item of order.order_items ?? []) {
-        if (item.menu_items?.name?.toLowerCase().includes(search) || order.users_view.email.includes(search)) {
+        const menu = item.menu_items;
+        const name = Array.isArray(menu) ? menu[0]?.name : menu?.name;
+        if (
+          (name?.toLowerCase().includes(nextSearch) ?? false) ||
+          order.users_view.email.toLowerCase().includes(nextSearch)
+        ) {
           searchedOrders.push(order);
           break;
         }
@@ -270,7 +276,7 @@ export default function OrdersScreen() {
           placeholder="Sort"
           boxStyles={styles.dropdown}
           dropdownStyles={styles.dropdown}
-          defaultOption={sortOptions.at(0)}
+          defaultOption={sortOptions[0]}
         />
         <SelectList 
           setSelected={(val: string) => handleFilter(val)}
@@ -280,7 +286,7 @@ export default function OrdersScreen() {
           placeholder="Filter"
           boxStyles={styles.dropdown}
           dropdownStyles={styles.dropdown}
-          defaultOption={filterOptions.at(0)}
+          defaultOption={filterOptions[0]}
         />
       </View>
 
@@ -336,12 +342,17 @@ export default function OrdersScreen() {
                 {orderItems.length > 0 ? (
                   <View style={styles.itemsBlock}>
                     {orderItems.map((row, index) => {
-                      const name = row.menu_items?.name ?? "Item";
+                      const menu = row.menu_items;
+                      const name =
+                        (Array.isArray(menu) ? menu[0]?.name : menu?.name) ??
+                        "Item";
                       return (
-                        <View style={styles.itemRow} key={`${item.id}-${index}`}>
-                          <Text style={styles.itemName}>{name}</Text>
-                          <Text style={styles.itemQty}>x{row.quantity}</Text>
-                        </View>
+                        <Fragment key={`${item.id}-${index}`}>
+                          <View style={styles.itemRow}>
+                            <Text style={styles.itemName}>{name}</Text>
+                            <Text style={styles.itemQty}>x{row.quantity}</Text>
+                          </View>
+                        </Fragment>
                       );
                     })}
                   </View>

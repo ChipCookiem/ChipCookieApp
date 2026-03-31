@@ -109,8 +109,9 @@ export default function OrderScreen() {
 
     setSubmitting(true);
 
-    const { data: sessionData, error: sessionError } =
-      await getSessionSafe();
+    const sessionResult = await getSessionSafe();
+    const sessionData = sessionResult.data;
+    const sessionError = "error" in sessionResult ? sessionResult.error : null;
 
     if (sessionError || !sessionData.session?.user) {
       setSubmitting(false);

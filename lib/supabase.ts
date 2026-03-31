@@ -42,8 +42,8 @@ const safeStorage = {
 };
 
 export const supabase = createClient(
-  SUPABASE_URL || fallbackUrl,
-  SUPABASE_ANON_KEY || fallbackAnonKey,
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
   {
     auth: {
       storage: safeStorage,

@@ -2,7 +2,7 @@ import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 
-export default function verifyEmail() {
+export default function VerifyEmail() {
   const { email, access_token, error_code, token_hash, type, message } =
     useLocalSearchParams<{
       email?: string;
