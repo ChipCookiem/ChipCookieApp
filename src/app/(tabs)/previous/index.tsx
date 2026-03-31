@@ -540,7 +540,7 @@ export default function PreviousOrdersScreen() {
                 textAlign: "center",
               }}
             >
-              Once you place an order, it'll show up here.
+              Once you place an order, it&apos;ll show up here.
             </Text>
           </View>
         )}

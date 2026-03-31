@@ -32,7 +32,7 @@ export default function Welcome() {
 
       
       if (data.session) {
-        router.replace("/(tabs)");
+        router.replace("/(tabs)/menu");
         return;
       }
 

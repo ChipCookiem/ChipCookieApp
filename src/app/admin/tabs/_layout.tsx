@@ -49,7 +49,7 @@ export default function AdminTabsLayout() {
             ),
             headerRight: () => (
               <Pressable
-                onPress={() => router.push("/admin/tabs/create-item")}
+                onPress={() => router.push("/admin/create-item" as any)}
                 style={{ padding: 10 }}
               >
                 <MaterialCommunityIcons name="plus" size={24} />

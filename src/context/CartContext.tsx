@@ -50,13 +50,19 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     }
 
     const nextItems =
-      data?.map((row) => ({
-        id: row.menu_items?.id ?? row.menu_item_id,
-        name: row.menu_items?.name ?? "Item",
-        price: row.menu_items?.price ?? 0,
-        item_image_url: row.menu_items?.item_image_url ?? null,
-        quantity: row.quantity,
-      })) ?? [];
+      data?.map((row) => {
+        const menuItem = Array.isArray(row.menu_items)
+          ? row.menu_items[0]
+          : row.menu_items;
+
+        return {
+          id: (menuItem as any)?.id ?? row.menu_item_id,
+          name: (menuItem as any)?.name ?? "Item",
+          price: (menuItem as any)?.price ?? 0,
+          item_image_url: (menuItem as any)?.item_image_url ?? null,
+          quantity: row.quantity,
+        };
+      }) ?? [];
 
     setItems(nextItems);
   }, []);
