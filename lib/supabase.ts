@@ -17,6 +17,11 @@ if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
     "Supabase not configured. Add EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY to .env (or configure app.config.js to pass them via expoConfig.extra).",
   );
 }
+
+const fallbackUrl = "https://placeholder.supabase.co";
+const fallbackAnonKey =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder.signature";
+
 const safeStorage = {
   async getItem(key: string) {
     try {
@@ -41,14 +46,18 @@ const safeStorage = {
   },
 };
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: {
-    storage: safeStorage,
-    autoRefreshToken: true,
-    persistSession: true,
-    detectSessionInUrl: false,
+export const supabase = createClient(
+  SUPABASE_URL || fallbackUrl,
+  SUPABASE_ANON_KEY || fallbackAnonKey,
+  {
+    auth: {
+      storage: safeStorage,
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: false,
+    },
   },
-});
+);
 
 export async function getSessionSafe() {
   try {

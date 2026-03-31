@@ -1,14 +1,22 @@
-import { supabase } from "@/lib/supabase";
-import React, { useEffect, useMemo, useState } from "react";
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, View } from "react-native";
-import { determinStatusColor } from "@/lib/orderStatusChanges";
+import { useEffect, useState } from "react";
+import {
+  Alert,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 
-type OrderItemRow = {
-  quantity: number;
-  unit_price: number | null;
-  menu_items?: {
-    name: string | null;
-  } | null;
+type Order = {
+  id: string | number | null;
+  order_number?: string | number | null;
+  created_at?: string | null;
+  pickup_at?: string | null;
+  status?: string | null;
+  total?: number | null;
 };
 
 export type OrderRow = {

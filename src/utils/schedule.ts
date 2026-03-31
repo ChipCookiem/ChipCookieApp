@@ -31,6 +31,17 @@ export function combineDateAndTime(dateOnly: Date, timeHHMM: string) {
   return d;
 }
 
+/** Round a date down to the start of its slot (e.g. 30-min) and return "HH:MM". */
+export function slotKeyForDate(
+  date: Date,
+  intervalMinutes: number = 30,
+): string {
+  const ms = date.getTime();
+  const intervalMs = intervalMinutes * 60 * 1000;
+  const slotStart = new Date(Math.floor(ms / intervalMs) * intervalMs);
+  return formatTimeLabel(slotStart);
+}
+
 export function generateAvailableSlots(
   selectedDate: Date,
   now: Date = new Date(),

@@ -1,5 +1,7 @@
-import { Stack } from "expo-router";
-import AdminProvider from "../../context/adminContext";
+import { Redirect, Slot } from "expo-router";
+import { useEffect, useState } from "react";
+import { isAdminEmail } from "@/lib/admin";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 
 export default function AdminLayout() {
   return (
