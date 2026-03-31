@@ -401,6 +401,7 @@ const styles = StyleSheet.create({
 
   labelstatus: {
     color: "black",
+  },
   labelone: {
     color: "#FFF",
     fontWeight: "600",

@@ -1,8 +1,5 @@
 import { getSessionSafe, supabase } from "@/lib/supabase";
-<<<<<<< HEAD
-=======
 import { router } from "expo-router";
->>>>>>> 6779fe69986082490da37f437d22acbbe143ede1
 import React, { useEffect, useState } from "react";
 import {
     Alert,
