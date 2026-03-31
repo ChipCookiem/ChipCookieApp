@@ -104,7 +104,7 @@ export default function ItemDetails() {
 
        <Pressable 
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push("/cookiereviews")}
+          onPress={() => router.push("/cookiereviews" as any)}
         >
           <Text style={styles.buttonText}>Reviews</Text>
         </Pressable>

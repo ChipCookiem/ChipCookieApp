@@ -9,7 +9,7 @@ type OrderItemRow = {
   unit_price: number | null;
   menu_items?: {
     name: string | null;
-  } | null;
+  } | { name: string | null }[] | null;
 };
 
 export type OrderRow = {
@@ -59,8 +59,8 @@ export default function OrdersScreen() {
         return;
       }
 
-      setOrders((data as OrderRow[]) ?? []);
-      setInitialOrders((data as OrderRow[]) ?? []);
+      setOrders(((data as unknown) as OrderRow[]) ?? []);
+      setInitialOrders(((data as unknown) as OrderRow[]) ?? []);
       setErrorMessage(null);
       setLoading(false);
     };
@@ -125,7 +125,9 @@ export default function OrdersScreen() {
     
     for (const order of initialOrders) {
       for (const item of order.order_items ?? []) {
-        if (item.menu_items?.name?.toLowerCase().includes(search)) {
+        const menu = item.menu_items;
+        const name = Array.isArray(menu) ? menu[0]?.name : menu?.name;
+        if (name?.toLowerCase().includes(search)) {
           searchedOrders.push(order);
           break;
         }
@@ -222,7 +224,10 @@ export default function OrdersScreen() {
                 {orderItems.length > 0 ? (
                   <View style={styles.itemsBlock}>
                     {orderItems.map((row, index) => {
-                      const name = row.menu_items?.name ?? "Item";
+                      const menu = row.menu_items;
+                      const name =
+                        (Array.isArray(menu) ? menu[0]?.name : menu?.name) ??
+                        "Item";
                       return (
                         <View style={styles.itemRow} key={`${item.id}-${index}`}>
                           <Text style={styles.itemName}>{name}</Text>

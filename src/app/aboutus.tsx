@@ -28,7 +28,7 @@ export default function aboutus() {
       support from family and friends, I officially {'\n'}
       turned this passion into my business, ChipCookie. {'\n'}
       One of my favorite parts is seeing the happiness {'\n'}
-      on people's faces when they enjoy something I {'\n'}
+      on people&apos;s faces when they enjoy something I {'\n'}
       made. Each cookie reflects the time, care, and {'\n'}
       heart I put into my work. The name ChipCookie {'\n'}
       comes from an inside joke with my dad, making {'\n'}
