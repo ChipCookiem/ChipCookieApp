@@ -5,6 +5,7 @@ import {
   Alert,
   FlatList,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -182,7 +183,9 @@ export default function AdminScheduleScreen() {
               <DateTimePicker
                 value={draftStart}
                 mode="date"
-                display="spinner"
+                display={Platform.OS === "ios" ? "inline" : "default"}
+                themeVariant="light"
+                textColor={theme.brownDark}
                 onChange={(_, d) => {
                   if (d) {
                     const next = new Date(draftStart);
@@ -212,6 +215,8 @@ export default function AdminScheduleScreen() {
                 value={draftStart}
                 mode="time"
                 display="spinner"
+                themeVariant="light"
+                textColor={theme.brownDark}
                 onChange={(_, d) => {
                   if (d) {
                     const next = new Date(draftStart);
@@ -264,7 +269,9 @@ export default function AdminScheduleScreen() {
               <DateTimePicker
                 value={draftEnd}
                 mode="date"
-                display="spinner"
+                display={Platform.OS === "ios" ? "inline" : "default"}
+                themeVariant="light"
+                textColor={theme.brownDark}
                 onChange={(_, d) => {
                   if (d) {
                     const next = new Date(draftEnd);
@@ -294,6 +301,8 @@ export default function AdminScheduleScreen() {
                 value={draftEnd}
                 mode="time"
                 display="spinner"
+                themeVariant="light"
+                textColor={theme.brownDark}
                 onChange={(_, d) => {
                   if (d) {
                     const next = new Date(draftEnd);
