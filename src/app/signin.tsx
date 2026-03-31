@@ -117,10 +117,7 @@ export default function SignIn() {
         </Pressable>
 
         <Pressable
-          onPress={() => {
-            router.back();
-            router.push("/signup");
-          }}
+          onPress={() => router.push("/(tabs)/signup")}
         >
           <Text style={styles.link}>Create an account</Text>
         </Pressable>

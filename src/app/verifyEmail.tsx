@@ -1,65 +1,77 @@
-import { View, Text, Pressable, StyleSheet, TextInput, Alert } from 'react-native'
-import React, { useState } from 'react'
-import { useLocalSearchParams, useRouter } from 'expo-router'
-import { supabase } from '@/lib/supabase';
+import React, { useMemo } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useLocalSearchParams } from "expo-router";
 
-export default function verifyEmail() {
-    const { email } = useLocalSearchParams();
-    const router = useRouter()
-    const [password, setPassword] = useState("");
-    const [loading, setLoading] = useState(false);
+export default function VerifyEmail() {
+  const { email, access_token, error_code, token_hash, type, message } =
+    useLocalSearchParams<{
+      email?: string;
+      access_token?: string;
+      error_code?: string;
+      token_hash?: string;
+      type?: string;
+      message?: string;
+    }>();
+  const hashParams = useMemo(() => {
+    if (typeof window === "undefined") return new URLSearchParams();
+    const hash = window.location.hash.startsWith("#")
+      ? window.location.hash.slice(1)
+      : window.location.hash;
+    return new URLSearchParams(hash);
+  }, []);
 
-    async function handleSignUp() {
-        const emailString = email.toString();
-        if (!emailString.trim() || !password) {
-          Alert.alert("Missing info", "Please fill out all fields.");
-          return;
-        }
-    
-        setLoading(true);
-    
-        const { error } = await supabase.auth.signInWithPassword({
-          email: emailString.trim(),
-          password,
-        });
-    
-        setLoading(false);
-    
-        if (error) {
-          Alert.alert("Sign up failed", error.message);
-          return;
-        }
-    
-        router.replace('/(tabs)/menu');
-    }
+  const openedFromEmailLink = Boolean(
+    access_token ||
+      token_hash ||
+      error_code ||
+      message ||
+      hashParams.get("access_token") ||
+      hashParams.get("token_hash") ||
+      hashParams.get("message") ||
+      hashParams.get("error") ||
+      hashParams.get("error_code"),
+  );
+  const resolvedMessage = String(message || hashParams.get("message") || "").toLowerCase();
+  const resolvedType = type || hashParams.get("type") || "";
+  const isEmailChangeFlow =
+    resolvedType === "email_change" ||
+    Boolean(hashParams.get("new_email")) ||
+    resolvedMessage.includes("confirm link sent to the other email") ||
+    resolvedMessage.includes("confirmation link accepted");
 
-    return (
-        <View style={styles.screen}>
-            <View style={styles.card}>
-                <Text style={styles.title}>Verification email sent to {email}!</Text>
-                <Text style={styles.subtitle}>Once you've verified your email, enter your password again to sign in.</Text>
-                <TextInput 
-                value={password}
-                onChangeText={setPassword}
-                placeholder="••••••••"
-                placeholderTextColor="#666"
-                secureTextEntry
-                style={styles.input}
-                />
-                <Pressable
-                    onPress={handleSignUp}
-                    disabled={loading}
-                    style={({ pressed }) => [
-                    styles.button,
-                    pressed && { opacity: 0.85 },
-                    loading && { opacity: 0.6 },
-                    ]}
-                >
-                    <Text style={styles.buttonText}>Sign In</Text>
-                </Pressable>
-            </View>
-        </View>
-    )
+  return (
+    <View style={styles.screen}>
+      <View style={styles.card}>
+        {openedFromEmailLink ? (
+          <>
+            <Text style={styles.title}>
+              {isEmailChangeFlow
+                ? "Thanks for confirming your email change!"
+                : "Thanks for verifying your account!"}
+            </Text>
+            <Text style={styles.subtitle}>
+              {isEmailChangeFlow
+                ? "To finish your email update, this confirmation must be completed from both your old email and your new email inbox."
+                : "You are all set. Please return to the ChipCookie app to sign in."}
+            </Text>
+            <Text style={styles.subtitleMuted}>
+              {isEmailChangeFlow
+                ? "Both confirmation links are required before the change is fully applied."
+                : "This browser page only confirms your email."}
+            </Text>
+          </>
+        ) : (
+          <>
+            <Text style={styles.title}>Verification email sent!</Text>
+            <Text style={styles.subtitle}>
+              We sent a verification link to {String(email ?? "your email")}. Open it to confirm your account.
+            </Text>
+          </>
+        )}
+
+      </View>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({
@@ -69,14 +81,6 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 18,
   },
-  input: {
-    backgroundColor: "#FFFFFF",
-    borderRadius: 12,
-    padding: 12,
-    borderWidth: 1,
-    borderColor: "#D7C3A6",
-  },
-
   card: {
     backgroundColor: "#F3E7D3",
     borderRadius: 22,
@@ -94,34 +98,14 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: "#5C4A3A",
     textAlign: "center",
-    margin: 15
-  },
-
-  label: {
-    color: "#3B2A1A",
-    fontWeight: "600",
-    marginTop: 10,
-    marginBottom: 4,
-  },
-
-  button: {
-    backgroundColor: "#6B3F1D",
-    borderRadius: 14,
-    paddingVertical: 14,
-    marginTop: 18,
-    alignItems: "center",
-  },
-
-  buttonText: {
-    color: "#FFFFFF",
-    fontWeight: "800",
-    fontSize: 16,
-  },
-
-  backText: {
-    textAlign: "center",
     marginTop: 14,
-    color: "#6B3F1D",
-    fontWeight: "700",
+    marginBottom: 2,
   },
+  subtitleMuted: {
+    fontSize: 12,
+    color: "#7A6A5A",
+    textAlign: "center",
+    marginTop: 8,
+  },
+
 });

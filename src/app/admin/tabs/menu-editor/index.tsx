@@ -1,15 +1,14 @@
 import MenuItemCard from "@/src/components/menu-item-card";
-import { router } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
 import { useState } from "react";
 import {
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
-import { MenuItem, useAdminContext } from "../../../context/adminContext";
+import { MenuItem, useAdminContext } from "../../../../context/adminContext";
 
 export default function MenuEditor() {
   const [search, setSearch] = useState<string>("");
@@ -21,11 +20,11 @@ export default function MenuEditor() {
       </View>
     );
   }
-  const { items, setItems } = ctx;
+  const { items } = ctx;
 
   if (!items) {
     return (
-      <View style={styles.card}>
+      <View style={styles.container}>
         <Text style={styles.subtitle}>No menu items to display.</Text>
       </View>
     );
@@ -34,14 +33,17 @@ export default function MenuEditor() {
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
-        <TextInput
-          onChangeText={setSearch}
-          value={search}
-          placeholder="Search"
-          placeholderTextColor={"#7A6A5A"}
-          autoCorrect={true}
-          style={styles.input}
-        />
+        <View style={styles.searchWrap}>
+          <Ionicons name="search" size={18} color="#7A6A5A" />
+          <TextInput
+            onChangeText={setSearch}
+            value={search}
+            placeholder="Search cookies"
+            placeholderTextColor={"#7A6A5A"}
+            autoCorrect={false}
+            style={styles.input}
+          />
+        </View>
       </View>
       <FlatList
         data={items.filter((item: MenuItem) =>
@@ -49,22 +51,14 @@ export default function MenuEditor() {
         )}
         renderItem={({ item }) => (
           <View>
-            <Pressable
-              style={styles.card}
-              onPress={() =>
-                router.push({
-                  pathname: "/admin/create-item",
-                  params: { id: item.id },
-                })
-              }
-            >
-              <MenuItemCard
-                name={item.name}
-                src={item.item_image_url}
-                id={item.id}
-                nutritionLabel={item.nutrition_label_url}
-              />
-            </Pressable>
+            <MenuItemCard
+              name={item.name}
+              src={item.item_image_url}
+              id={item.id}
+              nutritionLabel={item.nutrition_label_url}
+              price={item.price}
+              isActive={item.is_active}
+            />
           </View>
         )}
         horizontal={false}
@@ -79,10 +73,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: "white",
   },
-  card: {
-    alignItems: "center",
-    paddingHorizontal: 10,
-  },
   subtitle: {
     fontSize: 13,
     color: "#5C4A3A",
@@ -90,14 +80,28 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   input: {
-    backgroundColor: "#ffffff",
-    padding: 12,
-    borderWidth: 5,
-    borderColor: "#D7C3A6",
-    width: "100%",
+    flex: 1,
+    paddingVertical: 12,
+    paddingLeft: 8,
+    paddingRight: 4,
+    fontSize: 15,
+    color: "#3B2A1A",
   },
   topBar: {
     flexDirection: "row",
+    paddingHorizontal: 14,
+    marginTop: 8,
     marginBottom: 15,
+  },
+  searchWrap: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
+    paddingHorizontal: 14,
+    width: "100%",
+    minHeight: 50,
   },
 });

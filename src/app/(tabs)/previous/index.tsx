@@ -8,8 +8,8 @@ import {
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
 import { useFocusEffect } from "@react-navigation/native";
-import { useRouter } from "expo-router";
-import React, { useCallback, useMemo, useRef, useState } from "react";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import {
   SafeAreaView,
@@ -111,6 +111,7 @@ async function cancelOrder(selectedOrder: Order) {
 export default function PreviousOrdersScreen() {
 
   const router = useRouter();
+  const { openOrderId } = useLocalSearchParams<{ openOrderId?: string }>();
   const insets = useSafeAreaInsets();
   const { addItems, clearPreviousOrdersBadge } = useCart();
   const [orders, setOrders] = useState<Order[]>([]);
@@ -119,6 +120,7 @@ export default function PreviousOrdersScreen() {
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [reordering, setReordering] = useState(false);
   const sheetRef = useRef<BottomSheetModal>(null);
+  const autoOpenedOrderRef = useRef<string | null>(null);
   const snapPoints = useMemo(() => ["92%"], []);
 
   const loadOrders = useCallback(async () => {
@@ -244,6 +246,18 @@ export default function PreviousOrdersScreen() {
       sheetRef.current?.present();
     });
   }, []);
+
+  useEffect(() => {
+    if (!openOrderId) return;
+    const normalizedId = String(openOrderId);
+    if (autoOpenedOrderRef.current === normalizedId) return;
+
+    const matched = orders.find((order) => String(order.id) === normalizedId);
+    if (!matched) return;
+
+    autoOpenedOrderRef.current = normalizedId;
+    openSheet(matched);
+  }, [openOrderId, openSheet, orders]);
 
   const closeSheet = useCallback(() => {
     sheetRef.current?.dismiss();
@@ -540,7 +554,7 @@ export default function PreviousOrdersScreen() {
                 textAlign: "center",
               }}
             >
-              Once you place an order, it'll show up here.
+              Once you place an order, it&apos;ll show up here.
             </Text>
           </View>
         )}
@@ -720,7 +734,11 @@ export default function PreviousOrdersScreen() {
           <Pressable
               onPress={()=>{
                 closeSheet();
-                router.push('/reviews?orderId=${selectedOrder?.id}')}}
+                router.push({
+                  pathname: "/(tabs)/write-review",
+                  params: { orderId: selectedOrder?.id },
+                });
+              }}
               style={({ pressed }) => ({
                 marginTop: 14,
                 backgroundColor: COLORS.BEIGE,

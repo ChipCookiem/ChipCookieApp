@@ -1,10 +1,15 @@
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 export default function aboutus() {
   return (
+    <ScrollView
+      style={{ flex: 1, backgroundColor: 'white', width: '100%' }}
+      contentContainerStyle={{ paddingBottom: 24 }}
+      showsVerticalScrollIndicator={false}
+    >
     <View style={{flex: 1, backgroundColor: 'white', width: '100%'}}>
     <View style={{ alignItems: 'center', padding: 20}}>
     <View style={styles.cardtop}>
@@ -23,7 +28,7 @@ export default function aboutus() {
       support from family and friends, I officially {'\n'}
       turned this passion into my business, ChipCookie. {'\n'}
       One of my favorite parts is seeing the happiness {'\n'}
-      on people's faces when they enjoy something I {'\n'}
+      on people&apos;s faces when they enjoy something I {'\n'}
       made. Each cookie reflects the time, care, and {'\n'}
       heart I put into my work. The name ChipCookie {'\n'}
       comes from an inside joke with my dad, making {'\n'}
@@ -52,6 +57,7 @@ export default function aboutus() {
          </View>
          </View>
           </View>
+    </ScrollView>
         
               
 
