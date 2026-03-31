@@ -16,7 +16,7 @@ import Animated, {
 type OrderItemRow = {
   quantity: number;
   unit_price: number | null;
-  menu_items?: {
+  menu_items?: Array<{
     name: string | null;
   } | { name: string | null }[] | null;
 };
@@ -48,6 +48,13 @@ const sortOptions = [
 
 const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
+const determineStatusColor = (order: OrderRow) => {
+  const status = (order.status ?? "pending").toLowerCase();
+  if (status === "rejected" || status === "cancelled") return "#B6402E";
+  if (status === "approved") return "#2F7A44";
+  if (status === "completed") return "#4C6FAE";
+  return "#6B3F1D";
+};
 const formatter = new Intl.DateTimeFormat('en-US', {
   weekday: 'long',
   year: 'numeric',
@@ -325,7 +332,7 @@ export default function OrdersScreen() {
                   <Text style={styles.orderId}>Order #{item.id}</Text>
                   <View style={
                     //determine pill styling based on order status being cancelled
-                    [styles.statusPill, {backgroundColor: determinStatusColor(item)}]
+                    [styles.statusPill, {backgroundColor: determineStatusColor(item)}]
                     }>
                     <Text style={styles.statusTextPill}>{item.status ?? "pending"}</Text>
                   </View>

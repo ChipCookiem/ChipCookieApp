@@ -472,6 +472,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 20,
   },
+  pickerCard: {
   pickerCardModal: {
     backgroundColor: theme.card,
     borderRadius: 20,
