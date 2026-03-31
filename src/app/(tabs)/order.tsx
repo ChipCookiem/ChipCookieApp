@@ -14,7 +14,6 @@ import { Swipeable } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SchedulePicker from "../../components/UserPickupScheduler";
 import { useCart } from "../../context/CartContext";
-import { getSessionSafe, supabase } from "../../lib/supabase";
 import { isPickupTimeAvailable } from "../../utils/scheduleService";
 
 const COLORS = {

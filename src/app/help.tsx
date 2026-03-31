@@ -4,14 +4,32 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
 
   const KeyboardAvoidingComponent = () => {
     const [feedback, setFeedback] = useState("");
-    const [submitFeedback, setSubmitFeedback] = useState("");
     const [isSubmittingFeedback, setisSubmittingFeedback] = useState (false);
-    const [val, setVal] = useState("");
     const [help, setHelp] = useState([]);
 
     
 
 
+
+  const fetchHelp = async () => {
+    const { data: {user}}= await supabase.auth.getUser();
+
+    if (!user){
+      setHelp([]);
+      return;
+    }
+    const {data, error}: {data: any, error: any}=await supabase
+          .from("help_feedback")
+          .select("*")
+          .eq ("user_id", user.id)
+          .order("created_at", { ascending: false });
+  
+    if (error){
+      console.log("Error fetching feedback", error);
+    } else {
+      setHelp(data ?? []);
+    }
+  };
 
   const handleSubmitFeedback = async () => {
 
@@ -28,7 +46,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
       }
 
       if(WordCount>=50){
-      Alert.alert("You can type a maxiumum of 6 words.")
+      Alert.alert("You can type a maximum of 50 words.")
       return;
 
       }
@@ -38,6 +56,7 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
 
     if (!user){
       Alert.alert("You must be logged in to sumbit feedback.");
+      setisSubmittingFeedback(false);
       return;
     }
     const {error} = await supabase 
@@ -54,8 +73,10 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
       }
         else{
           Alert.alert("Feedback submitted!");
-          setFeedback("")
+          setFeedback("");
+          await fetchHelp();
         }
+      setisSubmittingFeedback(false);
       };
 
 
@@ -75,25 +96,6 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
   }
   
       useEffect(()=>{
-        const fetchHelp= async ()=> {
-        
-        const {data: {user}}= await supabase.auth.getUser();
-
-        if (!user){
-          <Text>No Status to show.</Text>
-          return;
-        }
-        const {data, error}: {data: any, error: any}=await supabase
-             .from("help_feedback")
-             .select("*")
-             .eq ("user_id", user.id)
-     
-             if (error){
-              console.log("Error fetching feedback", error);
-             } else {
-                 setHelp(data);
-             }
-     };
      fetchHelp();
     }, []);
 
@@ -146,9 +148,6 @@ import { Alert, Keyboard, KeyboardAvoidingView, Platform, Pressable, ScrollView,
 
           <Text style={{ textAlign: 'center'}}> 
           A minimum of 5 words is required {'\n'} and a maximum of 50 words.</Text>
-
-          <TextInput value={val}onChangeText={(handleSubmitFeedback)} />
-
 
         </View>
 
