@@ -68,6 +68,20 @@ export default function Account() {
           <Text style={styles.subtitle}>Manage your profile and preferences</Text>
         </View>
 
+           <Pressable 
+         style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+         onPress={() => router.push("/accountsettings")}
+        >
+          <Text style={styles.logoutText}>Account</Text>
+        </Pressable>
+
+        <Pressable 
+          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/help")}
+        >
+          <Text style={styles.logoutText}>Help</Text>
+        </Pressable>
+
         <Pressable
           style={({ pressed }) => [styles.logoutBtn, pressed && { opacity: 0.9 }]}
           onPress={handleLogout}
@@ -137,5 +151,15 @@ const styles = StyleSheet.create({
     textAlign: "center",
     fontSize: 13,
     color: theme.textMuted,
+  },
+
+    basicBtn: {
+    backgroundColor: "#111",
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 28, 
+    minWidth: 160,
+    alignItems: "center",
+    marginBottom: 28, 
   },
 });

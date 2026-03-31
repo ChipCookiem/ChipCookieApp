@@ -1,8 +1,8 @@
 import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
+import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import React, { useState } from 'react';
-import * as Linking from "expo-linking";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -62,8 +62,7 @@ export default function Account_Settings() {
         });
         setIsChangingEmail(false);
     }
-    router.replace({ pathname: "/verifyEmail", params: { email: newEmail } });
-    setIsChangingEmail(false);
+   
 
   async function handlenewPassword() {
     if (!password || !newPassword || !confirmnewPassword) {
