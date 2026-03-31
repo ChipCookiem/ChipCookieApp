@@ -4,6 +4,19 @@ import { router } from "expo-router";
 import React, { useState } from 'react';
 import * as Linking from "expo-linking";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { SafeAreaView } from "react-native-safe-area-context";
+
+const theme = {
+  bg: "#FFFBF7",
+  card: "#F3E7D3",
+  border: "#D7C3A6",
+  primary: "#6B3F1D",
+  text: "#3B2A1A",
+  textMuted: "#7A6A5A",
+  white: "#FFFFFF",
+  success: "#2F7D32",
+  inputBg: "#FFFFFF",
+};
 
 
 
@@ -27,7 +40,6 @@ export default function Account_Settings() {
     const meetsPasswordRequirements =meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
     const passwordsMatch = newPassword === confirmnewPassword && confirmnewPassword.length > 0;
    
-
     async function handlenewEmail() {
         setIsChangingEmail(true);
         const configuredRedirect = process.env.EXPO_PUBLIC_EMAIL_REDIRECT_URL?.trim();
@@ -51,9 +63,6 @@ export default function Account_Settings() {
         });
         setIsChangingEmail(false);
     }
-    router.replace({ pathname: "/verifyEmail", params: { email: newEmail } });
-    setIsChangingEmail(false);
-  }
 
   async function handlenewPassword() {
     if (!password || !newPassword || !confirmnewPassword) {
