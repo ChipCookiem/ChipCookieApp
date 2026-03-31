@@ -3,7 +3,7 @@ import React, { useState } from 'react'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { supabase } from '@/lib/supabase';
 
-export default function verifyEmail() {
+export default function VerifyEmail() {
     const { email } = useLocalSearchParams();
     const router = useRouter()
     const [password, setPassword] = useState("");
@@ -37,7 +37,9 @@ export default function verifyEmail() {
         <View style={styles.screen}>
             <View style={styles.card}>
                 <Text style={styles.title}>Verification email sent to {email}!</Text>
-                <Text style={styles.subtitle}>Once you've verified your email, enter your password again to sign in.</Text>
+                <Text style={styles.subtitle}>
+                  Once you&apos;ve verified your email, enter your password again to sign in.
+                </Text>
                 <TextInput 
                 value={password}
                 onChangeText={setPassword}
