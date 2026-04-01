@@ -39,9 +39,10 @@ export default function MenuEditor() {
         <View style={styles.searchWrap}>
           <Ionicons name="search" size={18} color="#7A6A5A" />
           <TextInput
+            testID="search-bar"
             onChangeText={setSearch}
             value={search}
-            placeholder="Search cookies"
+            placeholder="Search"
             placeholderTextColor={"#7A6A5A"}
             autoCorrect={false}
             style={styles.input}
@@ -49,6 +50,7 @@ export default function MenuEditor() {
         </View>
       </View>
       <FlatList
+        testID="items-list"
         data={items.filter((item: MenuItem) =>
           item.name.toLowerCase().includes(search.toLowerCase()),
         )}
