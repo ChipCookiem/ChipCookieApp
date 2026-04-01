@@ -25,7 +25,6 @@ export default function AdminAccount() {
   }
 
   const menuItems = [
-    { label: "Email & password", href: "/accountsettingsadmin", icon: "person-circle-outline" as const },
     { label: "Feedback", href: "/adminfeedback", icon: "chatbubble-ellipses-outline" as const },
     { label: "Reviews", href: "/adminreviews", icon: "star-outline" as const },
   ];

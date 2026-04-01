@@ -1,13 +1,29 @@
 import { supabase } from "@/lib/supabase";
+import { useSearchParams } from "expo-router/build/hooks";
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
 
 
 export default function AdminReviews(){
-    const[reviews, setReviews] = useState([]);
+    const params = useSearchParams();
+    const item = (params as any).item;
+    const[reviews, setReviews] = useState<any[]>([]);
+    const[menuItems, setMenuItems] = useState <any[]>([]);
     
 
+    
 
+const handleMenuItems = async () => {
+  const {data, error}: {data: any, error: any} = await supabase
+  .from("menu_items")
+  .select("name");
+
+    if (error){
+         console.log("Error fetching reviews", error);
+        } else {
+            setMenuItems(data);
+        }
+};
 
 const handleReviews = async () => {
     const {data, error}: {data: any, error: any}=await supabase
@@ -15,6 +31,7 @@ const handleReviews = async () => {
         .select("*")
         .eq("status", "approved")
         .order("created_at", { ascending: false});
+
         
 
         if (error){
@@ -35,7 +52,9 @@ const optionsDefined: any ={
 
 useEffect(()=>{
     handleReviews();
+    handleMenuItems();
 }, []);
+
 
 
     return(
@@ -45,7 +64,7 @@ useEffect(()=>{
       <Text style={styles.titlefinal}>Reviews</Text>
       <Text style={styles.subtitle}>Read some our reviews from our {'\n'} most loyal customers!</Text>
       
-    {reviews.map((f: any) => (   
+    {reviews.map((f:any)=>(
 
     <View key={f.id} style={{marginBottom: 12, padding: 12, borderWidth: 0, borderRadius: 10, backgroundColor: "#F3E7D3"}}>  
    
@@ -61,24 +80,14 @@ useEffect(()=>{
         </Text>
 
     </View>
-    
-        
-        
-
-        
-
-    
-        ))}
-        <View>
+ 
+  ))}
+      <View>
         <Text style={styles.subtext}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
-
-
-        </View>
+      </View>
         </ScrollView>
-    
-
-        );
-    }
+  )
+};
 
         const styles = StyleSheet.create({
   view: {
