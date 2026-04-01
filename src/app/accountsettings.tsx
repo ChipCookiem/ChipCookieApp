@@ -99,7 +99,7 @@ export default function Account_Settings() {
       <View style={styles.topBar}>
         <Pressable
           style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-          onPress={() => router.back()}
+          onPress={() => router.replace("/(tabs)/account")}
           hitSlop={12}
         >
           <Ionicons name="arrow-back" size={24} color={theme.primary} />

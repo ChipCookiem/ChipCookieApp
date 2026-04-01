@@ -119,7 +119,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
       <View style={styles.topBar}>
         <Pressable
           style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-          onPress={() => router.back()}
+          onPress={() => router.replace("/(tabs)/account")}
           hitSlop={12}
         >
           <Ionicons name="arrow-back" size={24} color={theme.primary} />

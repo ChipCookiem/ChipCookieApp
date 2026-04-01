@@ -25,8 +25,8 @@ export default function AdminAccount() {
   }
 
   const menuItems = [
-    { label: "Feedback", href: "/adminfeedback", icon: "chatbubble-ellipses-outline" as const },
-    { label: "Reviews", href: "/adminreviews", icon: "star-outline" as const },
+    { label: "Feedback", href: "/admin/tabs/feedback", icon: "chatbubble-ellipses-outline" as const },
+    { label: "Reviews", href: "/admin/tabs/reviews", icon: "star-outline" as const },
   ];
 
   return (
