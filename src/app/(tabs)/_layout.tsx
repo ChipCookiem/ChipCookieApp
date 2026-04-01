@@ -122,6 +122,22 @@ export default function TabsLayout() {
       />
 
       <Tabs.Screen
+        name="help-center"
+        options={{
+          href: null,
+          headerShown: false,
+        }}
+      />
+
+      <Tabs.Screen
+        name="account-settings"
+        options={{
+          href: null,
+          headerShown: false,
+        }}
+      />
+
+      <Tabs.Screen
         name="write-review"
         options={{
           href: null,
