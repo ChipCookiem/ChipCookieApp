@@ -154,7 +154,7 @@ useEffect(()=>{
             </Pressable>
 
 
-
+{/*
      <Pressable
                   style={styles.button}
                   onPress={()=>handleAnswered(f.id)}
@@ -162,6 +162,7 @@ useEffect(()=>{
             >
               <Text style={{color: "white", fontWeight: "600",}}>Mark as answered</Text>
             </Pressable>
+            */}
 
 
     <Pressable
@@ -230,7 +231,7 @@ useEffect(()=>{
     borderColor: "black",
     alignItems: "center",
     marginBottom: 30,
-    marginTop: 40,
+    marginTop: 20,
     justifyContent: 'center',
     alignSelf: 'center',
   },
@@ -313,7 +314,7 @@ useEffect(()=>{
     borderWidth: 0,
     borderColor: "black",
     marginBottom: 20,
-    marginTop: 40,
+    marginTop: -20,
     color: "#3E2418", 
 
   }, 

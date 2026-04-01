@@ -24,10 +24,10 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
     const [submitFeedback, setSubmitFeedback] = useState("");
     const [isSubmittingFeedback, setisSubmittingFeedback] = useState (false);
     const [val, setVal] = useState("");
-    const [help, setHelp] = useState([]);
+    const [help, setHelp] = useState<any[]>([]);
 
     
-
+  
 
 
   const handleSubmitFeedback = async () => {
@@ -77,6 +77,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
 
 
+
     const handleDelete = async (id: any)=>{
   const {error} = await supabase
     .from("help_feedback")
@@ -85,6 +86,8 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
     if(error){
       console.log("Error marking as complete.", error);
+    }else {
+    setHelp((prevHelp)=>prevHelp.filter((item)=>item.id !==id));
     }
   }
   
@@ -111,7 +114,6 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
      fetchHelp();
     }, []);
 
-
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }} edges={["top"]}>
       <View style={styles.topBar}>
@@ -122,6 +124,9 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
         >
           <Ionicons name="arrow-back" size={24} color={theme.primary} />
         </Pressable>
+
+
+
         <Text style={styles.topBarTitle}>Help</Text>
         <View style={styles.backBtn} />
       </View>
@@ -136,6 +141,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
             keyboardShouldPersistTaps="handled"
           >
             <View style={{ width: "100%", alignItems: "center" }}>
+
               <View style={styles.card1}>
                 <Text style={styles.title}>Help Center</Text>
                 <Text style={styles.subtext}>At ChipCookie we are always here to help!</Text>
@@ -150,7 +156,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
     </View>
 
     <View style={styles.bottomcard}>
-      <Text style={styles.title}>Want to ask a question or leave some feedback?</Text>
+      <Text style={styles.feedbacktitle}>Want to ask a question or leave some feedback?</Text>
       <Text style={styles.subtext}>Let us know below!</Text>
       
        <Text style={styles.labeltop}>Feedback</Text>
@@ -185,7 +191,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
            onPress={handleSubmitFeedback}
                               >
           <Text style={styles.labelone}>
-          { isSubmittingFeedback ? "Submiting....." : "Submit"}
+          { isSubmittingFeedback ? "Submit" : "Submit"}
            </Text>
            </Pressable>
       
@@ -207,7 +213,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
       onPress={()=>handleDelete(f.id)}
       
         >
-      <Text style={{color: "white", fontWeight: "600",}}>Delete</Text>
+      <Text style={{color: "white", fontWeight: "600"}}>Delete</Text>
       </Pressable>
       
           </View>
@@ -246,7 +252,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   topBarTitle: {
-    fontSize: 17,
+    fontSize: 20,
     fontWeight: "700",
     color: theme.text,
   },
@@ -255,17 +261,17 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
   title: {
-    alignItems: 'center',
-    fontSize: 22,
-    fontWeight: 700,
-    textAlign: 'center',
+    fontSize: 26,
+    fontWeight: 800,
+    color: "#3B2A1A",
   }, 
 
   subtext: {
     alignItems: 'center',
-    fontSize: 12,
+    fontSize: 14,
     marginBottom: 10,
     textAlign: 'center',
+    color: "#7A6A5A",
   },
 
   card: {
@@ -281,6 +287,15 @@ const styles = StyleSheet.create({
   subsection: {
     alignItems: 'flex-start',
     width: '100%'
+  },
+
+  feedbacktitle: {
+    fontSize: 20,
+    color: 'black',
+    textAlign: 'center',
+    marginTop: 0,
+    marginLeft: 15,
+    fontWeight: 700
   },
 
   subtitle: {
@@ -309,7 +324,7 @@ const styles = StyleSheet.create({
 
   bottomcard: {
     backgroundColor: "#f7efe3ff",
-    width: "85%",
+    width: "90%",
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
@@ -356,24 +371,24 @@ const styles = StyleSheet.create({
 
    FAQcard: {
     backgroundColor: "#f7efe3ff",
-    width: "85%",
+    width: "93%",
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: "#D0D0D0",
     alignItems: "center",
-    marginTop: 50,
+    marginTop: 0,
   },
 
     card1: {
-    backgroundColor: "#f7efe3ff",
-    width: "85%",
+    
+    width: "100%",
     padding: 18,
     borderRadius: 18,
-    borderWidth: 1,
+    borderWidth: 0,
     borderColor: "#D0D0D0",
-    alignItems: "center",
-    marginTop: 60,
+    alignItems: "flex-start",
+    marginTop: 0,
   },
 
 
@@ -386,7 +401,7 @@ const styles = StyleSheet.create({
 
    statuscard: {
     backgroundColor: "#f7efe3ff",
-    width: "85%",
+    width: "93%",
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
@@ -401,9 +416,12 @@ const styles = StyleSheet.create({
   },
   labelone: {
     color: "#FFF",
-    fontWeight: "600",
+    fontWeight: "700",
     marginTop: 10,
-    marginBottom: 4,
+    marginBottom: 6,
+
   },
+
+  header: { marginBottom: 24 },
 
 });

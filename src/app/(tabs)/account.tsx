@@ -37,6 +37,8 @@ export default function Account() {
       setReady(true);
     });
 
+   
+
     return () => {
       mounted = false;
       sub.subscription.unsubscribe();
@@ -54,6 +56,11 @@ export default function Account() {
     return <Welcome />;
   }
 
+   const menuItems = [
+    { label: "Help/Feedack", href: "/help", icon: "chatbubble-ellipses-outline" as const },
+    { label: "Account Settings", href: "/accountsettings", icon: "person" as const },
+  ];
+
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <ScrollView
@@ -68,12 +75,15 @@ export default function Account() {
           <Text style={styles.subtitle}>Manage your profile and preferences</Text>
         </View>
 
+
+{/*
            <Pressable 
          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
          onPress={() => router.push("/accountsettings")}
         >
           <Text style={styles.logoutText}>Account</Text>
         </Pressable>
+        
 
         <Pressable 
           style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
@@ -81,6 +91,22 @@ export default function Account() {
         >
           <Text style={styles.logoutText}>Help</Text>
         </Pressable>
+        */}
+
+        <View style={styles.card}>
+                  {menuItems.map((item) => (
+                    <Pressable
+                      key={item.href}
+                      style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}
+                      onPress={() => router.push(item.href as any)}
+                    >
+                      <Ionicons name={item.icon} size={22} color={theme.primary} />
+                      <Text style={styles.menuLabel}>{item.label}</Text>
+                      <Ionicons name="chevron-forward" size={20} color={theme.textMuted} />
+                    </Pressable>
+                  ))}
+                </View>
+        
 
         <Pressable
           style={({ pressed }) => [styles.logoutBtn, pressed && { opacity: 0.9 }]}
@@ -162,4 +188,33 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginBottom: 28, 
   },
+  
+   card: {
+    backgroundColor: theme.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.border,
+    overflow: "hidden",
+    marginBottom: 24,
+  },
+
+   menuRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    gap: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.border,
+  },
+  menuRowPressed: {
+    opacity: 0.85,
+  },
+  menuLabel: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: "600",
+    color: theme.text,
+  },
+
 });

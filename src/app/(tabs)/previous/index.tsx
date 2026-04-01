@@ -730,7 +730,7 @@ export default function PreviousOrdersScreen() {
             </Pressable>
 
 
-
+          {selectedOrder?.status==="completed"&&(
           <Pressable
               onPress={()=>{
                 closeSheet();
@@ -754,6 +754,7 @@ export default function PreviousOrdersScreen() {
                 Leave a Review
               </Text>
             </Pressable>
+            )}
 
 
             <Pressable
