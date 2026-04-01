@@ -44,11 +44,13 @@ const handleFeedback = async () => {
         Alert.alert("Error sumbitting feedback. Please try again later");
       }
         else{
-          Alert.alert("Feedback submitted!");
-          setReply((prev: any) => ({
+          Alert.alert("Message sent!");
+          setReplies((prev: any) => ({
             ...prev, 
             [id]: "",
           }));
+          
+          handleFeedback();
         }
  }
 

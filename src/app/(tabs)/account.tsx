@@ -57,7 +57,7 @@ export default function Account() {
   }
 
    const menuItems = [
-    { label: "Help/Feedack", href: "/help", icon: "chatbubble-ellipses-outline" as const },
+    { label: "Help/Feedback", href: "/help", icon: "chatbubble-ellipses-outline" as const },
     { label: "Account Settings", href: "/accountsettings", icon: "person" as const },
   ];
 
