@@ -1,7 +1,7 @@
 import { capitalize, formatPrice } from '@/lib/textFormatting';
 
 describe('Text formatting unit tests', () => { 
-    test("Capitalize text funtion - each word in a sentence is capitalized", () => {
+    test("Capitalize text function - each word in a sentence is capitalized", () => {
         expect(capitalize("hello world")).toBe("Hello World");
     });
 
