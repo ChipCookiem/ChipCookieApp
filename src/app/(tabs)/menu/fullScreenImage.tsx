@@ -8,7 +8,7 @@ export default function fullScreenImage() {
   return (
     <ImageBackground 
       source={{uri: uri}} 
-      style={{flex: 1}} 
+      style={{flex: 1, backgroundColor: "white", width: "auto", height: "65%"}} 
       resizeMode="contain"
     />
   )

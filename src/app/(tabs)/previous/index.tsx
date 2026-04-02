@@ -34,7 +34,7 @@ type OrderItem = {
   is_active: boolean;
   is_deleted: boolean;
 };
-type Order = {
+export type Order = {
   id: string;
   placedAt: string;
   items: OrderItem[];
@@ -512,7 +512,7 @@ export default function PreviousOrdersScreen() {
                   </Text>
                 </View>
               </View>
-              { order.status !== 'cancelled' &&
+              { order.status === 'pending' &&
                   <Pressable style={{
                     marginLeft: 'auto', 
                     justifyContent: 'center',

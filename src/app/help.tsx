@@ -37,13 +37,6 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
   const WordCount = feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length;
 
-
-      if(WordCount<5){
-      Alert.alert("You must type a minimum of 5 words.")
-      return;
-
-      }
-
       if(WordCount>=50){
       Alert.alert("You can type a maxiumum of 6 words.")
       return;
@@ -178,7 +171,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
           <Text style={{ textAlign: 'center'}}>  Word count: {feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length}{'\n'}</Text>
 
           <Text style={{ textAlign: 'center'}}> 
-          A minimum of 5 words is required {'\n'} and a maximum of 50 words.</Text>
+          Feedback cannot exceed 50 words.</Text>
 
           <TextInput value={val}onChangeText={(handleSubmitFeedback)} />
 
