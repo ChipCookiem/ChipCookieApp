@@ -29,8 +29,8 @@ const handleMenuItems = async () => {
 
 const handleReviews = async () => {
     const {data, error}: {data: any, error: any}=await supabase
-        .from("reviews")
-        .select("*, users_table(email, first_name, last_name))")
+        .from("reviews_with_users")
+        .select("*")
         .eq("status", "approved")
         .order("created_at", { ascending: false});
 
@@ -76,7 +76,7 @@ useEffect(()=>{
     {reviews.map((f:any)=>(
 
     <View key={f.id} style={{padding: 12, borderRadius: 10, backgroundColor: "#F3E7D3", gap: 8}}>  
-      <Text style={styles.name}>{f.users_table.first_name} {f.users_table.last_name}</Text>
+      <Text style={styles.name}>{f.first_name} {f.last_name}</Text>
       <Text>Favorite Item: {f.item}</Text>
       <Text>Rating: {f.rating}/5</Text>
       <Text>Feedback: {f.feedback}</Text>
