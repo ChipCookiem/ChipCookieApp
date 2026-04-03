@@ -243,6 +243,7 @@ export default function OrdersScreen() {
         placeholderTextColor={"#7A6A5A"}
         autoCorrect={true}
         style={styles.input}
+        testID="search-bar"
       />
       <View style={styles.topBar}>
         <SelectList 
@@ -278,6 +279,7 @@ export default function OrdersScreen() {
       <FlatList
         data={orders}
         keyExtractor={(item) => item.id.toString()}
+        testID="orders-list"
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
         ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first. Tap an order to change its status.</Text>}
@@ -297,14 +299,14 @@ export default function OrdersScreen() {
 
           return (
             <View style={styles.card}>
-              <Pressable onPress={() => handleChangeOrderStatus(item)}>
+              <Pressable onPress={() => handleChangeOrderStatus(item)} testID={`order-${item.id}-card`}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.orderId}>Order #{item.id}</Text>
                   <View style={
                     //determine pill styling based on order status being cancelled
                     [styles.statusPill, {backgroundColor: determinStatusColor(item)}]
                     }>
-                    <Text style={styles.statusTextPill}>{item.status ?? "pending"}</Text>
+                    <Text style={styles.statusTextPill} testID={`order-${item.id}-status`}>{item.status ?? "pending"}</Text>
                   </View>
                 </View>
 
