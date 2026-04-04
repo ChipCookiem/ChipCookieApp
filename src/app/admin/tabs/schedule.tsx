@@ -133,6 +133,42 @@ export default function AdminScheduleScreen() {
     ]);
   }
 
+  const activePicker = showStartDate
+    ? "startDate"
+    : showStartTime
+      ? "startTime"
+      : showEndDate
+        ? "endDate"
+        : showEndTime
+          ? "endTime"
+          : null;
+
+  const pickerMode =
+    activePicker === "startDate" || activePicker === "endDate" ? "date" : "time";
+  const pickerValue =
+    activePicker === "startDate" || activePicker === "startTime"
+      ? draftStart
+      : draftEnd;
+
+  function closeAllPickers() {
+    setShowStartDate(false);
+    setShowStartTime(false);
+    setShowEndDate(false);
+    setShowEndTime(false);
+  }
+
+  function applyPickedDate(base: Date, picked: Date) {
+    const next = new Date(base);
+    next.setFullYear(picked.getFullYear(), picked.getMonth(), picked.getDate());
+    return next;
+  }
+
+  function applyPickedTime(base: Date, picked: Date) {
+    const next = new Date(base);
+    next.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
+    return next;
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView
@@ -259,13 +295,29 @@ export default function AdminScheduleScreen() {
             </Pressable>
           </View>
         </View>
-        <Modal visible={showEndDate} transparent animationType="fade">
-          <Pressable
-            style={styles.modalOverlay}
-            onPress={() => setShowEndDate(false)}
-          >
-            <Pressable style={styles.pickerCard} onPress={(e) => e.stopPropagation()}>
-              <Text style={styles.pickerTitle}>Closed End – Date</Text>
+        <Modal
+          visible={!!activePicker}
+          transparent
+          animationType="fade"
+          onRequestClose={closeAllPickers}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.pickerCardModal}>
+              <Text style={styles.pickerTitle}>
+                {activePicker === "startDate"
+                  ? "Closed Start - Date"
+                  : activePicker === "startTime"
+                    ? "Closed Start - Time"
+                    : activePicker === "endDate"
+                      ? "Closed End - Date"
+                      : "Closed End - Time"}
+              </Text>
+              {pickerMode === "time" ? (
+                <Text style={styles.pickerHint}>
+                  Pick hour, minute, and AM/PM, then tap Done.
+                </Text>
+              ) : null}
+
               <DateTimePicker
                 value={draftEnd}
                 mode="date"
@@ -311,14 +363,14 @@ export default function AdminScheduleScreen() {
                   }
                 }}
               />
-              <Pressable
-                style={styles.doneBtn}
-                onPress={() => setShowEndTime(false)}
-              >
-                <Text style={styles.doneBtnText}>Done</Text>
-              </Pressable>
-            </Pressable>
-          </Pressable>
+
+              {Platform.OS === "ios" ? (
+                <Pressable style={styles.doneBtn} onPress={closeAllPickers}>
+                  <Text style={styles.doneBtnText}>Done</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
         </Modal>
 
         <TextInput
@@ -482,19 +534,25 @@ const styles = StyleSheet.create({
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(0,0,0,0.35)",
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
   },
   pickerCard: {
+  pickerCardModal: {
     backgroundColor: theme.card,
     borderRadius: 20,
     borderWidth: 1.5,
     borderColor: theme.border,
     padding: 20,
-    minWidth: 280,
+    width: "100%",
+    maxWidth: 420,
     alignItems: "center",
+  },
+  nativePicker: {
+    width: "100%",
+    minHeight: 200,
   },
   pickerTitle: {
     fontSize: 18,

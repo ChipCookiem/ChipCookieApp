@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MenuItemRow } from '.';
 
-export default function itemDetails() {
+export default function ItemDetails() {
   const { id } = useLocalSearchParams();
   const [item, setItem] = useState<MenuItemRow | null>(null);
   const [quantity, setQuantity] = useState<number>(0);
@@ -104,7 +104,7 @@ export default function itemDetails() {
 
        <Pressable 
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push("/cookiereviews")}
+          onPress={() => router.push("/cookiereviews" as any)}
         >
           <Text style={styles.buttonText}>Reviews</Text>
         </Pressable>

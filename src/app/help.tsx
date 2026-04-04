@@ -21,7 +21,6 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
   const KeyboardAvoidingComponent = () => {
     const [feedback, setFeedback] = useState("");
-    const [submitFeedback, setSubmitFeedback] = useState("");
     const [isSubmittingFeedback, setisSubmittingFeedback] = useState (false);
     const [val, setVal] = useState("");
     const [help, setHelp] = useState<any[]>([]);
@@ -29,6 +28,26 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
     
   
 
+
+  const fetchHelp = async () => {
+    const { data: {user}}= await supabase.auth.getUser();
+
+    if (!user){
+      setHelp([]);
+      return;
+    }
+    const {data, error}: {data: any, error: any}=await supabase
+          .from("help_feedback")
+          .select("*")
+          .eq ("user_id", user.id)
+          .order("created_at", { ascending: false });
+  
+    if (error){
+      console.log("Error fetching feedback", error);
+    } else {
+      setHelp(data ?? []);
+    }
+  };
 
   const handleSubmitFeedback = async () => {
 
@@ -38,7 +57,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
   const WordCount = feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length;
 
       if(WordCount>=50){
-      Alert.alert("You can type a maxiumum of 6 words.")
+      Alert.alert("You can type a maximum of 50 words.")
       return;
 
       }
@@ -48,6 +67,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
     if (!user){
       Alert.alert("You must be logged in to sumbit feedback.");
+      setisSubmittingFeedback(false);
       return;
     }
     const {error} = await supabase 
@@ -64,8 +84,10 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
       }
         else{
           Alert.alert("Feedback submitted!");
-          setFeedback("")
+          setFeedback("");
+          await fetchHelp();
         }
+      setisSubmittingFeedback(false);
       };
 
 
@@ -85,25 +107,6 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
   }
   
       useEffect(()=>{
-        const fetchHelp= async ()=> {
-        
-        const {data: {user}}= await supabase.auth.getUser();
-
-        if (!user){
-          <Text>No Status to show.</Text>
-          return;
-        }
-        const {data, error}: {data: any, error: any}=await supabase
-             .from("help_feedback")
-             .select("*")
-             .eq ("user_id", user.id)
-     
-             if (error){
-              console.log("Error fetching feedback", error);
-             } else {
-                 setHelp(data);
-             }
-     };
      fetchHelp();
     }, []);
 
@@ -172,9 +175,6 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
           <Text style={{ textAlign: 'center'}}> 
           Feedback cannot exceed 50 words.</Text>
-
-          <TextInput value={val}onChangeText={(handleSubmitFeedback)} />
-
 
         </View>
 

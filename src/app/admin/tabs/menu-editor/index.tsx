@@ -1,17 +1,14 @@
 import MenuItemCard from "@/src/components/menu-item-card";
 import { Ionicons } from "@expo/vector-icons";
-import { router, Stack } from "expo-router";
 import { useState } from "react";
 import {
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { MenuItem, useAdminContext } from "../../../../context/adminContext";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 export default function MenuEditor() {
   const [search, setSearch] = useState<string>("");
@@ -23,7 +20,7 @@ export default function MenuEditor() {
       </View>
     );
   }
-  const { items, setItems } = ctx;
+  const { items } = ctx;
 
   if (!items) {
     return (
