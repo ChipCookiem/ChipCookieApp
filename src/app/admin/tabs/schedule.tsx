@@ -209,6 +209,67 @@ export default function AdminScheduleScreen() {
             </Pressable>
           </View>
         </View>
+        <Modal visible={showStartDate} transparent animationType="fade">
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setShowStartDate(false)}
+          >
+            <Pressable style={styles.pickerCard} onPress={(e) => e.stopPropagation()}>
+              <Text style={styles.pickerTitle}>Closed Start – Date</Text>
+              <DateTimePicker
+                value={draftStart}
+                mode="date"
+                display={Platform.OS === "ios" ? "inline" : "default"}
+                themeVariant="light"
+                textColor={theme.brownDark}
+                onChange={(_, d) => {
+                  if (d) {
+                    const next = new Date(draftStart);
+                    next.setFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+                    setDraftStart(next);
+                  }
+                }}
+              />
+              <Pressable
+                style={styles.doneBtn}
+                onPress={() => setShowStartDate(false)}
+              >
+                <Text style={styles.doneBtnText}>Done</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+        <Modal visible={showStartTime} transparent animationType="fade">
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setShowStartTime(false)}
+          >
+            <Pressable style={styles.pickerCard} onPress={(e) => e.stopPropagation()}>
+              <Text style={styles.pickerTitle}>Closed Start – Time</Text>
+              <Text style={styles.pickerHint}>Pick hour, minute, and AM/PM — then tap Done.</Text>
+              <DateTimePicker
+                value={draftStart}
+                mode="time"
+                display="spinner"
+                themeVariant="light"
+                textColor={theme.brownDark}
+                onChange={(_, d) => {
+                  if (d) {
+                    const next = new Date(draftStart);
+                    next.setHours(d.getHours(), d.getMinutes(), 0, 0);
+                    setDraftStart(next);
+                  }
+                }}
+              />
+              <Pressable
+                style={styles.doneBtn}
+                onPress={() => setShowStartTime(false)}
+              >
+                <Text style={styles.doneBtnText}>Done</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
 
         <View style={styles.inputBtn}>
           <Text style={styles.inputLabel}>Closed End</Text>
@@ -258,41 +319,47 @@ export default function AdminScheduleScreen() {
               ) : null}
 
               <DateTimePicker
-                value={pickerValue}
-                mode={pickerMode}
-                display={
-                  pickerMode === "date"
-                    ? Platform.OS === "ios"
-                      ? "inline"
-                      : "default"
-                    : Platform.OS === "ios"
-                      ? "spinner"
-                      : "default"
-                }
-                style={styles.nativePicker}
+                value={draftEnd}
+                mode="date"
+                display={Platform.OS === "ios" ? "inline" : "default"}
                 themeVariant="light"
                 textColor={theme.brownDark}
-                onChange={(event, picked) => {
-                  if (Platform.OS === "android") {
-                    if (event.type !== "set" || !picked) {
-                      closeAllPickers();
-                      return;
-                    }
+                onChange={(_, d) => {
+                  if (d) {
+                    const next = new Date(draftEnd);
+                    next.setFullYear(d.getFullYear(), d.getMonth(), d.getDate());
+                    setDraftEnd(next);
                   }
-                  if (!picked) return;
-
-                  if (activePicker === "startDate") {
-                    setDraftStart(applyPickedDate(draftStart, picked));
-                  } else if (activePicker === "startTime") {
-                    setDraftStart(applyPickedTime(draftStart, picked));
-                  } else if (activePicker === "endDate") {
-                    setDraftEnd(applyPickedDate(draftEnd, picked));
-                  } else {
-                    setDraftEnd(applyPickedTime(draftEnd, picked));
-                  }
-
-                  if (Platform.OS === "android") {
-                    closeAllPickers();
+                }}
+              />
+              <Pressable
+                style={styles.doneBtn}
+                onPress={() => setShowEndDate(false)}
+              >
+                <Text style={styles.doneBtnText}>Done</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+        <Modal visible={showEndTime} transparent animationType="fade">
+          <Pressable
+            style={styles.modalOverlay}
+            onPress={() => setShowEndTime(false)}
+          >
+            <Pressable style={styles.pickerCard} onPress={(e) => e.stopPropagation()}>
+              <Text style={styles.pickerTitle}>Closed End – Time</Text>
+              <Text style={styles.pickerHint}>Pick hour, minute, and AM/PM — then tap Done.</Text>
+              <DateTimePicker
+                value={draftEnd}
+                mode="time"
+                display="spinner"
+                themeVariant="light"
+                textColor={theme.brownDark}
+                onChange={(_, d) => {
+                  if (d) {
+                    const next = new Date(draftEnd);
+                    next.setHours(d.getHours(), d.getMinutes(), 0, 0);
+                    setDraftEnd(next);
                   }
                 }}
               />

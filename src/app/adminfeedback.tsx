@@ -52,11 +52,13 @@ const handleFeedback = async () => {
         Alert.alert("Error sumbitting feedback. Please try again later");
       }
         else{
-          Alert.alert("Feedback submitted!");
-          setReply((prev: any) => ({
+          Alert.alert("Message sent!");
+          setReplies((prev: any) => ({
             ...prev, 
             [id]: "",
           }));
+          
+          handleFeedback();
         }
  }
 
@@ -100,7 +102,7 @@ useEffect(()=>{
         <View style={styles.topBar}>
           <Pressable
             style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-            onPress={() => router.back()}
+            onPress={() => router.replace("/admin/tabs/account")}
             hitSlop={12}
           >
             <Ionicons name="arrow-back" size={24} color={theme.primary} />
@@ -117,7 +119,6 @@ useEffect(()=>{
     <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
    
     <Text style ={{fontWeight: "bold"}}>Feedback: </Text>
-    <Text>Email: {f.email}</Text>
 
     <Text>Created at: {new Date(f.created_at).toLocaleString()}</Text>
     
@@ -162,7 +163,7 @@ useEffect(()=>{
             </Pressable>
 
 
-
+{/*
      <Pressable
                   style={styles.button}
                   onPress={()=>handleAnswered(f.id)}
@@ -170,6 +171,7 @@ useEffect(()=>{
             >
               <Text style={{color: "white", fontWeight: "600",}}>Mark as answered</Text>
             </Pressable>
+            */}
 
 
     <Pressable
@@ -238,7 +240,7 @@ useEffect(()=>{
     borderColor: "black",
     alignItems: "center",
     marginBottom: 30,
-    marginTop: 40,
+    marginTop: 20,
     justifyContent: 'center',
     alignSelf: 'center',
   },
@@ -321,7 +323,7 @@ useEffect(()=>{
     borderWidth: 0,
     borderColor: "black",
     marginBottom: 20,
-    marginTop: 40,
+    marginTop: -20,
     color: "#3E2418", 
 
   }, 

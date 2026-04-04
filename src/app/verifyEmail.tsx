@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useLocalSearchParams } from "expo-router";
+import ResetPassword from "./reset-password";
 
 export default function VerifyEmail() {
   const { email, access_token, error_code, token_hash, type, message } =
@@ -38,6 +39,11 @@ export default function VerifyEmail() {
     Boolean(hashParams.get("new_email")) ||
     resolvedMessage.includes("confirm link sent to the other email") ||
     resolvedMessage.includes("confirmation link accepted");
+  const isRecoveryFlow = resolvedType === "recovery";
+
+  if (isRecoveryFlow) {
+    return <ResetPassword />;
+  }
 
   return (
     <View style={styles.screen}>

@@ -80,6 +80,22 @@ export default function AdminTabsLayout() {
             ),
           }}
         />
+
+        <Tabs.Screen
+          name="feedback"
+          options={{
+            href: null,
+            headerShown: false,
+          }}
+        />
+
+        <Tabs.Screen
+          name="reviews"
+          options={{
+            href: null,
+            headerShown: false,
+          }}
+        />
       </Tabs>
   );
 }

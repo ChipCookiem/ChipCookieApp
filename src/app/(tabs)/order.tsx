@@ -110,19 +110,18 @@ export default function OrderScreen() {
     setSubmitting(true);
 
     const sessionResult = await getSessionSafe();
-    const sessionData = sessionResult.data;
-    const sessionError = "error" in sessionResult ? sessionResult.error : null;
+    const sessionUser = sessionResult.data.session?.user;
 
-    if (sessionError || !sessionData.session?.user) {
+    if (!sessionUser) {
       setSubmitting(false);
       Alert.alert("Sign in required", "Please sign in to place an order.");
       return;
     }
 
-    const userId = sessionData.session.user.id;
+    const userId = sessionUser.id;
     const pushToken =
-      typeof sessionData.session.user.user_metadata?.expo_push_token === "string"
-        ? sessionData.session.user.user_metadata.expo_push_token
+      typeof sessionUser.user_metadata?.expo_push_token === "string"
+        ? sessionUser.user_metadata.expo_push_token
         : null;
 
     const { data: order, error: orderError } = await supabase

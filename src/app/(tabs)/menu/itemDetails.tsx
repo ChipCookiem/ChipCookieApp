@@ -88,8 +88,8 @@ export default function ItemDetails() {
         <Text style={styles.price}>${formatPrice(item.price)}</Text>
         
         {/* add to cart button */}
-        <Pressable style={[styles.button, styles.addToCart]} onPress={() => handlebutton()}>
-            <Text style={styles.buttonText}>Add to cart</Text>
+        <Pressable style={[styles.button, styles.addToCart, , quantity === 0 && {backgroundColor: "#B8A690"}]} onPress={() => handlebutton()}>
+            <Text style={[styles.buttonText]}>Add to cart</Text>
         </Pressable>
       </View> 
       {/* end header */}

@@ -1,8 +1,8 @@
 import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
+import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import React, { useState } from 'react';
-import * as Linking from "expo-linking";
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from "react-native-safe-area-context";
 const theme = {
@@ -63,6 +63,8 @@ export default function Account_Settings() {
         });
         setIsChangingEmail(false);
     }
+   
+
   async function handlenewPassword() {
     if (!password || !newPassword || !confirmnewPassword) {
       Alert.alert("Missing fields", "Please fill in all password fields.");
@@ -98,7 +100,7 @@ export default function Account_Settings() {
       <View style={styles.topBar}>
         <Pressable
           style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-          onPress={() => router.back()}
+          onPress={() => router.replace("/(tabs)/account")}
           hitSlop={12}
         >
           <Ionicons name="arrow-back" size={24} color={theme.primary} />

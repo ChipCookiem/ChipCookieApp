@@ -1,10 +1,12 @@
 import { isAdminEmail } from "@/lib/admin";
 import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
+import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -17,6 +19,7 @@ export default function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const [sendingReset, setSendingReset] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
   async function handleSignIn() {
@@ -59,6 +62,40 @@ export default function SignIn() {
     }
 
     router.replace("/(tabs)/menu");
+  }
+
+  async function handleForgotPassword() {
+    const trimmedEmail = email.trim();
+    if (!trimmedEmail) {
+      Alert.alert("Enter email", "Type your email first, then tap Forgot password.");
+      return;
+    }
+
+    setSendingReset(true);
+    const configuredRedirect =
+      process.env.EXPO_PUBLIC_PASSWORD_RESET_REDIRECT_URL?.trim();
+    const fallbackRedirect =
+      Platform.OS === "web"
+        ? Linking.createURL("/reset-password")
+        : __DEV__
+          ? "http://localhost:8081/reset-password"
+          : "chipcookie://reset-password";
+    const redirectTo = configuredRedirect || fallbackRedirect;
+
+    const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
+      redirectTo,
+    });
+    setSendingReset(false);
+
+    if (error) {
+      Alert.alert("Could not send reset link", error.message);
+      return;
+    }
+
+    Alert.alert(
+      "Check your email",
+      "If an account exists for this email, we sent a password reset link.",
+    );
   }
 
   return (
@@ -106,6 +143,11 @@ export default function SignIn() {
             />
           </Pressable>
         </View>
+        <Pressable onPress={handleForgotPassword} disabled={sendingReset}>
+          <Text style={styles.forgotLink}>
+            {sendingReset ? "Sending reset link..." : "Forgot password?"}
+          </Text>
+        </Pressable>
 
         <Pressable
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
@@ -186,6 +228,12 @@ const styles = StyleSheet.create({
   link: {
     textAlign: "center",
     marginTop: 14,
+    color: "#6B3F1D",
+    fontWeight: "700",
+  },
+  forgotLink: {
+    textAlign: "left",
+    marginTop: 8,
     color: "#6B3F1D",
     fontWeight: "700",
   },

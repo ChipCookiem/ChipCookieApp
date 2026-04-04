@@ -91,7 +91,7 @@ useEffect(()=>{
         <View style={styles.topBar}>
           <Pressable
             style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-            onPress={() => router.back()}
+            onPress={() => router.replace("/admin/tabs/account")}
             hitSlop={12}
           >
             <Ionicons name="arrow-back" size={24} color={theme.primary} />
@@ -198,7 +198,7 @@ useEffect(()=>{
     borderWidth: 0,
     borderColor: "black",
     marginBottom: -30,
-    marginTop: 40,
+    marginTop: -20,
     color: "#3E2418", 
 
 
@@ -235,13 +235,14 @@ useEffect(()=>{
   },
 
      button: {
-    backgroundColor: "#6B3F1D",
+    backgroundColor:  "#3E2418",
     borderRadius: 10,
     paddingVertical: 14,
     marginTop: 18,
     alignItems: "center",
     marginRight: 30,
     marginLeft: 30,
+
   },
 
   subtextbottom: {
