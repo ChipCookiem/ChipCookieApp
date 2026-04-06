@@ -1,6 +1,6 @@
 import { adminEmails } from "@/lib/admin";
 import { determinStatusColor } from "@/lib/orderStatusChanges";
-import { supabase } from "@/lib/supabase";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
@@ -128,7 +128,7 @@ export default function PreviousOrdersScreen() {
     setErrorMessage(null);
 
     const { data: sessionData, error: sessionError } =
-      await supabase.auth.getSession();
+      await getSessionSafe();
 
     if (sessionError || !sessionData.session?.user) {
       setOrders([]);
