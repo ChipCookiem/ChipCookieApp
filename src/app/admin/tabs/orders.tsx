@@ -18,7 +18,7 @@ type OrderItemRow = {
   unit_price: number | null;
   menu_items?: Array<{
     name: string | null;
-  } | { name: string | null }[] | null;
+  }> | null;
 };
 
 export type OrderRow = {

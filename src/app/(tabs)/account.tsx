@@ -45,11 +45,6 @@ export default function Account() {
     };
   }, []);
 
-  const menuItems = [
-    { label: "Account settings", icon: "settings-outline" as const, href: "/accountsettings" },
-    { label: "Help", icon: "help-circle-outline" as const, href: "/help" },
-  ];
-
   async function handleLogout() {
     await supabase.auth.signOut();
     router.replace("/(tabs)/account");
