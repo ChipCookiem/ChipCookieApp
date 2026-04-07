@@ -138,6 +138,7 @@ export default function ItemDetails() {
             router.push({
               pathname: '/menu/fullScreenImage',
               params: {
+                itemId: String(item.id),
                 uri: item.nutrition_label_url,
                 cookieName: item.name,
               },

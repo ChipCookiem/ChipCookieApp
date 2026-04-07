@@ -28,6 +28,7 @@ export type MenuItemRow = {
   item_image_url: string | undefined;
   is_active: boolean | null;
   nutrition_label_url: string | undefined;
+  nutrition_data?: Record<string, string | number | null> | null;
 };
 
 export default function MenuScreen() {
@@ -44,7 +45,7 @@ export default function MenuScreen() {
     const loadMenu = async () => {
       const { data, error } = await supabase
         .from("menu_items")
-        .select("id,name,description,price,item_image_url,nutrition_label_url,is_active")
+        .select("id,name,description,price,item_image_url,nutrition_label_url,nutrition_data,is_active")
         .eq("is_active", true)
         .eq("is_deleted", false)
         .order("id", { ascending: true });

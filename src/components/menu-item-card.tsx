@@ -3,7 +3,7 @@ import React from 'react'
 import { deleteItem } from '../context/adminContext';
 import { router } from 'expo-router';
 
-export default function MenuItemCard(props: {name: string, src: string, id: number, nutritionLabel: string, price: number, isActive: boolean}) {
+export default function MenuItemCard(props: {name: string, src: string, id: number, nutritionLabel: string | null, price: number, isActive: boolean}) {
   const {name, src, id, nutritionLabel, price, isActive} = props;
 
   

@@ -1,32 +1,88 @@
 import { Ionicons } from "@expo/vector-icons";
-import React from "react";
+import { supabase } from "@/lib/supabase";
+import React, { useEffect, useMemo, useState } from "react";
 import { router, useLocalSearchParams } from "expo-router";
 import { Image, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+type NutritionData = {
+  serving_size?: string | null;
+  servings_per_recipe?: number | string | null;
+  calories?: number | string | null;
+  total_fat?: string | null;
+  saturated_fat?: string | null;
+  trans_fat?: string | null;
+  cholesterol?: string | null;
+  sodium?: string | null;
+  total_carbohydrates?: string | null;
+  dietary_fiber?: string | null;
+  total_sugars?: string | null;
+  added_sugars?: string | null;
+};
+
 export default function FullScreenImage() {
-  const params = useLocalSearchParams<{ uri?: string; cookieName?: string }>();
+  const params = useLocalSearchParams<{
+    uri?: string;
+    cookieName?: string;
+    itemId?: string;
+  }>();
   const uri = typeof params.uri === "string" ? params.uri : "";
   const cookieName = typeof params.cookieName === "string" ? params.cookieName : "";
-  const normalizedName = cookieName.toLowerCase().replace(/\s+/g, " ").trim();
-  const isCookiesAndCreamSmore =
-    normalizedName.includes("cookies") &&
-    normalizedName.includes("cream") &&
-    normalizedName.includes("smore");
+  const itemId =
+    typeof params.itemId === "string" && params.itemId.length > 0
+      ? Number(params.itemId)
+      : NaN;
+  const [nutritionData, setNutritionData] = useState<NutritionData | null>(null);
+  const [loadingNutrition, setLoadingNutrition] = useState(true);
 
-  if (isCookiesAndCreamSmore) {
-    const nutritionRows = [
-      { label: "Total Fat", value: "30.7 g" },
-      { label: "Saturated Fat", value: "12.5 g" },
-      { label: "Trans Fat", value: "0.4 g" },
-      { label: "Cholesterol", value: "48 mg" },
-      { label: "Sodium", value: "350 mg" },
-      { label: "Total Carbohydrates", value: "70.3 g" },
-      { label: "Dietary Fiber", value: "3.6 g" },
-      { label: "Total Sugars", value: "42 g" },
-      { label: "Added Sugars", value: "40 g" },
-    ];
+  useEffect(() => {
+    let mounted = true;
 
+    async function loadNutritionData() {
+      if (!Number.isFinite(itemId)) {
+        if (mounted) {
+          setNutritionData(null);
+          setLoadingNutrition(false);
+        }
+        return;
+      }
+
+      const { data } = await supabase
+        .from("menu_items")
+        .select("nutrition_data")
+        .eq("id", itemId)
+        .single();
+
+      if (!mounted) return;
+      setNutritionData((data?.nutrition_data as NutritionData | null) ?? null);
+      setLoadingNutrition(false);
+    }
+
+    void loadNutritionData();
+    return () => {
+      mounted = false;
+    };
+  }, [itemId]);
+
+  const nutritionRows = useMemo(() => {
+    if (!nutritionData) return [];
+    return [
+      { label: "Total Fat", value: nutritionData.total_fat },
+      { label: "Saturated Fat", value: nutritionData.saturated_fat },
+      { label: "Trans Fat", value: nutritionData.trans_fat },
+      { label: "Cholesterol", value: nutritionData.cholesterol },
+      { label: "Sodium", value: nutritionData.sodium },
+      { label: "Total Carbohydrates", value: nutritionData.total_carbohydrates },
+      { label: "Dietary Fiber", value: nutritionData.dietary_fiber },
+      { label: "Total Sugars", value: nutritionData.total_sugars },
+      { label: "Added Sugars", value: nutritionData.added_sugars },
+    ].filter((row) => !!row.value);
+  }, [nutritionData]);
+
+  const hasStructuredNutrition =
+    !!nutritionData && !!nutritionData.calories && nutritionRows.length > 0;
+
+  if (hasStructuredNutrition) {
     return (
       <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
         <View style={styles.topBar}>
@@ -44,16 +100,20 @@ export default function FullScreenImage() {
         <ScrollView contentContainerStyle={styles.content}>
           <View style={styles.card}>
             <Text style={styles.labelTitle}>Nutrition Facts</Text>
-            <Text style={styles.cookieName}>Cookies & Cream Smore</Text>
+            <Text style={styles.cookieName}>{cookieName || "Cookie"}</Text>
 
             <View style={styles.ruleThick} />
-            <Text style={styles.metaText}>Serving size: 1 cookie (100 g)</Text>
-            <Text style={styles.metaText}>Servings per recipe: 10</Text>
+            <Text style={styles.metaText}>
+              Serving size: {nutritionData.serving_size || "1 cookie"}
+            </Text>
+            <Text style={styles.metaText}>
+              Servings per recipe: {nutritionData.servings_per_recipe || "—"}
+            </Text>
             <View style={styles.rule} />
 
             <View style={styles.calorieRow}>
               <Text style={styles.caloriesLabel}>Calories</Text>
-              <Text style={styles.caloriesValue}>578</Text>
+              <Text style={styles.caloriesValue}>{nutritionData.calories}</Text>
             </View>
 
             <View style={styles.ruleThick} />
@@ -69,10 +129,6 @@ export default function FullScreenImage() {
                 <Text style={styles.nutrientValue}>{row.value}</Text>
               </View>
             ))}
-
-            <Text style={styles.footnote}>
-              Example of how a non-image nutrition label can look in-app.
-            </Text>
           </View>
         </ScrollView>
       </SafeAreaView>
@@ -92,7 +148,18 @@ export default function FullScreenImage() {
         <Text style={styles.topBarTitle}>Nutrition label</Text>
         <View style={styles.backBtn} />
       </View>
-      <Image source={{ uri }} style={styles.imageLabel} resizeMode="contain" />
+      {uri ? (
+        <Image source={{ uri }} style={styles.imageLabel} resizeMode="contain" />
+      ) : (
+        <View style={styles.emptyFallback}>
+          <Text style={styles.emptyFallbackTitle}>Nutrition label unavailable</Text>
+          <Text style={styles.emptyFallbackText}>
+            {loadingNutrition
+              ? "Loading nutrition information..."
+              : "No nutrition form data or image was found for this item yet."}
+          </Text>
+        </View>
+      )}
     </SafeAreaView>
   );
 }
@@ -228,5 +295,23 @@ const styles = StyleSheet.create({
   imageLabel: {
     flex: 1,
     width: "100%",
+  },
+  emptyFallback: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    paddingHorizontal: 24,
+    gap: 10,
+  },
+  emptyFallbackTitle: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#3B2A1A",
+  },
+  emptyFallbackText: {
+    fontSize: 14,
+    color: "#7A6A5A",
+    textAlign: "center",
+    lineHeight: 20,
   },
 });

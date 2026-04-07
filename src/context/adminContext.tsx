@@ -13,7 +13,8 @@ export type MenuItem = {
   created_at: string,
   updated_at: string,
   item_image_url: string,
-  nutrition_label_url: string,
+  nutrition_label_url: string | null,
+  nutrition_data: Record<string, string | number | null> | null,
   is_deleted: boolean
 };
 
@@ -24,7 +25,7 @@ function extractFilePath(url: string) {
   return parts.slice(bucketIndex + 1).join('/');
 }
 
-const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl: string) => {
+const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl: string | null) => {
   // const itemImagePath = extractFilePath(itemImageUrl);
   // const nutritionLabelPath = extractFilePath(nutritionLabelUrl);
 
@@ -45,7 +46,7 @@ const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl:
   //   .remove([itemImagePath, nutritionLabelPath]);
 }
 
-export function deleteItem(id: number, name: string, itemImageUrl: string, nutritionLabelUrl: string) {
+export function deleteItem(id: number, name: string, itemImageUrl: string, nutritionLabelUrl: string | null) {
   Alert.alert("Confirm", `Are you sure you'd like to delete ${name}?`, [
     {
       text: "Delete",

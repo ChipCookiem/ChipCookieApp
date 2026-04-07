@@ -8,28 +8,73 @@ import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInpu
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MenuItem, useAdminContext } from '../../../../context/adminContext';
 
+type NutritionFormState = {
+  servingSize: string;
+  servingsPerRecipe: string;
+  calories: string;
+  totalFat: string;
+  saturatedFat: string;
+  transFat: string;
+  cholesterol: string;
+  sodium: string;
+  totalCarbohydrates: string;
+  dietaryFiber: string;
+  totalSugars: string;
+  addedSugars: string;
+};
+
+const initialNutritionState: NutritionFormState = {
+  servingSize: "",
+  servingsPerRecipe: "",
+  calories: "",
+  totalFat: "",
+  saturatedFat: "",
+  transFat: "",
+  cholesterol: "",
+  sodium: "",
+  totalCarbohydrates: "",
+  dietaryFiber: "",
+  totalSugars: "",
+  addedSugars: "",
+};
+
 export default function CreateItem() {
   const insets = useSafeAreaInsets();
   const [itemName, setItemName] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [price, setPrice] = useState<string>("");
   const [itemImageFile, setItemImageFile] = useState<ImagePicker.ImagePickerAsset>();
-  const [nutritionLabelFile, setNuritionLabelFile] = useState<ImagePicker.ImagePickerAsset>();
   const [itemImageURL, setItemImageURL] = useState<string>("");
-  const [nutritionLabelURL, setNuritionLabelURL] = useState<string>("");
+  const [nutritionData, setNutritionData] = useState<NutritionFormState>(initialNutritionState);
   const [isHidden, setIsHidden] = useState<boolean>(false);
   const { items } = useAdminContext();
   const { id } = useLocalSearchParams(); //load existing ID 
 
-  const loadExistingItem = () => {    
-    const item: MenuItem = items.find((i: MenuItem) => i.id === Number(id));
+  const loadExistingItem = () => {
+    if (!items) return;
+    const item: MenuItem | undefined = items.find((i: MenuItem) => i.id === Number(id));
+    if (!item) return;
     
     setItemName(item.name);
     setDescription(item.description);
     formatPrice(`${item.price}`);
     setIsHidden(!item.is_active);
     setItemImageURL(item.item_image_url);
-    setNuritionLabelURL(item.nutrition_label_url);
+    const existingNutrition = item.nutrition_data ?? {};
+    setNutritionData({
+      servingSize: `${existingNutrition.serving_size ?? ""}`,
+      servingsPerRecipe: `${existingNutrition.servings_per_recipe ?? ""}`,
+      calories: `${existingNutrition.calories ?? ""}`,
+      totalFat: `${existingNutrition.total_fat ?? ""}`,
+      saturatedFat: `${existingNutrition.saturated_fat ?? ""}`,
+      transFat: `${existingNutrition.trans_fat ?? ""}`,
+      cholesterol: `${existingNutrition.cholesterol ?? ""}`,
+      sodium: `${existingNutrition.sodium ?? ""}`,
+      totalCarbohydrates: `${existingNutrition.total_carbohydrates ?? ""}`,
+      dietaryFiber: `${existingNutrition.dietary_fiber ?? ""}`,
+      totalSugars: `${existingNutrition.total_sugars ?? ""}`,
+      addedSugars: `${existingNutrition.added_sugars ?? ""}`,
+    });
   }
 
   const formatPrice = (price: string) => {
@@ -39,9 +84,9 @@ export default function CreateItem() {
 
   //upon rendering the view, load input fields with menu item data based on the menu item ID passed in 
   useEffect(() => {
-    if (!id) return; 
+    if (!id || !items) return;
     loadExistingItem();
-  }, []);
+  }, [id, items]);
 
   async function confirmUpload() {
     Alert.alert("Confirm", "Are you sure you want to upload this item?", [
@@ -63,35 +108,52 @@ export default function CreateItem() {
       return;
     }
 
-    //if the item is being created rather than edited (no existing ID is present), check for missing image files
-    if (id && (!itemImageURL || !nutritionLabelURL)) {
-      Alert.alert("Missing fields", "One or more images are missing");
+    //if the item is being edited, ensure an existing item image is present
+    if (id && !itemImageURL) {
+      Alert.alert("Missing fields", "Item image is missing");
       return;
     };
 
     //check price is a number
-     if (Number.isNaN(price)) {
+    if (Number.isNaN(Number(price))) {
       Alert.alert("Price error", "Price should be a number");
       return;
     }
 
+    if (!nutritionData.servingSize || !nutritionData.calories) {
+      Alert.alert("Missing nutrition info", "Serving size and calories are required.");
+      return;
+    }
+
+    const normalizedNutritionData = {
+      serving_size: nutritionData.servingSize,
+      servings_per_recipe: nutritionData.servingsPerRecipe ? Number(nutritionData.servingsPerRecipe) : null,
+      calories: nutritionData.calories ? Number(nutritionData.calories) : null,
+      total_fat: nutritionData.totalFat || null,
+      saturated_fat: nutritionData.saturatedFat || null,
+      trans_fat: nutritionData.transFat || null,
+      cholesterol: nutritionData.cholesterol || null,
+      sodium: nutritionData.sodium || null,
+      total_carbohydrates: nutritionData.totalCarbohydrates || null,
+      dietary_fiber: nutritionData.dietaryFiber || null,
+      total_sugars: nutritionData.totalSugars || null,
+      added_sugars: nutritionData.addedSugars || null,
+    };
+
     // Define image file names
     const now = Date.now()
     const itemImageName = `${now}.png`;
-    const nutritionLabelName = `${now}-nutrition-label.png`;
     
     //if an existing item has not been loaded (item is being created, not edited)...
     //upload the images and then insert the data. 
     if (!id) {
-      if (!itemImageFile || !nutritionLabelFile) {
-        Alert.alert("Missing fields", "One or more images are missing");
+      if (!itemImageFile) {
+        Alert.alert("Missing fields", "Item image is missing");
         return;
       }
       await uploadImage("menu_items", itemImageName, itemImageFile);
-      await uploadImage("nutrition_labels", nutritionLabelName, nutritionLabelFile);
 
       const itemImageURL = getPublicURL("menu_items", itemImageName);
-      const nutritionLabelURL = getPublicURL("nutrition_labels", nutritionLabelName);
 
       // Insert the image URL and other data into the database table
       const { data: insertData, error: insertError } = await supabase
@@ -102,7 +164,7 @@ export default function CreateItem() {
             description: description, 
             price: price,
             item_image_url: itemImageURL,
-            nutrition_label_url: nutritionLabelURL,
+            nutrition_data: normalizedNutritionData,
             is_active: !isHidden 
           },
         ]);
@@ -118,7 +180,6 @@ export default function CreateItem() {
 
     //the item exists (the item is being edited)...
     //Step 1: remove the existing images if they have been modified
-    let newNutritionLabelURL;
     let newItemImageURL;
     if (itemImageFile) {
       const itemImageNameInStorage = itemImageURL?.split('/').at(-1);
@@ -127,14 +188,6 @@ export default function CreateItem() {
       //upload item image
       await uploadImage("menu_items", itemImageName, itemImageFile);
       newItemImageURL = getPublicURL("menu_items", itemImageName);
-    }
-    if (nutritionLabelFile) {
-      const nutritionLabelNameInStorage = nutritionLabelURL?.split('/').at(-1);
-      await supabase.storage.from('images').remove([`nutrition_labels/${nutritionLabelNameInStorage}`]);
-
-      //upload nutrition label
-      await uploadImage("nutrition_labels", nutritionLabelName, nutritionLabelFile);
-      newNutritionLabelURL = getPublicURL("nutrition_labels", nutritionLabelName);
     }
   
     //step 2: update the item information in the DB
@@ -145,8 +198,8 @@ export default function CreateItem() {
           name: itemName, 
           description: description, 
           price: price,
-          item_image_url: newItemImageURL,
-          nutrition_label_url: newNutritionLabelURL,
+          item_image_url: newItemImageURL ?? itemImageURL,
+          nutrition_data: normalizedNutritionData,
           is_active: !isHidden 
         }
       ])
@@ -179,10 +232,9 @@ export default function CreateItem() {
     setDescription("");
     setPrice("");
     setItemImageFile(undefined);
-    setNuritionLabelFile(undefined);
     setIsHidden(false);
     setItemImageURL("");
-    setNuritionLabelURL("");
+    setNutritionData(initialNutritionState);
   }
 
   return (
@@ -247,13 +299,120 @@ export default function CreateItem() {
             <Image src={itemImageURL} style={styles.image} />
             : itemImageFile && <Image source={{ uri: itemImageFile.uri }} style={styles.image}/>}
 
-          {/* nutrition label */}
-          <Pressable onPress={async () => setNuritionLabelFile(await pickImage())} style={styles.button} >
-              <Text style={styles.buttonText}>Choose Nutrition Label</Text>
-          </Pressable>
-          {nutritionLabelURL && !nutritionLabelFile ? //if there is an existing URL and no new nutrition label has been chosen, display the lebl using the exisiting URL
-            <Image src={nutritionLabelURL} style={styles.image} />
-            : nutritionLabelFile && <Image source={{ uri: nutritionLabelFile.uri }} style={styles.image} />}
+          <Text style={styles.sectionTitle}>Nutrition Label Data</Text>
+          <Text style={styles.sectionSubtitle}>
+            Fill this form to generate the in-app nutrition label card.
+          </Text>
+
+          <Text style={styles.label}>Serving size</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='1 cookie (100 g)'
+            placeholderTextColor="#7A6A5A"
+            value={nutritionData.servingSize}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, servingSize: value }))}
+          />
+
+          <Text style={styles.label}>Servings per recipe</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='10'
+            placeholderTextColor="#7A6A5A"
+            keyboardType='numeric'
+            value={nutritionData.servingsPerRecipe}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, servingsPerRecipe: value }))}
+          />
+
+          <Text style={styles.label}>Calories</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='578'
+            placeholderTextColor="#7A6A5A"
+            keyboardType='numeric'
+            value={nutritionData.calories}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, calories: value }))}
+          />
+
+          <Text style={styles.label}>Total Fat</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='30.7 g'
+            placeholderTextColor="#7A6A5A"
+            value={nutritionData.totalFat}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, totalFat: value }))}
+          />
+
+          <Text style={styles.label}>Saturated Fat</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='12.5 g'
+            placeholderTextColor="#7A6A5A"
+            value={nutritionData.saturatedFat}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, saturatedFat: value }))}
+          />
+
+          <Text style={styles.label}>Trans Fat</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='0.4 g'
+            placeholderTextColor="#7A6A5A"
+            value={nutritionData.transFat}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, transFat: value }))}
+          />
+
+          <Text style={styles.label}>Cholesterol</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='48 mg'
+            placeholderTextColor="#7A6A5A"
+            value={nutritionData.cholesterol}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, cholesterol: value }))}
+          />
+
+          <Text style={styles.label}>Sodium</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='350 mg'
+            placeholderTextColor="#7A6A5A"
+            value={nutritionData.sodium}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, sodium: value }))}
+          />
+
+          <Text style={styles.label}>Total Carbohydrates</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='70.3 g'
+            placeholderTextColor="#7A6A5A"
+            value={nutritionData.totalCarbohydrates}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, totalCarbohydrates: value }))}
+          />
+
+          <Text style={styles.label}>Dietary Fiber</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='3.6 g'
+            placeholderTextColor="#7A6A5A"
+            value={nutritionData.dietaryFiber}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, dietaryFiber: value }))}
+          />
+
+          <Text style={styles.label}>Total Sugars</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='42 g'
+            placeholderTextColor="#7A6A5A"
+            value={nutritionData.totalSugars}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, totalSugars: value }))}
+          />
+
+          <Text style={styles.label}>Added Sugars</Text>
+          <TextInput
+            style={styles.input}
+            placeholder='40 g'
+            placeholderTextColor="#7A6A5A"
+            value={nutritionData.addedSugars}
+            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, addedSugars: value }))}
+          />
 
           {/* submit button */}
           <Pressable onPress={confirmUpload} style={styles.button} >
@@ -392,6 +551,18 @@ const styles = StyleSheet.create({
     width: 100,
     height: 100,
     margin: 'auto'
+  },
+  sectionTitle: {
+    marginTop: 8,
+    color: "#3B2A1A",
+    fontWeight: "800",
+    fontSize: 18,
+  },
+  sectionSubtitle: {
+    marginTop: 4,
+    color: "#6D5A48",
+    fontSize: 13,
+    marginBottom: 8,
   },
 
   switchContainer: {
