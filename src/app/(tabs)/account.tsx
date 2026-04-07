@@ -45,7 +45,7 @@ export default function Account() {
     };
   }, []);
 
-  const menuItems = [
+  const menutestItems = [
     { label: "Account settings", icon: "settings-outline" as const, href: "/accountsettings" },
     { label: "Help", icon: "help-circle-outline" as const, href: "/help" },
   ];

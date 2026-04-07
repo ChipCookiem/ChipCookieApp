@@ -1,25 +1,10 @@
-import { getSessionSafe } from "@/lib/supabase";
-import DateTimePicker from "@react-native-community/datetimepicker";
-import { useEffect, useMemo, useState } from "react";
-import {
-  Alert,
-  FlatList,
-  Modal,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  addScheduleRule,
-  deleteScheduleRule,
-  fetchScheduleRulesUpcoming,
-} from "../../../utils/scheduleService";
 
+
+
+export default function AdminScheduleScreen() {
+return null;
+}
+/*
 type Rule = {
   id: string;
   type: "CLOSED";
@@ -338,8 +323,8 @@ export default function AdminScheduleScreen() {
               >
                 <Text style={styles.doneBtnText}>Done</Text>
               </Pressable>
-            </Pressable>
-          </Pressable>
+            </View>
+          </View>
         </Modal>
         <Modal visible={showEndTime} transparent animationType="fade">
           <Pressable
@@ -429,6 +414,7 @@ export default function AdminScheduleScreen() {
 }
 
 /** ChipCookie-ish theme (beige/brown) */
+/*
 const theme = {
   bg: "#F7F2E8",
   card: "#FFFFFF",
@@ -579,3 +565,4 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
 });
+*/
