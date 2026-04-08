@@ -13,7 +13,7 @@ describe("Admin menu item creation/modification unit tests", () => {
     beforeEach(() => {
         jest.clearAllMocks();
 
-        useLocalSearchParams.mockResolvedValue({});
+        useLocalSearchParams.mockReturnValue({});
         supabaseMocks.mockRange.mockResolvedValue({data: [], error: null});
         supabaseMocks.mockInsert.mockResolvedValue({data: [], error: null});
         supabaseMocks.mockUpload.mockResolvedValue({data: [], error: null});
@@ -28,11 +28,7 @@ describe("Admin menu item creation/modification unit tests", () => {
 
     test("An alert shows when attemping to upload menu item", async () => {
 
-        const { getByTestId } = render(
-            <AdminProvider value={{items: [], setItems: jest.fn()}}>
-                <CreateItem id={null} />
-            </AdminProvider>
-        );
+        const { getByTestId } = render(<CreateItem id={null} />);
 
         fireEvent.changeText(getByTestId("name"), "Cookie");
         fireEvent.changeText(getByTestId("description"), "A warm cookie");
@@ -47,11 +43,7 @@ describe("Admin menu item creation/modification unit tests", () => {
     });
 
     test("An alert shows when one or more fields are missing", async () => {
-        const { getByTestId } = render(
-            <AdminProvider value={{items: [], setItems: jest.fn()}}>
-                <CreateItem id={null} />
-            </AdminProvider>
-        );
+        const { getByTestId } = render(<CreateItem id={null} />);
 
         fireEvent.press(getByTestId("submit"));
 
@@ -67,11 +59,7 @@ describe("Admin menu item creation/modification unit tests", () => {
     });
 
     test("An alert shows upon a successful item creation", async () => {
-        const { getByTestId } = render(
-            <AdminProvider value={{items: [], setItems: jest.fn()}}>
-                <CreateItem id={null} />
-            </AdminProvider>
-        );
+        const { getByTestId } = render(<CreateItem id={null} />);
 
         fireEvent.changeText(getByTestId("name"), "Cookie");
         fireEvent.changeText(getByTestId("description"), "A warm cookie");
@@ -97,11 +85,7 @@ describe("Admin menu item creation/modification unit tests", () => {
     });
 
     test("The item's information can be cleared using the clear item button.", async () => {
-        const { getByTestId } = render(
-            <AdminProvider value={{items: [], setItems: jest.fn()}}>
-                <CreateItem id={null} />
-            </AdminProvider>
-        );
+        const { getByTestId } = render(<CreateItem id={null} />);
 
         fireEvent.changeText(getByTestId("name"), "Cookie");
         fireEvent.changeText(getByTestId("description"), "A warm cookie");

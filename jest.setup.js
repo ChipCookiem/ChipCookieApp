@@ -2,9 +2,6 @@
 
 import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';
 import mockSafeAreaContext from 'react-native-safe-area-context/jest/mock';
-import { isJSDocParameterTag } from 'typescript';
-import { supabase } from './lib/supabase';
-//import * as adminCtx from "./../src/context/adminContext";
 
 export const mockedItems = [
     {name: "Cookie", price: 1.00, is_deleted: false},
@@ -100,16 +97,16 @@ jest.mock('@/lib/supabase', () => ({
       upload: mockUpload,
     })),
     auth: {
-    signUp: jest.fn(),
-    signInWithPassword: jest.fn(),
-    signOut: jest.fn(),
-    getSession: jest.fn(),
-    onAuthStateChange: jest.fn(() => ({
-      data: {
-        subscription: {
-          unsubscribe: jest.fn(),
+      signUp: jest.fn(),
+      signInWithPassword: jest.fn(),
+      signOut: jest.fn(),
+      getSession: jest.fn(),
+      onAuthStateChange: jest.fn(() => ({
+        data: {
+          subscription: {
+            unsubscribe: jest.fn(),
+          },
         },
-      },
       }))
     },
     channel: jest.fn(() => ({
@@ -139,8 +136,8 @@ jest.mock('@/lib/image-upload', () => ({
 
 jest.mock('react-native-safe-area-context', () => mockSafeAreaContext);
 
-jest.mock("@/src/context/AdminContext", () => {
-  const actual = jest.requireActual("@/src/context/AdminContext");
+jest.mock("@/src/context/adminContext", () => {
+  const actual = jest.requireActual("@/src/context/adminContext");
 
   return {
     ...actual,
@@ -150,10 +147,6 @@ jest.mock("@/src/context/AdminContext", () => {
     })
   }
 });
-
-jest.mock('react-native-reanimated', () =>
-  require('react-native-reanimated/mock')
-);
 
 jest.mock('react-native-reanimated', () =>
   require('react-native-reanimated/mock')
