@@ -177,36 +177,37 @@ export default function AdminScheduleScreen() {
         showsVerticalScrollIndicator={true}
       >
         <View style={styles.screen}>
-        <Text style={styles.header}>Schedule</Text>
-        <Text style={styles.helper}>
-          Add CLOSED windows only. Everything else is open.
-        </Text>
-        <Text style={styles.supportNote}>
-          Thank you for supporting my small business. Please let me know how you liked your order, and don’t forget to share and tag me.
-        </Text>
+          <Text style={styles.header}>Schedule</Text>
+          <Text style={styles.helper}>
+            Add CLOSED windows only. Everything else is open.
+          </Text>
+          <Text style={styles.supportNote}>
+            Thank you for supporting my small business. Please let me know how you liked your order, and don’t forget to share and tag me.
+          </Text>
 
-        <View style={styles.inputBtn}>
-          <Text style={styles.inputLabel}>Closed Start</Text>
-          <View style={styles.row}>
-            <Pressable
-              style={styles.halfBtn}
-              onPress={() => setShowStartDate(true)}
-            >
-              <Text style={styles.inputValue}>
-                {draftStart.toLocaleDateString()}
-              </Text>
-            </Pressable>
-            <Pressable
-              style={styles.halfBtn}
-              onPress={() => setShowStartTime(true)}
-            >
-              <Text style={styles.inputValue}>
-                {draftStart.toLocaleTimeString(undefined, {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </Text>
-            </Pressable>
+          <View style={styles.inputBtn}>
+            <Text style={styles.inputLabel}>Closed Start</Text>
+            <View style={styles.row}>
+              <Pressable
+                style={styles.halfBtn}
+                onPress={() => setShowStartDate(true)}
+              >
+                <Text style={styles.inputValue}>
+                  {draftStart.toLocaleDateString()}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.halfBtn}
+                onPress={() => setShowStartTime(true)}
+              >
+                <Text style={styles.inputValue}>
+                  {draftStart.toLocaleTimeString(undefined, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
         <Modal visible={showStartDate} transparent animationType="fade">
@@ -335,17 +336,17 @@ export default function AdminScheduleScreen() {
               <Pressable
                 style={styles.doneBtn}
                 onPress={() => setShowEndDate(false)}
-              >
+                >
                 <Text style={styles.doneBtnText}>Done</Text>
               </Pressable>
-            </Pressable>
-          </Pressable>
+            </View>
+          </View>
         </Modal>
         <Modal visible={showEndTime} transparent animationType="fade">
           <Pressable
             style={styles.modalOverlay}
             onPress={() => setShowEndTime(false)}
-          >
+            >
             <Pressable style={styles.pickerCard} onPress={(e) => e.stopPropagation()}>
               <Text style={styles.pickerTitle}>Closed End – Time</Text>
               <Text style={styles.pickerHint}>Pick hour, minute, and AM/PM — then tap Done.</Text>
@@ -369,8 +370,8 @@ export default function AdminScheduleScreen() {
                   <Text style={styles.doneBtnText}>Done</Text>
                 </Pressable>
               ) : null}
-            </View>
-          </View>
+            </Pressable>
+          </Pressable>
         </Modal>
 
         <TextInput
@@ -422,7 +423,6 @@ export default function AdminScheduleScreen() {
             <Text style={styles.emptyText}>No closed times yet.</Text>
           }
         />
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -539,7 +539,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     padding: 20,
   },
-  pickerCard: {
+  pickerCard: {},
   pickerCardModal: {
     backgroundColor: theme.card,
     borderRadius: 20,
