@@ -3,8 +3,8 @@ import { supabase } from '@/lib/supabase';
 import { Ionicons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import React, { useEffect, useRef, useState } from 'react';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MenuItem, useAdminContext } from '../../../../context/adminContext';
 
@@ -38,6 +38,78 @@ const initialNutritionState: NutritionFormState = {
   addedSugars: "",
 };
 
+/** Strip trailing " g" / " mg" from DB values so admins only edit the number. */
+function stripNutritionUnit(raw: string | number | null | undefined): string {
+  if (raw === null || raw === undefined) return "";
+  const s = String(raw).trim();
+  if (!s) return "";
+  return s.replace(/\s*(mg|g)\s*$/i, "").trim();
+}
+
+function formatGramField(value: string): string | null {
+  const v = value.trim();
+  if (!v) return null;
+  return `${v} g`;
+}
+
+function formatMgField(value: string): string | null {
+  const v = value.trim();
+  if (!v) return null;
+  return `${v} mg`;
+}
+
+/** PostgREST: column not in schema (e.g. migration not applied on Supabase). */
+function isNutritionColumnMissingError(error: { code?: string; message?: string } | null): boolean {
+  if (!error?.message) return false;
+  const m = error.message.toLowerCase();
+  return error.code === "PGRST204" && m.includes("nutrition_data");
+}
+
+const NUTRITION_DB_SETUP_MESSAGE =
+  "The menu_items table needs a nutrition_data column. In the Supabase Dashboard, open SQL Editor and run the script: data/add_menu_item_nutrition_data.sql (adds the column). Then upload again.";
+
+/** Matches cart / order success modals (`order.tsx`). */
+const MODAL_COLORS = {
+  BEIGE: "#F3E7D3",
+  BROWN: "#6B3F1D",
+  DARK: "#3B2A1A",
+  WHITE: "#FFFFFF",
+};
+
+/** Allow digits and a single decimal point for nutrition amounts. */
+function sanitizeNumericInput(next: string): string {
+  const cleaned = next.replace(/[^0-9.]/g, "");
+  const firstDot = cleaned.indexOf(".");
+  if (firstDot === -1) return cleaned;
+  return cleaned.slice(0, firstDot + 1) + cleaned.slice(firstDot + 1).replace(/\./g, "");
+}
+
+function NumericUnitField(props: {
+  label: string;
+  unit: "g" | "mg";
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+}) {
+  const { label, unit, value, onChange, placeholder } = props;
+  return (
+    <>
+      <Text style={styles.label}>{label}</Text>
+      <View style={styles.inputWithSuffix}>
+        <TextInput
+          style={styles.inputWithSuffixField}
+          placeholder={placeholder}
+          placeholderTextColor="#7A6A5A"
+          keyboardType="decimal-pad"
+          value={value}
+          onChangeText={(v) => onChange(sanitizeNumericInput(v))}
+        />
+        <Text style={styles.inputSuffix}>{unit}</Text>
+      </View>
+    </>
+  );
+}
+
 export default function CreateItem() {
   const insets = useSafeAreaInsets();
   const [itemName, setItemName] = useState<string>("");
@@ -47,6 +119,11 @@ export default function CreateItem() {
   const [itemImageURL, setItemImageURL] = useState<string>("");
   const [nutritionData, setNutritionData] = useState<NutritionFormState>(initialNutritionState);
   const [isHidden, setIsHidden] = useState<boolean>(false);
+  const [uploadConfirmVisible, setUploadConfirmVisible] = useState(false);
+  const [clearConfirmVisible, setClearConfirmVisible] = useState(false);
+  const [successModalVisible, setSuccessModalVisible] = useState(false);
+  const [successModalBody, setSuccessModalBody] = useState("");
+  const successAfterDismissRef = useRef<"clear" | "back" | null>(null);
   const { items } = useAdminContext();
   const { id } = useLocalSearchParams(); //load existing ID 
 
@@ -65,15 +142,15 @@ export default function CreateItem() {
       servingSize: `${existingNutrition.serving_size ?? ""}`,
       servingsPerRecipe: `${existingNutrition.servings_per_recipe ?? ""}`,
       calories: `${existingNutrition.calories ?? ""}`,
-      totalFat: `${existingNutrition.total_fat ?? ""}`,
-      saturatedFat: `${existingNutrition.saturated_fat ?? ""}`,
-      transFat: `${existingNutrition.trans_fat ?? ""}`,
-      cholesterol: `${existingNutrition.cholesterol ?? ""}`,
-      sodium: `${existingNutrition.sodium ?? ""}`,
-      totalCarbohydrates: `${existingNutrition.total_carbohydrates ?? ""}`,
-      dietaryFiber: `${existingNutrition.dietary_fiber ?? ""}`,
-      totalSugars: `${existingNutrition.total_sugars ?? ""}`,
-      addedSugars: `${existingNutrition.added_sugars ?? ""}`,
+      totalFat: stripNutritionUnit(existingNutrition.total_fat),
+      saturatedFat: stripNutritionUnit(existingNutrition.saturated_fat),
+      transFat: stripNutritionUnit(existingNutrition.trans_fat),
+      cholesterol: stripNutritionUnit(existingNutrition.cholesterol),
+      sodium: stripNutritionUnit(existingNutrition.sodium),
+      totalCarbohydrates: stripNutritionUnit(existingNutrition.total_carbohydrates),
+      dietaryFiber: stripNutritionUnit(existingNutrition.dietary_fiber),
+      totalSugars: stripNutritionUnit(existingNutrition.total_sugars),
+      addedSugars: stripNutritionUnit(existingNutrition.added_sugars),
     });
   }
 
@@ -88,17 +165,8 @@ export default function CreateItem() {
     loadExistingItem();
   }, [id, items]);
 
-  async function confirmUpload() {
-    Alert.alert("Confirm", "Are you sure you want to upload this item?", [
-      {
-        text: "Cancel",
-        style: "cancel"
-      },
-      {
-        text: "Upload Item",
-        onPress: async () => await handleItemUpload()
-      }
-    ])
+  function openUploadConfirm() {
+    setUploadConfirmVisible(true);
   }
 
   async function handleItemUpload() {
@@ -129,15 +197,15 @@ export default function CreateItem() {
       serving_size: nutritionData.servingSize,
       servings_per_recipe: nutritionData.servingsPerRecipe ? Number(nutritionData.servingsPerRecipe) : null,
       calories: nutritionData.calories ? Number(nutritionData.calories) : null,
-      total_fat: nutritionData.totalFat || null,
-      saturated_fat: nutritionData.saturatedFat || null,
-      trans_fat: nutritionData.transFat || null,
-      cholesterol: nutritionData.cholesterol || null,
-      sodium: nutritionData.sodium || null,
-      total_carbohydrates: nutritionData.totalCarbohydrates || null,
-      dietary_fiber: nutritionData.dietaryFiber || null,
-      total_sugars: nutritionData.totalSugars || null,
-      added_sugars: nutritionData.addedSugars || null,
+      total_fat: formatGramField(nutritionData.totalFat),
+      saturated_fat: formatGramField(nutritionData.saturatedFat),
+      trans_fat: formatGramField(nutritionData.transFat),
+      cholesterol: formatMgField(nutritionData.cholesterol),
+      sodium: formatMgField(nutritionData.sodium),
+      total_carbohydrates: formatGramField(nutritionData.totalCarbohydrates),
+      dietary_fiber: formatGramField(nutritionData.dietaryFiber),
+      total_sugars: formatGramField(nutritionData.totalSugars),
+      added_sugars: formatGramField(nutritionData.addedSugars),
     };
 
     // Define image file names
@@ -170,10 +238,16 @@ export default function CreateItem() {
         ]);
   
       if (insertError) {
-          console.error('Database insert error:', insertError);
+        console.error("Database insert error:", insertError);
+        if (isNutritionColumnMissingError(insertError)) {
+          Alert.alert("Database setup required", NUTRITION_DB_SETUP_MESSAGE);
+        } else {
+          Alert.alert("Could not create item", insertError.message ?? "Unknown error");
+        }
       } else {
-          Alert.alert("Upload success!", `${itemName} has been sucessfully created.`);
-          clearItem();
+        successAfterDismissRef.current = "clear";
+        setSuccessModalBody(`${itemName} has been successfully created.`);
+        setSuccessModalVisible(true);
       }
       return;
     } //end if
@@ -206,25 +280,21 @@ export default function CreateItem() {
       .eq("id", id) // item to update 
 
     if (updateError) {
-      console.error('Database insert error:', updateError);
+      console.error("Database update error:", updateError);
+      if (isNutritionColumnMissingError(updateError)) {
+        Alert.alert("Database setup required", NUTRITION_DB_SETUP_MESSAGE);
+      } else {
+        Alert.alert("Could not update item", updateError.message ?? "Unknown error");
+      }
     } else {
-      Alert.alert("Upload success!", `${itemName} has been sucessfully updated.`, [{text: "Dismiss", onPress: () => router.back()}]);
+      successAfterDismissRef.current = "back";
+      setSuccessModalBody(`${itemName} has been successfully updated.`);
+      setSuccessModalVisible(true);
     }
   }
 
-  const confirmClear = () => {
-    Alert.alert("Confirm", "Are you sure you want to clear this item?", [ 
-      // alert buttons
-      {
-        text: "Cancel",
-        style: 'cancel'
-      },
-      {
-        text: "Clear Item",
-        style: 'destructive',
-        onPress: () => clearItem()
-      },
-    ]);
+  function openClearConfirm() {
+    setClearConfirmVisible(true);
   }
 
   const clearItem = () => {
@@ -235,9 +305,18 @@ export default function CreateItem() {
     setIsHidden(false);
     setItemImageURL("");
     setNutritionData(initialNutritionState);
+  };
+
+  function dismissSuccessModal() {
+    setSuccessModalVisible(false);
+    const action = successAfterDismissRef.current;
+    successAfterDismissRef.current = null;
+    if (action === "clear") clearItem();
+    else if (action === "back") router.back();
   }
 
   return (
+    <>
     <ScrollView contentContainerStyle={styles.screen}>
       <View style={[styles.topBar, { marginTop: insets.top + 4 }]}>
         <Pressable
@@ -301,7 +380,8 @@ export default function CreateItem() {
 
           <Text style={styles.sectionTitle}>Nutrition Label Data</Text>
           <Text style={styles.sectionSubtitle}>
-            Fill this form to generate the in-app nutrition label card.
+            Enter amounts as numbers only for fat, carbs, and sugars (grams) and for cholesterol and sodium
+            (milligrams); units are saved automatically.
           </Text>
 
           <Text style={styles.label}>Serving size</Text>
@@ -333,98 +413,197 @@ export default function CreateItem() {
             onChangeText={(value) => setNutritionData((prev) => ({ ...prev, calories: value }))}
           />
 
-          <Text style={styles.label}>Total Fat</Text>
-          <TextInput
-            style={styles.input}
-            placeholder='30.7 g'
-            placeholderTextColor="#7A6A5A"
+          <NumericUnitField
+            label="Total Fat"
+            unit="g"
+            placeholder="30.7"
             value={nutritionData.totalFat}
-            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, totalFat: value }))}
+            onChange={(value) => setNutritionData((prev) => ({ ...prev, totalFat: value }))}
           />
 
-          <Text style={styles.label}>Saturated Fat</Text>
-          <TextInput
-            style={styles.input}
-            placeholder='12.5 g'
-            placeholderTextColor="#7A6A5A"
+          <NumericUnitField
+            label="Saturated Fat"
+            unit="g"
+            placeholder="12.5"
             value={nutritionData.saturatedFat}
-            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, saturatedFat: value }))}
+            onChange={(value) => setNutritionData((prev) => ({ ...prev, saturatedFat: value }))}
           />
 
-          <Text style={styles.label}>Trans Fat</Text>
-          <TextInput
-            style={styles.input}
-            placeholder='0.4 g'
-            placeholderTextColor="#7A6A5A"
+          <NumericUnitField
+            label="Trans Fat"
+            unit="g"
+            placeholder="0.4"
             value={nutritionData.transFat}
-            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, transFat: value }))}
+            onChange={(value) => setNutritionData((prev) => ({ ...prev, transFat: value }))}
           />
 
-          <Text style={styles.label}>Cholesterol</Text>
-          <TextInput
-            style={styles.input}
-            placeholder='48 mg'
-            placeholderTextColor="#7A6A5A"
+          <NumericUnitField
+            label="Cholesterol"
+            unit="mg"
+            placeholder="48"
             value={nutritionData.cholesterol}
-            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, cholesterol: value }))}
+            onChange={(value) => setNutritionData((prev) => ({ ...prev, cholesterol: value }))}
           />
 
-          <Text style={styles.label}>Sodium</Text>
-          <TextInput
-            style={styles.input}
-            placeholder='350 mg'
-            placeholderTextColor="#7A6A5A"
+          <NumericUnitField
+            label="Sodium"
+            unit="mg"
+            placeholder="350"
             value={nutritionData.sodium}
-            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, sodium: value }))}
+            onChange={(value) => setNutritionData((prev) => ({ ...prev, sodium: value }))}
           />
 
-          <Text style={styles.label}>Total Carbohydrates</Text>
-          <TextInput
-            style={styles.input}
-            placeholder='70.3 g'
-            placeholderTextColor="#7A6A5A"
+          <NumericUnitField
+            label="Total Carbohydrates"
+            unit="g"
+            placeholder="70.3"
             value={nutritionData.totalCarbohydrates}
-            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, totalCarbohydrates: value }))}
+            onChange={(value) => setNutritionData((prev) => ({ ...prev, totalCarbohydrates: value }))}
           />
 
-          <Text style={styles.label}>Dietary Fiber</Text>
-          <TextInput
-            style={styles.input}
-            placeholder='3.6 g'
-            placeholderTextColor="#7A6A5A"
+          <NumericUnitField
+            label="Dietary Fiber"
+            unit="g"
+            placeholder="3.6"
             value={nutritionData.dietaryFiber}
-            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, dietaryFiber: value }))}
+            onChange={(value) => setNutritionData((prev) => ({ ...prev, dietaryFiber: value }))}
           />
 
-          <Text style={styles.label}>Total Sugars</Text>
-          <TextInput
-            style={styles.input}
-            placeholder='42 g'
-            placeholderTextColor="#7A6A5A"
+          <NumericUnitField
+            label="Total Sugars"
+            unit="g"
+            placeholder="42"
             value={nutritionData.totalSugars}
-            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, totalSugars: value }))}
+            onChange={(value) => setNutritionData((prev) => ({ ...prev, totalSugars: value }))}
           />
 
-          <Text style={styles.label}>Added Sugars</Text>
-          <TextInput
-            style={styles.input}
-            placeholder='40 g'
-            placeholderTextColor="#7A6A5A"
+          <NumericUnitField
+            label="Added Sugars"
+            unit="g"
+            placeholder="40"
             value={nutritionData.addedSugars}
-            onChangeText={(value) => setNutritionData((prev) => ({ ...prev, addedSugars: value }))}
+            onChange={(value) => setNutritionData((prev) => ({ ...prev, addedSugars: value }))}
           />
 
           {/* submit button */}
-          <Pressable onPress={confirmUpload} style={styles.button} >
+          <Pressable onPress={openUploadConfirm} style={styles.button} >
               <Text style={styles.buttonText}>Submit Item</Text>
           </Pressable>
 
           {/* clear button */}
-          <Pressable onPress={confirmClear} style={styles.button} >
+          <Pressable onPress={openClearConfirm} style={styles.button} >
               <Text style={styles.buttonText}>Clear Item</Text>
           </Pressable>
       </View>
     </ScrollView>
+
+    <Modal
+      transparent
+      visible={uploadConfirmVisible}
+      animationType="fade"
+      onRequestClose={() => setUploadConfirmVisible(false)}
+    >
+      <Pressable
+        style={styles.modalOverlay}
+        onPress={() => setUploadConfirmVisible(false)}
+      >
+        <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+          <Text style={styles.modalTitle}>Confirm</Text>
+          <Text style={styles.modalBody}>
+            Are you sure you want to upload this item?
+          </Text>
+          <View style={styles.modalActionsRow}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.modalBtnOutline,
+                pressed && { opacity: 0.85 },
+              ]}
+              onPress={() => setUploadConfirmVisible(false)}
+            >
+              <Text style={styles.modalBtnOutlineText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.modalBtnPrimary,
+                pressed && { opacity: 0.9 },
+              ]}
+              onPress={() => {
+                setUploadConfirmVisible(false);
+                void handleItemUpload();
+              }}
+            >
+              <Text style={styles.modalBtnPrimaryText}>Upload Item</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+
+    <Modal
+      transparent
+      visible={clearConfirmVisible}
+      animationType="fade"
+      onRequestClose={() => setClearConfirmVisible(false)}
+    >
+      <Pressable
+        style={styles.modalOverlay}
+        onPress={() => setClearConfirmVisible(false)}
+      >
+        <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+          <Text style={styles.modalTitle}>Confirm</Text>
+          <Text style={styles.modalBody}>
+            Are you sure you want to clear this item? This will reset the form.
+          </Text>
+          <View style={styles.modalActionsRow}>
+            <Pressable
+              style={({ pressed }) => [
+                styles.modalBtnOutline,
+                pressed && { opacity: 0.85 },
+              ]}
+              onPress={() => setClearConfirmVisible(false)}
+            >
+              <Text style={styles.modalBtnOutlineText}>Cancel</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.modalBtnDanger,
+                pressed && { opacity: 0.9 },
+              ]}
+              onPress={() => {
+                setClearConfirmVisible(false);
+                clearItem();
+              }}
+            >
+              <Text style={styles.modalBtnPrimaryText}>Clear Item</Text>
+            </Pressable>
+          </View>
+        </Pressable>
+      </Pressable>
+    </Modal>
+
+    <Modal
+      transparent
+      visible={successModalVisible}
+      animationType="fade"
+      onRequestClose={dismissSuccessModal}
+    >
+      <Pressable style={styles.modalOverlay} onPress={dismissSuccessModal}>
+        <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+          <Text style={styles.modalTitle}>Upload success!</Text>
+          <Text style={styles.modalBody}>{successModalBody}</Text>
+          <Pressable
+            style={({ pressed }) => [
+              styles.modalBtnPrimarySingle,
+              pressed && { opacity: 0.9 },
+            ]}
+            onPress={dismissSuccessModal}
+          >
+            <Text style={styles.modalBtnPrimaryText}>Dismiss</Text>
+          </Pressable>
+        </Pressable>
+      </Pressable>
+    </Modal>
+    </>
   )
 }
 
@@ -565,9 +744,106 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
 
+  inputWithSuffix: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#D7C3A6",
+    minHeight: 48,
+  },
+  inputWithSuffixField: {
+    flex: 1,
+    paddingHorizontal: 12,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: "#3B2A1A",
+  },
+  inputSuffix: {
+    paddingRight: 12,
+    fontSize: 16,
+    fontWeight: "700",
+    color: "#6B3F1D",
+  },
+
   switchContainer: {
     flexDirection: 'row',
     marginTop: 18,
-  }
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(23,17,10,0.45)",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  modalCard: {
+    backgroundColor: MODAL_COLORS.BEIGE,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 2,
+    borderColor: "rgba(107,63,29,0.2)",
+  },
+  modalTitle: {
+    color: MODAL_COLORS.DARK,
+    fontSize: 22,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+  modalBody: {
+    marginTop: 10,
+    color: "rgba(59,42,26,0.86)",
+    textAlign: "center",
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "600",
+  },
+  modalActionsRow: {
+    flexDirection: "row",
+    gap: 12,
+    marginTop: 18,
+  },
+  modalBtnOutline: {
+    flex: 1,
+    backgroundColor: MODAL_COLORS.WHITE,
+    paddingVertical: 13,
+    borderRadius: 14,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: "rgba(107,63,29,0.25)",
+  },
+  modalBtnOutlineText: {
+    color: MODAL_COLORS.BROWN,
+    fontWeight: "900",
+    fontSize: 15,
+  },
+  modalBtnPrimary: {
+    flex: 1,
+    backgroundColor: MODAL_COLORS.BROWN,
+    paddingVertical: 13,
+    borderRadius: 14,
+    alignItems: "center",
+  },
+  modalBtnDanger: {
+    flex: 1,
+    backgroundColor: "#CC4B37",
+    paddingVertical: 13,
+    borderRadius: 14,
+    alignItems: "center",
+  },
+  modalBtnPrimaryText: {
+    color: MODAL_COLORS.WHITE,
+    fontSize: 16,
+    fontWeight: "900",
+  },
+  modalBtnPrimarySingle: {
+    marginTop: 18,
+    width: "100%",
+    backgroundColor: MODAL_COLORS.BROWN,
+    paddingVertical: 13,
+    borderRadius: 14,
+    alignItems: "center",
+  },
 
 });
