@@ -6,6 +6,7 @@ import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
+  Modal,
   Platform,
   Pressable,
   StyleSheet,
@@ -15,12 +16,28 @@ import {
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
+const MODAL_COLORS = {
+  BEIGE: "#F3E7D3",
+  BROWN: "#6B3F1D",
+  DARK: "#3B2A1A",
+  WHITE: "#FFFFFF",
+};
+
 export default function SignIn() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [sendingReset, setSendingReset] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
+  const [noticeModalVisible, setNoticeModalVisible] = useState(false);
+  const [noticeTitle, setNoticeTitle] = useState("");
+  const [noticeBody, setNoticeBody] = useState("");
+
+  function showNoticeModal(title: string, body: string) {
+    setNoticeTitle(title);
+    setNoticeBody(body);
+    setNoticeModalVisible(true);
+  }
 
   async function handleSignIn() {
     if (!email.trim() || !password) {
@@ -67,7 +84,10 @@ export default function SignIn() {
   async function handleForgotPassword() {
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
-      Alert.alert("Enter email", "Type your email first, then tap Forgot password.");
+      showNoticeModal(
+        "Enter email",
+        "Type your email first, then tap Forgot password.",
+      );
       return;
     }
 
@@ -88,11 +108,11 @@ export default function SignIn() {
     setSendingReset(false);
 
     if (error) {
-      Alert.alert("Could not send reset link", error.message);
+      showNoticeModal("Could not send reset link", error.message);
       return;
     }
 
-    Alert.alert(
+    showNoticeModal(
       "Check your email",
       "If an account exists for this email, we sent a password reset link.",
     );
@@ -100,6 +120,32 @@ export default function SignIn() {
 
   return (
     <SafeAreaView style={styles.screen}>
+      <Modal
+        transparent
+        visible={noticeModalVisible}
+        animationType="fade"
+        onRequestClose={() => setNoticeModalVisible(false)}
+      >
+        <Pressable
+          style={styles.modalOverlay}
+          onPress={() => setNoticeModalVisible(false)}
+        >
+          <Pressable style={styles.modalCard} onPress={(e) => e.stopPropagation()}>
+            <Text style={styles.modalTitle}>{noticeTitle}</Text>
+            <Text style={styles.modalBody}>{noticeBody}</Text>
+            <Pressable
+              style={({ pressed }) => [
+                styles.modalBtnPrimary,
+                pressed && { opacity: 0.9 },
+              ]}
+              onPress={() => setNoticeModalVisible(false)}
+            >
+              <Text style={styles.modalBtnPrimaryText}>OK</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       <View style={styles.card}>
         <Text style={styles.title}>Welcome Back</Text>
         <Text style={styles.subtitle}>Sign in to ChipCookie</Text>
@@ -258,5 +304,46 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     height: "100%",
     justifyContent: "center",
+  },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: "rgba(23,17,10,0.45)",
+    justifyContent: "center",
+    paddingHorizontal: 24,
+  },
+  modalCard: {
+    backgroundColor: MODAL_COLORS.BEIGE,
+    borderRadius: 20,
+    padding: 20,
+    borderWidth: 2,
+    borderColor: "rgba(107,63,29,0.2)",
+  },
+  modalTitle: {
+    color: MODAL_COLORS.DARK,
+    fontSize: 22,
+    fontWeight: "900",
+    textAlign: "center",
+  },
+  modalBody: {
+    marginTop: 10,
+    color: "rgba(59,42,26,0.86)",
+    textAlign: "center",
+    fontSize: 15,
+    lineHeight: 21,
+    fontWeight: "600",
+  },
+  modalBtnPrimary: {
+    marginTop: 18,
+    width: "100%",
+    backgroundColor: MODAL_COLORS.BROWN,
+    paddingVertical: 13,
+    borderRadius: 14,
+    alignItems: "center",
+  },
+  modalBtnPrimaryText: {
+    color: MODAL_COLORS.WHITE,
+    fontSize: 16,
+    fontWeight: "900",
   },
 });

@@ -122,6 +122,13 @@ export default function TabsLayout() {
       />
 
       <Tabs.Screen
+        name="verifyEmail"
+        options={{
+          href: null,
+        }}
+      />
+
+      <Tabs.Screen
         name="help-center"
         options={{
           href: null,
