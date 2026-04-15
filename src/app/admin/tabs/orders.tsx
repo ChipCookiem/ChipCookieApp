@@ -330,10 +330,7 @@ export default function OrdersScreen() {
               <Pressable onPress={() => handleChangeOrderStatus(item)}>
                 <View style={styles.cardHeader}>
                   <Text style={styles.orderId}>Order #{item.id}</Text>
-                  <View style={
-                    //determine pill styling based on order status being cancelled
-                    [styles.statusPill, {backgroundColor: determineStatusColor(item)}]
-                    }>
+                  <View style={[styles.statusPill, { backgroundColor: determineStatusColor(item) }]}>
                     <Text style={styles.statusTextPill}>{item.status ?? "pending"}</Text>
                   </View>
                 </View>
