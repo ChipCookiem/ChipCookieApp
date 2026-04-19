@@ -12,7 +12,7 @@ export default function AdminReviews(){
     const[reviews, setReviews] = useState([]);
 
 
-
+//fetch reviews
 const handleReviews = async () => {
     const {data, error}: {data: any, error: any}=await supabase
         .from("reviews")
@@ -26,7 +26,7 @@ const handleReviews = async () => {
         }
 };
 
-
+//delete review
 const handleDelete = async (id: any)=>{
   const {error} = await supabase
     .from("reviews")
@@ -40,7 +40,7 @@ const handleDelete = async (id: any)=>{
       handleReviews();
     }
   }
-
+//answer review
   const handleApproved = async (id: any)=>{
     const {error} = await supabase
         .from("reviews")
@@ -56,21 +56,7 @@ const handleDelete = async (id: any)=>{
     }
   }
 
-  const handleDeclined = async (id: any)=>{
-    const {error} = await supabase
-        .from("reviews")
-        .update({status: "decline"})
-        .eq("id", id);
-
-         if(error){
-      console.log("Error marking decline", error);
-    }
-    else{
-      Alert.alert("Review has been declined.")
-      handleReviews();
-    }
-  }
-
+ 
 const optionsDefined: any ={
     freshCookies: "Fresh Cookies",
     easyOrder: "Easy to Order",
@@ -121,21 +107,13 @@ useEffect(()=>{
         .join(", ")
         }</Text>
     <Text>Status: {f.status}</Text>
-
+        
          <Pressable
               style={styles.button}
               onPress={()=>handleApproved(f.id)}
               
         >
           <Text style={{color: "white", fontWeight: "600",}}>Approve</Text>
-        </Pressable>
-
-    <Pressable
-              style={styles.button}
-              onPress={()=>handleDeclined(f.id)}
-              
-        >
-          <Text style={{color: "white", fontWeight: "600",}}>Decline</Text>
         </Pressable>
 
          <Pressable

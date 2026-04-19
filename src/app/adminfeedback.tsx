@@ -41,7 +41,7 @@ const handleFeedback = async () => {
         }
 };
 
-
+//
  const handleMessage = async (id: any, replyMessage: any)=>{
   const {error}=await supabase
   .from("help_feedback")
@@ -63,21 +63,8 @@ const handleFeedback = async () => {
  }
 
 
- const handleAnswered = async (id: any)=>{
-    const {error} = await supabase
-        .from("help_feedback")
-        .update({status: "Answered"})
-        .eq("id", id);
-
-         if(error){
-      console.log("Error marking answered", error);
-    }
-    else{
-      Alert.alert("Review has been answered!")
-      handleFeedback();
-    }
-  }
-
+ 
+//Delete message
 const handleDelete = async (id: any)=>{
   const {error} = await supabase
     .from("help_feedback")
@@ -161,17 +148,6 @@ useEffect(()=>{
             >
               <Text style={{color: "white", fontWeight: "600",}}>Send Message</Text>
             </Pressable>
-
-
-{/*
-     <Pressable
-                  style={styles.button}
-                  onPress={()=>handleAnswered(f.id)}
-                  
-            >
-              <Text style={{color: "white", fontWeight: "600",}}>Mark as answered</Text>
-            </Pressable>
-            */}
 
 
     <Pressable

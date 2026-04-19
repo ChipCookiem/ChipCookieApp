@@ -53,7 +53,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
 
   
-
+    //Word count to max 50 words
   const WordCount = feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length;
 
       if(WordCount>=50){
@@ -70,6 +70,8 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
       setisSubmittingFeedback(false);
       return;
     }
+
+    //Fetch all help
     const {error} = await supabase 
       .from("help_feedback")
       .insert([
@@ -92,7 +94,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
 
 
-
+      //delete button
     const handleDelete = async (id: any)=>{
   const {error} = await supabase
     .from("help_feedback")

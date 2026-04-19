@@ -26,7 +26,7 @@ const handleMenuItems = async () => {
             setMenuItems(data);
         }
 };
-
+//fetch reviews
 const handleReviews = async () => {
     const {data, error}: {data: any, error: any}=await supabase
         .from("reviews_with_users")
@@ -44,7 +44,7 @@ const handleReviews = async () => {
 };
 
 
-
+//UI for all options
 const optionsDefined: any ={
     freshCookies: "Fresh Cookies",
     easyOrder: "Easy to Order",

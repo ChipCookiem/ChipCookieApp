@@ -39,7 +39,7 @@ export default function Account_Settings() {
     const meetsPasswordRequirements =meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
     const passwordsMatch = newPassword === confirmnewPassword && confirmnewPassword.length > 0;
     
-   
+   //new email
     async function handlenewEmail() {
         setIsChangingEmail(true);
         const configuredRedirect = process.env.EXPO_PUBLIC_EMAIL_REDIRECT_URL?.trim();
@@ -64,7 +64,7 @@ export default function Account_Settings() {
         setIsChangingEmail(false);
     }
    
-
+//all fields must be filled (Password match checking)
   async function handlenewPassword() {
     if (!password || !newPassword || !confirmnewPassword) {
       Alert.alert("Missing fields", "Please fill in all password fields.");
