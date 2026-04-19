@@ -35,8 +35,10 @@ const handleDelete = async (id: any)=>{
 
     if(error){
       console.log("Error marking as complete.", error);
+      Alert.alert("Error", error.message ?? "Could not delete the review.");
     }
     else{
+      Alert.alert("Review deleted", "The review was removed.");
       handleReviews();
     }
   }
@@ -49,6 +51,7 @@ const handleDelete = async (id: any)=>{
 
          if(error){
       console.log("Error marking Approved", error);
+      Alert.alert("Error", error.message ?? "Could not approve the review.");
     }
     else{
       Alert.alert("Review has been Approved!")
@@ -64,6 +67,7 @@ const handleDelete = async (id: any)=>{
 
          if(error){
       console.log("Error marking decline", error);
+      Alert.alert("Error", error.message ?? "Could not decline the review.");
     }
     else{
       Alert.alert("Review has been declined.")
