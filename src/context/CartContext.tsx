@@ -227,20 +227,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     await supabase.from("cart_items").delete().eq("user_id", userId);
   };
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     if (!userId) {
       return;
     }
     await loadCart(userId);
-  };
+  }, [userId, loadCart]);
 
   const notifyOrderPlaced = () => {
     setPreviousOrdersBadgeCount((prev) => prev + 1);
   };
 
-  const clearPreviousOrdersBadge = () => {
+  const clearPreviousOrdersBadge = useCallback(() => {
     setPreviousOrdersBadgeCount(0);
-  };
+  }, []);
 
   const totalCount = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),
