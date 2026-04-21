@@ -249,7 +249,7 @@ const OptionButton = ({
           onPress={handleSubmitReviews}
             >
               <Text style={styles.label}>
-                { isSubmitting ? "Submitting..." : "Submit"}
+                { isSubmitting ? "Submitting..." : "Sumbit"}
               </Text>
           </Pressable>
         

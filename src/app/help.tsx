@@ -158,7 +158,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
        <Text style={styles.labeltop}>Feedback</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Enter your feedback"
+                placeholder="Type here"
                 placeholderTextColor="#7A6A5A"
                 value={feedback}
                 onChangeText={setFeedback}
@@ -180,7 +180,6 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
 
         <Pressable
-           testID="submit-feedback"
            style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
            onPress={handleSubmitFeedback}
                               >
@@ -225,7 +224,6 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
       </SafeAreaView>
   );
 };
-
 
 export default KeyboardAvoidingComponent;
 
@@ -420,4 +418,3 @@ const styles = StyleSheet.create({
   header: { marginBottom: 24 },
 
 });
-
