@@ -1,9 +1,10 @@
-import { supabase } from "@/lib/supabase";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import Welcome from "../welcome";
 
 const theme = {
   bg: "#FFFBF7",
@@ -19,11 +20,51 @@ const theme = {
 
 export default function Account() {
   const router = useRouter();
+  const [ready, setReady] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  useEffect(() => {
+    let mounted = true;
+
+    getSessionSafe().then(({ data }) => {
+      if (!mounted) return;
+      setIsAuthenticated(!!data.session?.user);
+      setReady(true);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(!!session?.user);
+      setReady(true);
+    });
+
+   
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  const menuItems = [
+    { label: "Account settings", icon: "settings-outline" as const, href: "/accountsettings" },
+    { label: "Help", icon: "help-circle-outline" as const, href: "/help" },
+  ];
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    router.replace("/welcome");
+    router.replace("/(tabs)/account");
   }
+
+  if (!ready) return null;
+
+  if (!isAuthenticated) {
+    return <Welcome />;
+  }
+
+  //  const menuItems = [
+  //   { label: "Help/Feedback", href: "/(tabs)/help-center", icon: "chatbubble-ellipses-outline" as const },
+  //   { label: "Account Settings", href: "/(tabs)/account-settings", icon: "person" as const },
+  // ];
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -38,6 +79,39 @@ export default function Account() {
           <Text style={styles.title}>Account</Text>
           <Text style={styles.subtitle}>Manage your profile and preferences</Text>
         </View>
+
+
+{/*
+           <Pressable 
+         style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+         onPress={() => router.push("/accountsettings")}
+        >
+          <Text style={styles.logoutText}>Account</Text>
+        </Pressable>
+        
+
+        <Pressable 
+          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
+          onPress={() => router.push("/help")}
+        >
+          <Text style={styles.logoutText}>Help</Text>
+        </Pressable>
+        */}
+
+        <View style={styles.card}>
+                  {menuItems.map((item) => (
+                    <Pressable
+                      key={item.href}
+                      style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}
+                      onPress={() => router.push(item.href as any)}
+                    >
+                      <Ionicons name={item.icon} size={22} color={theme.primary} />
+                      <Text style={styles.menuLabel}>{item.label}</Text>
+                      <Ionicons name="chevron-forward" size={20} color={theme.textMuted} />
+                    </Pressable>
+                  ))}
+                </View>
+        
 
         <Pressable
           style={({ pressed }) => [styles.logoutBtn, pressed && { opacity: 0.9 }]}
@@ -88,32 +162,6 @@ const styles = StyleSheet.create({
     color: theme.textMuted,
     marginTop: 4,
   },
-  card: {
-    backgroundColor: theme.card,
-    borderRadius: 20,
-    borderWidth: 1,
-    borderColor: theme.border,
-    overflow: "hidden",
-    marginBottom: 24,
-  },
-  menuRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 16,
-    paddingHorizontal: 18,
-    gap: 14,
-    borderBottomWidth: 1,
-    borderBottomColor: theme.border,
-  },
-  menuRowPressed: {
-    opacity: 0.85,
-  },
-  menuLabel: {
-    flex: 1,
-    fontSize: 16,
-    fontWeight: "600",
-    color: theme.text,
-  },
   logoutBtn: {
     flexDirection: "row",
     alignItems: "center",
@@ -135,4 +183,43 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: theme.textMuted,
   },
+
+    basicBtn: {
+    backgroundColor: "#111",
+    borderRadius: 14,
+    paddingVertical: 14,
+    paddingHorizontal: 28, 
+    minWidth: 160,
+    alignItems: "center",
+    marginBottom: 28, 
+  },
+  
+   card: {
+    backgroundColor: theme.card,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: theme.border,
+    overflow: "hidden",
+    marginBottom: 24,
+  },
+
+   menuRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    paddingVertical: 16,
+    paddingHorizontal: 18,
+    gap: 14,
+    borderBottomWidth: 1,
+    borderBottomColor: theme.border,
+  },
+  menuRowPressed: {
+    opacity: 0.85,
+  },
+  menuLabel: {
+    flex: 1,
+    fontSize: 16,
+    fontWeight: "600",
+    color: theme.text,
+  },
+
 });

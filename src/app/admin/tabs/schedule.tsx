@@ -5,6 +5,7 @@ import {
   Alert,
   FlatList,
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -132,6 +133,42 @@ export default function AdminScheduleScreen() {
     ]);
   }
 
+  const activePicker = showStartDate
+    ? "startDate"
+    : showStartTime
+      ? "startTime"
+      : showEndDate
+        ? "endDate"
+        : showEndTime
+          ? "endTime"
+          : null;
+
+  const pickerMode =
+    activePicker === "startDate" || activePicker === "endDate" ? "date" : "time";
+  const pickerValue =
+    activePicker === "startDate" || activePicker === "startTime"
+      ? draftStart
+      : draftEnd;
+
+  function closeAllPickers() {
+    setShowStartDate(false);
+    setShowStartTime(false);
+    setShowEndDate(false);
+    setShowEndTime(false);
+  }
+
+  function applyPickedDate(base: Date, picked: Date) {
+    const next = new Date(base);
+    next.setFullYear(picked.getFullYear(), picked.getMonth(), picked.getDate());
+    return next;
+  }
+
+  function applyPickedTime(base: Date, picked: Date) {
+    const next = new Date(base);
+    next.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
+    return next;
+  }
+
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
       <ScrollView
@@ -140,36 +177,37 @@ export default function AdminScheduleScreen() {
         showsVerticalScrollIndicator={true}
       >
         <View style={styles.screen}>
-        <Text style={styles.header}>Schedule</Text>
-        <Text style={styles.helper}>
-          Add CLOSED windows only. Everything else is open.
-        </Text>
-        <Text style={styles.supportNote}>
-          Thank you for supporting my small business. Please let me know how you liked your order, and don’t forget to share and tag me.
-        </Text>
+          <Text style={styles.header}>Schedule</Text>
+          <Text style={styles.helper}>
+            Add CLOSED windows only. Everything else is open.
+          </Text>
+          <Text style={styles.supportNote}>
+            Thank you for supporting my small business. Please let me know how you liked your order, and don’t forget to share and tag me.
+          </Text>
 
-        <View style={styles.inputBtn}>
-          <Text style={styles.inputLabel}>Closed Start</Text>
-          <View style={styles.row}>
-            <Pressable
-              style={styles.halfBtn}
-              onPress={() => setShowStartDate(true)}
-            >
-              <Text style={styles.inputValue}>
-                {draftStart.toLocaleDateString()}
-              </Text>
-            </Pressable>
-            <Pressable
-              style={styles.halfBtn}
-              onPress={() => setShowStartTime(true)}
-            >
-              <Text style={styles.inputValue}>
-                {draftStart.toLocaleTimeString(undefined, {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </Text>
-            </Pressable>
+          <View style={styles.inputBtn}>
+            <Text style={styles.inputLabel}>Closed Start</Text>
+            <View style={styles.row}>
+              <Pressable
+                style={styles.halfBtn}
+                onPress={() => setShowStartDate(true)}
+              >
+                <Text style={styles.inputValue}>
+                  {draftStart.toLocaleDateString()}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.halfBtn}
+                onPress={() => setShowStartTime(true)}
+              >
+                <Text style={styles.inputValue}>
+                  {draftStart.toLocaleTimeString(undefined, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
         <Modal visible={showStartDate} transparent animationType="fade">
@@ -182,7 +220,9 @@ export default function AdminScheduleScreen() {
               <DateTimePicker
                 value={draftStart}
                 mode="date"
-                display="spinner"
+                display={Platform.OS === "ios" ? "inline" : "default"}
+                themeVariant="light"
+                textColor={theme.brownDark}
                 onChange={(_, d) => {
                   if (d) {
                     const next = new Date(draftStart);
@@ -212,6 +252,8 @@ export default function AdminScheduleScreen() {
                 value={draftStart}
                 mode="time"
                 display="spinner"
+                themeVariant="light"
+                textColor={theme.brownDark}
                 onChange={(_, d) => {
                   if (d) {
                     const next = new Date(draftStart);
@@ -254,17 +296,35 @@ export default function AdminScheduleScreen() {
             </Pressable>
           </View>
         </View>
-        <Modal visible={showEndDate} transparent animationType="fade">
-          <Pressable
-            style={styles.modalOverlay}
-            onPress={() => setShowEndDate(false)}
-          >
-            <Pressable style={styles.pickerCard} onPress={(e) => e.stopPropagation()}>
-              <Text style={styles.pickerTitle}>Closed End – Date</Text>
+        <Modal
+          visible={!!activePicker}
+          transparent
+          animationType="fade"
+          onRequestClose={closeAllPickers}
+        >
+          <View style={styles.modalOverlay}>
+            <View style={styles.pickerCardModal}>
+              <Text style={styles.pickerTitle}>
+                {activePicker === "startDate"
+                  ? "Closed Start - Date"
+                  : activePicker === "startTime"
+                    ? "Closed Start - Time"
+                    : activePicker === "endDate"
+                      ? "Closed End - Date"
+                      : "Closed End - Time"}
+              </Text>
+              {pickerMode === "time" ? (
+                <Text style={styles.pickerHint}>
+                  Pick hour, minute, and AM/PM, then tap Done.
+                </Text>
+              ) : null}
+
               <DateTimePicker
                 value={draftEnd}
                 mode="date"
-                display="spinner"
+                display={Platform.OS === "ios" ? "inline" : "default"}
+                themeVariant="light"
+                textColor={theme.brownDark}
                 onChange={(_, d) => {
                   if (d) {
                     const next = new Date(draftEnd);
@@ -276,17 +336,17 @@ export default function AdminScheduleScreen() {
               <Pressable
                 style={styles.doneBtn}
                 onPress={() => setShowEndDate(false)}
-              >
+                >
                 <Text style={styles.doneBtnText}>Done</Text>
               </Pressable>
-            </Pressable>
-          </Pressable>
+            </View>
+          </View>
         </Modal>
         <Modal visible={showEndTime} transparent animationType="fade">
           <Pressable
             style={styles.modalOverlay}
             onPress={() => setShowEndTime(false)}
-          >
+            >
             <Pressable style={styles.pickerCard} onPress={(e) => e.stopPropagation()}>
               <Text style={styles.pickerTitle}>Closed End – Time</Text>
               <Text style={styles.pickerHint}>Pick hour, minute, and AM/PM — then tap Done.</Text>
@@ -294,6 +354,8 @@ export default function AdminScheduleScreen() {
                 value={draftEnd}
                 mode="time"
                 display="spinner"
+                themeVariant="light"
+                textColor={theme.brownDark}
                 onChange={(_, d) => {
                   if (d) {
                     const next = new Date(draftEnd);
@@ -302,12 +364,12 @@ export default function AdminScheduleScreen() {
                   }
                 }}
               />
-              <Pressable
-                style={styles.doneBtn}
-                onPress={() => setShowEndTime(false)}
-              >
-                <Text style={styles.doneBtnText}>Done</Text>
-              </Pressable>
+
+              {Platform.OS === "ios" ? (
+                <Pressable style={styles.doneBtn} onPress={closeAllPickers}>
+                  <Text style={styles.doneBtnText}>Done</Text>
+                </Pressable>
+              ) : null}
             </Pressable>
           </Pressable>
         </Modal>
@@ -361,7 +423,6 @@ export default function AdminScheduleScreen() {
             <Text style={styles.emptyText}>No closed times yet.</Text>
           }
         />
-        </View>
       </ScrollView>
     </SafeAreaView>
   );
@@ -473,19 +534,25 @@ const styles = StyleSheet.create({
 
   modalOverlay: {
     flex: 1,
-    backgroundColor: "rgba(0,0,0,0.4)",
+    backgroundColor: "rgba(0,0,0,0.35)",
     justifyContent: "center",
     alignItems: "center",
     padding: 20,
   },
-  pickerCard: {
+  pickerCard: {},
+  pickerCardModal: {
     backgroundColor: theme.card,
     borderRadius: 20,
     borderWidth: 1.5,
     borderColor: theme.border,
     padding: 20,
-    minWidth: 280,
+    width: "100%",
+    maxWidth: 420,
     alignItems: "center",
+  },
+  nativePicker: {
+    width: "100%",
+    minHeight: 200,
   },
   pickerTitle: {
     fontSize: 18,

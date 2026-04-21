@@ -32,7 +32,7 @@ export default function Welcome() {
 
       
       if (data.session) {
-        router.replace("/(tabs)");
+        router.replace("/(tabs)/menu");
         return;
       }
 
@@ -108,14 +108,14 @@ export default function Welcome() {
 
         <Pressable
           style={({ pressed }) => [styles.btn, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push("/signin")}
+          onPress={() => router.push("/(tabs)/signin")}
         >
           <Text style={styles.btnText}>Sign In</Text>
         </Pressable>
 
         <Pressable
           style={({ pressed }) => [styles.btn, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push("/signup")}
+          onPress={() => router.push("/(tabs)/signup")}
         >
           <Text style={styles.btnText}>Sign Up</Text>
         </Pressable>

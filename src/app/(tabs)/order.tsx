@@ -1,3 +1,5 @@
+import { getSessionSafe, supabase } from "@/lib/supabase";
+import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
     Alert,
@@ -13,7 +15,6 @@ import { Swipeable } from "react-native-gesture-handler";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SchedulePicker from "../../components/UserPickupScheduler";
 import { useCart } from "../../context/CartContext";
-import { getSessionSafe, supabase } from "../../lib/supabase";
 import { isPickupTimeAvailable } from "../../utils/scheduleService";
 
 const COLORS = {
@@ -37,6 +38,8 @@ export default function OrderScreen() {
   const [pickupAt, setPickupAt] = useState<Date | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [placedOrderNumber, setPlacedOrderNumber] = useState("");
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [showSignInModal, setShowSignInModal] = useState(false);
 
   const taxRate = 0.06;
   const taxes = totalPrice * taxRate;
@@ -45,6 +48,24 @@ export default function OrderScreen() {
   useEffect(() => {
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    let mounted = true;
+
+    getSessionSafe().then(({ data }) => {
+      if (!mounted) return;
+      setIsAuthenticated(!!data.session?.user);
+    });
+
+    const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
+      setIsAuthenticated(!!session?.user);
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
 
   const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
@@ -88,23 +109,27 @@ export default function OrderScreen() {
 
     setSubmitting(true);
 
-    const { data: sessionData, error: sessionError } =
-      await getSessionSafe();
+    const sessionResult = await getSessionSafe();
+    const sessionUser = sessionResult.data.session?.user;
 
-    if (sessionError || !sessionData.session?.user) {
+    if (!sessionUser) {
       setSubmitting(false);
       Alert.alert("Sign in required", "Please sign in to place an order.");
       return;
     }
 
-    const userId = sessionData.session.user.id;
+    const userId = sessionUser.id;
+    const pushToken =
+      typeof sessionUser.user_metadata?.expo_push_token === "string"
+        ? sessionUser.user_metadata.expo_push_token
+        : null;
 
     const { data: order, error: orderError } = await supabase
       .from("orders")
       .insert({
         user_id: userId,
         status: "pending",
-        notes: null,
+        notes: pushToken ? `push_token:${pushToken}` : null,
         pickup_at: pickupAt.toISOString(),
       })
       .select("*")
@@ -149,6 +174,15 @@ export default function OrderScreen() {
     setShowSuccessModal(true);
   };
 
+  const handleCheckoutPress = () => {
+    if (!isAuthenticated) {
+      setShowSignInModal(true);
+      return;
+    }
+
+    void handlePlaceOrder();
+  };
+
   return (
     <SafeAreaView style={styles.screen}>
       <Modal
@@ -176,6 +210,43 @@ export default function OrderScreen() {
               onPress={() => setShowSuccessModal(false)}
             >
               <Text style={styles.successButtonText}>Awesome!</Text>
+            </Pressable>
+          </View>
+        </View>
+      </Modal>
+
+      <Modal
+        transparent
+        visible={showSignInModal}
+        animationType="fade"
+        onRequestClose={() => setShowSignInModal(false)}
+      >
+        <View style={styles.successOverlay}>
+          <View style={styles.successCard}>
+            <Text style={styles.successTitle}>Sign in needed</Text>
+            <Text style={styles.successBody}>
+              You are almost there! Please sign in to place your order.
+            </Text>
+            <Pressable
+              style={({ pressed }) => [
+                styles.successButton,
+                pressed && { opacity: 0.9 },
+              ]}
+              onPress={() => {
+                setShowSignInModal(false);
+                router.push("/(tabs)/account");
+              }}
+            >
+              <Text style={styles.successButtonText}>Go to Sign In</Text>
+            </Pressable>
+            <Pressable
+              style={({ pressed }) => [
+                styles.guestDismissBtn,
+                pressed && { opacity: 0.85 },
+              ]}
+              onPress={() => setShowSignInModal(false)}
+            >
+              <Text style={styles.guestDismissText}>Not now</Text>
             </Pressable>
           </View>
         </View>
@@ -290,11 +361,13 @@ export default function OrderScreen() {
               style={({ pressed }) => [
                 styles.checkoutBtn,
                 pressed && { opacity: 0.85 },
-                (totalCount === 0 || submitting || !pickupAt) &&
+                (totalCount === 0 ||
+                  submitting ||
+                  (isAuthenticated && !pickupAt)) &&
                   styles.checkoutBtnDisabled,
               ]}
-              onPress={handlePlaceOrder}
-              disabled={totalCount === 0 || submitting || !pickupAt}
+              onPress={handleCheckoutPress}
+              disabled={totalCount === 0 || submitting}
             >
               <Text style={styles.checkoutText}>
                 {submitting ? "Submitting..." : "Place Order"}
@@ -496,5 +569,15 @@ const styles = StyleSheet.create({
     color: COLORS.WHITE,
     fontSize: 16,
     fontWeight: "900",
+  },
+  guestDismissBtn: {
+    marginTop: 10,
+    alignItems: "center",
+    paddingVertical: 8,
+  },
+  guestDismissText: {
+    color: COLORS.BROWN,
+    fontWeight: "800",
+    fontSize: 15,
   },
 });

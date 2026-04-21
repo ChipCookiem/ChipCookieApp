@@ -10,7 +10,7 @@ export default function MenuItemCard(props: {name: string, src: string, id: numb
   return (
     <View style={styles.card}>
       <View style={styles.leftSide}>
-        <Text style={styles.title}>{name}</Text>
+        <Text style={styles.title} numberOfLines={2}>{name}</Text>
         <Text style={styles.meta}>${price.toFixed(2)}</Text>
         <Text style={styles.meta}>{isActive ? "Active" : "Hidden"}</Text>
         <View style={styles.buttonContainer}>
@@ -25,7 +25,7 @@ export default function MenuItemCard(props: {name: string, src: string, id: numb
                 params: { id: id },
               })
             }>
-            <Text style={styles.buttonText}>Edit</Text>
+            <Text style={styles.buttonText} numberOfLines={1}>Edit</Text>
           </Pressable>
         </View>
       </View>
@@ -39,50 +39,58 @@ const styles = StyleSheet.create({
     backgroundColor: "#F3E7D3", // beige
     borderRadius: 16,
     width: '95%',
-    height: 100,
+    minHeight: 122,
     flex: 1,
     marginVertical: 5,
     flexDirection: 'row',
-    marginHorizontal: 'auto'
+    marginHorizontal: 'auto',
+    paddingVertical: 10,
+    paddingHorizontal: 10,
+    borderWidth: 1,
+    borderColor: "#E3D4BF",
   },
   leftSide: {
     flexDirection: "column",
-    width: '50%',
-    marginLeft: 10,
+    width: '65%',
   },
   title: {
-    color: 'black',
-    marginTop: 5,
+    color: '#3B2A1A',
+    marginTop: 2,
     fontSize: 20,
+    fontWeight: "800",
+    lineHeight: 24,
   },
   meta: {
     color: '#767676',
-    marginTop: 2
+    marginTop: 2,
+    fontSize: 14,
+    fontWeight: "600",
   },
   image: {
-    height: 75,
-    width: 75,
-    marginRight: 12,
+    height: 84,
+    width: 84,
+    marginRight: 8,
     marginLeft: 'auto',
-    borderRadius: 5,
-    marginVertical: 'auto'
+    borderRadius: 10,
+    marginVertical: 'auto',
   },
   buttonContainer: {
     flexDirection: 'row',
-    marginTop: 'auto',
+    marginTop: 'auto'
   },
   button: {
-    padding: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
     backgroundColor: '#6B3F1D',
-    borderRadius: 10,
+    borderRadius: 11,
     marginBottom: 10,
     marginRight: 10,
-    width: 50,
+    minWidth: 70,
     alignItems: 'center'
   },
   buttonText: {
     color: "#FFFFFF",
-    fontSize: 12,
-    fontWeight: "700",
+    fontSize: 14,
+    fontWeight: "800",
   },
 });

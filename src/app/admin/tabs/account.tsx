@@ -21,13 +21,12 @@ export default function AdminAccount() {
 
   async function handleLogout() {
     await supabase.auth.signOut();
-    router.replace("/welcome");
+    router.replace("/(tabs)/account");
   }
 
   const menuItems = [
-    { label: "Email & password", href: "/accountsettingsadmin", icon: "person-circle-outline" as const },
-    { label: "Feedback", href: "/adminfeedback", icon: "chatbubble-ellipses-outline" as const },
-    { label: "Reviews", href: "/adminreviews", icon: "star-outline" as const },
+    { label: "Feedback", href: "/admin/tabs/feedback", icon: "chatbubble-ellipses-outline" as const },
+    { label: "Reviews", href: "/admin/tabs/reviews", icon: "star-outline" as const },
   ];
 
   return (

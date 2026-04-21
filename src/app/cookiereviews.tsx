@@ -1,20 +1,39 @@
 import { supabase } from "@/lib/supabase";
+import { Stack } from "expo-router";
+import { useSearchParams } from "expo-router/build/hooks";
 import React, { useEffect, useState } from "react";
 import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 
 export default function AdminReviews(){
-    const[reviews, setReviews] = useState([]);
+    const params = useSearchParams();
+    const item = (params as any).item;
+    const[reviews, setReviews] = useState<any[]>([]);
+    const[menuItems, setMenuItems] = useState <any[]>([]);
     
 
+    
 
+const handleMenuItems = async () => {
+  const {data, error}: {data: any, error: any} = await supabase
+  .from("menu_items")
+  .select("name");
+
+    if (error){
+         console.log("Error fetching reviews", error);
+        } else {
+            setMenuItems(data);
+        }
+};
 
 const handleReviews = async () => {
     const {data, error}: {data: any, error: any}=await supabase
-        .from("reviews")
+        .from("reviews_with_users")
         .select("*")
         .eq("status", "approved")
         .order("created_at", { ascending: false});
+
         
 
         if (error){
@@ -35,67 +54,48 @@ const optionsDefined: any ={
 
 useEffect(()=>{
     handleReviews();
+    handleMenuItems();
 }, []);
 
 
-    return(
-    <ScrollView style={{padding: 20, backgroundColor: "white",}}>
 
-        
-      <Text style={styles.titlefinal}>Reviews</Text>
+    return(
+      <SafeAreaView style={{flex: 1, backgroundColor: 'white'}} edges={['bottom']}>
+    <ScrollView style={{backgroundColor: "white", flex: 1, paddingHorizontal: 20}}>
+
+      {/* header */}
+      <Stack.Screen options={{
+        headerShown: true, 
+        headerBackButtonDisplayMode: 'generic', 
+        headerTitle: "Reviews", 
+        headerTitleStyle: styles.titlefinal,
+        }} />
+
       <Text style={styles.subtitle}>Read some our reviews from our {'\n'} most loyal customers!</Text>
       
-    {reviews.map((f: any) => (   
+    {reviews.map((f:any)=>(
 
-    <View key={f.id} style={{marginBottom: 12, padding: 12, borderWidth: 0, borderRadius: 10, backgroundColor: "#F3E7D3"}}>  
-   
-    <Text style={{ fontWeight: "500", color: 'black'}}>
-    <Text>Favorite Item: {f.item} {'\n'}</Text>
-    <Text>Rating: {f.rating}/5{'\n'}</Text>
-    <Text>Feedback: {f.feedback}{'\n'}</Text>
-    <Text>Options chosen: {""}
-        {Object.keys(f.options)
-        .map((key)=>optionsDefined[key])
-        .join(", ")
-        }</Text>
-        </Text>
-
+    <View key={f.id} style={{padding: 12, borderRadius: 10, backgroundColor: "#F3E7D3", gap: 8}}>  
+      <Text style={styles.name}>{f.first_name} {f.last_name}</Text>
+      <Text>Favorite Item: {f.item}</Text>
+      <Text>Rating: {f.rating}/5</Text>
+      <Text>Feedback: {f.feedback}</Text>
+      <Text>Options chosen: {""}
+          {Object.keys(f.options)
+          .map((key)=>optionsDefined[key])
+          .join(", ")
+          }
+      </Text>
     </View>
-    
-        
-        
-
-        
-
-    
-        ))}
-        <View>
-        <Text style={styles.subtext}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
-
-
-        </View>
-        </ScrollView>
-    
-
-        );
-    }
+ 
+  ))}
+    </ScrollView>
+    <Text style={styles.subtext}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
+    </SafeAreaView>
+  )
+};
 
         const styles = StyleSheet.create({
-  view: {
-    backgroundColor: "#F3E7D3",
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-  },
-
-    title: {
-    alignItems: 'center',
-    fontSize: 22,
-    fontWeight: 700,
-    textAlign: 'center',
-    color: 'white'
-  }, 
-
     card: {
     backgroundColor: "#6B3F1D",
     width: "85%",
@@ -119,8 +119,8 @@ useEffect(()=>{
   },
 
   subtext: {
-    alignItems: 'center',
     fontSize: 12,
+    marginTop: 'auto',
     marginBottom: 10,
     textAlign: 'center',
     fontWeight: 700,
@@ -131,12 +131,9 @@ useEffect(()=>{
     fontSize: 26,
     fontWeight: 800,
     textAlign: 'center',
-    padding: 18,
     borderRadius: 20,
     borderWidth: 0,
     borderColor: "black",
-    marginBottom: 20,
-    marginTop: 40,
     color: "#3E2418", 
 
   }, 
@@ -147,15 +144,15 @@ useEffect(()=>{
     fontSize: 16,
     fontWeight: 500,
     textAlign: 'center',
-    padding: 18,
     borderRadius: 20,
-    borderWidth: 0,
     borderColor: "black",
     marginBottom: 20,
-    marginTop: -50,
     color: "#5C4A3A", 
 
 
   },
-
+  name: {
+    fontWeight: 'bold',
+    fontSize: 20,
+  },
 });

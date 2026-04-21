@@ -6,7 +6,7 @@ import React, { useEffect, useState } from 'react';
 import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 import { MenuItemRow } from '.';
 
-export default function itemDetails() {
+export default function ItemDetails() {
   const { id } = useLocalSearchParams();
   const [item, setItem] = useState<MenuItemRow | null>(null);
   const [quantity, setQuantity] = useState<number>(0);
@@ -88,8 +88,8 @@ export default function itemDetails() {
         <Text style={styles.price}>${formatPrice(item.price)}</Text>
         
         {/* add to cart button */}
-        <Pressable style={[styles.button, styles.addToCart]} onPress={() => handlebutton()}>
-            <Text style={styles.buttonText}>Add to cart</Text>
+        <Pressable style={[styles.button, styles.addToCart, , quantity === 0 && {backgroundColor: "#B8A690"}]} onPress={() => handlebutton()}>
+            <Text style={[styles.buttonText]}>Add to cart</Text>
         </Pressable>
       </View> 
       {/* end header */}
@@ -104,7 +104,7 @@ export default function itemDetails() {
 
        <Pressable 
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push("/cookiereviews")}
+          onPress={() => router.push("/cookiereviews" as any)}
         >
           <Text style={styles.buttonText}>Reviews</Text>
         </Pressable>

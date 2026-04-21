@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
   Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -77,7 +78,7 @@ export default function Signup() {
 }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.card}>
         <Text style={styles.title}>Create Account</Text>
         <Text style={styles.subtitle}>Join ChipCookie to start ordering</Text>
@@ -203,11 +204,11 @@ export default function Signup() {
           </Text>
         </Pressable>
 
-        <Pressable onPress={() => router.back()} style={{ marginTop: 14 }}>
+        <Pressable onPress={() => router.push("/(tabs)/signin")} style={{ marginTop: 14 }}>
           <Text style={styles.backText}>← Back</Text>
         </Pressable>
       </View>
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 

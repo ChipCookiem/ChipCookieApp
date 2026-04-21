@@ -1,17 +1,14 @@
 import MenuItemCard from "@/src/components/menu-item-card";
 import { Ionicons } from "@expo/vector-icons";
-import { router, Stack } from "expo-router";
 import { useState } from "react";
 import {
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
 import { MenuItem, useAdminContext } from "../../../../context/adminContext";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 
 export default function MenuEditor() {
   const [search, setSearch] = useState<string>("");
@@ -23,7 +20,7 @@ export default function MenuEditor() {
       </View>
     );
   }
-  const { items, setItems } = ctx;
+  const { items } = ctx;
 
   if (!items) {
     return (
@@ -85,13 +82,10 @@ const styles = StyleSheet.create({
     marginTop: 10,
   },
   input: {
-    backgroundColor: "#ffffff",
+    flex: 1,
     paddingVertical: 12,
-    paddingHorizontal: 10,
-    borderWidth: 1,
-    borderColor: "#D7C3A6",
-    width: "100%",
-    borderRadius: 14,
+    paddingLeft: 8,
+    paddingRight: 4,
     fontSize: 15,
     color: "#3B2A1A",
   },
@@ -104,11 +98,12 @@ const styles = StyleSheet.create({
   searchWrap: {
     flexDirection: "row",
     alignItems: "center",
-    backgroundColor: "#F9F2E7",
-    borderRadius: 14,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 16,
     borderWidth: 1,
     borderColor: "#D7C3A6",
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     width: "100%",
+    minHeight: 50,
   },
 });

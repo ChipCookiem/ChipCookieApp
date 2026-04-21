@@ -50,7 +50,9 @@ export default function AdminTabsLayout() {
             ),
             headerRight: () => (
               <Pressable
-                onPress={() => router.push("/admin/tabs/menu-editor/create-item")}
+                onPress={() =>
+                  router.push("/admin/tabs/menu-editor/create-item" as any)
+                }
                 style={{ padding: 10 }}
               >
                 <MaterialCommunityIcons name="plus" size={24} />
@@ -76,6 +78,22 @@ export default function AdminTabsLayout() {
             tabBarIcon: ({ color, size }) => (
               <Ionicons name="person-outline" size={size} color={color} />
             ),
+          }}
+        />
+
+        <Tabs.Screen
+          name="feedback"
+          options={{
+            href: null,
+            headerShown: false,
+          }}
+        />
+
+        <Tabs.Screen
+          name="reviews"
+          options={{
+            href: null,
+            headerShown: false,
           }}
         />
       </Tabs>

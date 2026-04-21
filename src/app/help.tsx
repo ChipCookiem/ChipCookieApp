@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   Alert,
   Keyboard,
@@ -19,33 +19,45 @@ import { SafeAreaView } from "react-native-safe-area-context";
 
 const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B2A1A" };
 
-
-
-
-
-
   const KeyboardAvoidingComponent = () => {
     const [feedback, setFeedback] = useState("");
-    const [submitFeedback, setSubmitFeedback] = useState("");
     const [isSubmittingFeedback, setisSubmittingFeedback] = useState (false);
     const [val, setVal] = useState("");
+    const [help, setHelp] = useState<any[]>([]);
 
     
+  
 
+
+  const fetchHelp = async () => {
+    const { data: {user}}= await supabase.auth.getUser();
+
+    if (!user){
+      setHelp([]);
+      return;
+    }
+    const {data, error}: {data: any, error: any}=await supabase
+          .from("help_feedback")
+          .select("*")
+          .eq ("user_id", user.id)
+          .order("created_at", { ascending: false });
+  
+    if (error){
+      console.log("Error fetching feedback", error);
+    } else {
+      setHelp(data ?? []);
+    }
+  };
 
   const handleSubmitFeedback = async () => {
 
+
+  
+
   const WordCount = feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length;
 
-
-      if(WordCount<5){
-      Alert.alert("You must type a minimum of 5 words.")
-      return;
-
-      }
-
       if(WordCount>=50){
-      Alert.alert("You can type a maxiumum of 6 words.")
+      Alert.alert("You can type a maximum of 50 words.")
       return;
 
       }
@@ -55,6 +67,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
     if (!user){
       Alert.alert("You must be logged in to sumbit feedback.");
+      setisSubmittingFeedback(false);
       return;
     }
     const {error} = await supabase 
@@ -71,10 +84,31 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
       }
         else{
           Alert.alert("Feedback submitted!");
-          setFeedback("")
+          setFeedback("");
+          await fetchHelp();
         }
+      setisSubmittingFeedback(false);
       };
+
+
+
+
+    const handleDelete = async (id: any)=>{
+  const {error} = await supabase
+    .from("help_feedback")
+    .delete()
+    .eq("id", id);
+
+    if(error){
+      console.log("Error marking as complete.", error);
+    }else {
+    setHelp((prevHelp)=>prevHelp.filter((item)=>item.id !==id));
+    }
+  }
   
+      useEffect(()=>{
+     fetchHelp();
+    }, []);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: theme.bg }} edges={["top"]}>
@@ -86,6 +120,9 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
         >
           <Ionicons name="arrow-back" size={24} color={theme.primary} />
         </Pressable>
+
+
+
         <Text style={styles.topBarTitle}>Help</Text>
         <View style={styles.backBtn} />
       </View>
@@ -100,6 +137,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
             keyboardShouldPersistTaps="handled"
           >
             <View style={{ width: "100%", alignItems: "center" }}>
+
               <View style={styles.card1}>
                 <Text style={styles.title}>Help Center</Text>
                 <Text style={styles.subtext}>At ChipCookie we are always here to help!</Text>
@@ -107,17 +145,17 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
     <View style={styles.FAQcard}>
       <Text style={styles.subtitle}>Frequently asked questions</Text>
-      <Text style={styles.subtitletwo}>Are your cookies fresh?</Text>
+      <Text style={styles.subtitletwo}>Q: Are your cookies fresh?</Text>
       <Text style={styles.questiontext}>At ChipCookie we bake to order meaning no cookies will be baked till you order. This also ensures no cookie goes unloved!</Text>
-      <Text style={styles.subtitletwo}>Can I change my pickup date or time?</Text>
+      <Text style={styles.subtitletwo}>Q: Can I change my pickup date or time?</Text>
       <Text style={styles.questiontext}>At ChipCookie we are here to help you in anyway. Please contant Chipcookie@gmail.com for more help.</Text>
     </View>
 
     <View style={styles.bottomcard}>
-      <Text style={styles.title}>Want to ask a question or leave some feedback?</Text>
+      <Text style={styles.feedbacktitle}>Want to ask a question or leave some feedback?</Text>
       <Text style={styles.subtext}>Let us know below!</Text>
       
-       <Text style={styles.label}>Feedback</Text>
+       <Text style={styles.labeltop}>Feedback</Text>
               <TextInput
                 style={styles.input}
                 placeholder="Type here"
@@ -136,21 +174,43 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
           <Text style={{ textAlign: 'center'}}>  Word count: {feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length}{'\n'}</Text>
 
           <Text style={{ textAlign: 'center'}}> 
-          A minimum of 5 words is required {'\n'} and a maximum of 50 words.</Text>
-
-          <TextInput value={val}onChangeText={(handleSubmitFeedback)} />
-
+          Feedback cannot exceed 50 words.</Text>
 
         </View>
+
 
         <Pressable
            style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
            onPress={handleSubmitFeedback}
                               >
           <Text style={styles.labelone}>
-          { isSubmittingFeedback ? "Submiting....." : "Submit"}
+          { isSubmittingFeedback ? "Submit" : "Submit"}
            </Text>
            </Pressable>
+      
+    </View>
+
+    <View style={styles.statuscard}>
+    
+      <Text style={styles.title}> Status </Text> 
+
+       {help.map((f: any) => (   
+      
+          <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
+      
+          <Text>Your message: {f.message}</Text>
+          <Text>Reply: {f.reply_message}</Text>
+          
+          <Pressable
+      style={styles.button}
+      onPress={()=>handleDelete(f.id)}
+      
+        >
+      <Text style={{color: "white", fontWeight: "600"}}>Delete</Text>
+      </Pressable>
+      
+          </View>
+           ))}
       
     </View>
 
@@ -185,7 +245,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   topBarTitle: {
-    fontSize: 17,
+    fontSize: 20,
     fontWeight: "700",
     color: theme.text,
   },
@@ -194,17 +254,17 @@ const styles = StyleSheet.create({
     justifyContent: "flex-start",
   },
   title: {
-    alignItems: 'center',
-    fontSize: 22,
-    fontWeight: 700,
-    textAlign: 'center',
+    fontSize: 26,
+    fontWeight: 800,
+    color: "#3B2A1A",
   }, 
 
   subtext: {
     alignItems: 'center',
-    fontSize: 12,
+    fontSize: 14,
     marginBottom: 10,
     textAlign: 'center',
+    color: "#7A6A5A",
   },
 
   card: {
@@ -220,6 +280,15 @@ const styles = StyleSheet.create({
   subsection: {
     alignItems: 'flex-start',
     width: '100%'
+  },
+
+  feedbacktitle: {
+    fontSize: 20,
+    color: 'black',
+    textAlign: 'center',
+    marginTop: 0,
+    marginLeft: 15,
+    fontWeight: 700
   },
 
   subtitle: {
@@ -248,7 +317,7 @@ const styles = StyleSheet.create({
 
   bottomcard: {
     backgroundColor: "#f7efe3ff",
-    width: "85%",
+    width: "90%",
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
@@ -259,7 +328,7 @@ const styles = StyleSheet.create({
   },
 
   label: {
-    color: "#3B2A1A",
+    color: "#ffffffff",
     fontWeight: "600",
     marginTop: 10,
     marginBottom: 4,
@@ -295,31 +364,57 @@ const styles = StyleSheet.create({
 
    FAQcard: {
     backgroundColor: "#f7efe3ff",
-    width: "85%",
+    width: "93%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    alignItems: "center",
+    marginTop: 0,
+  },
+
+    card1: {
+    
+    width: "100%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 0,
+    borderColor: "#D0D0D0",
+    alignItems: "flex-start",
+    marginTop: 0,
+  },
+
+
+  labeltop: {
+    color: "black",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
+  },
+
+   statuscard: {
+    backgroundColor: "#f7efe3ff",
+    width: "93%",
     padding: 18,
     borderRadius: 18,
     borderWidth: 1,
     borderColor: "#D0D0D0",
     alignItems: "center",
     marginTop: 50,
+    marginBottom: 20,
   },
 
-    card1: {
-    backgroundColor: "#f7efe3ff",
-    width: "85%",
-    padding: 18,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: "#D0D0D0",
-    alignItems: "center",
-    marginTop: 60,
+  labelstatus: {
+    color: "black",
   },
-
   labelone: {
     color: "#FFF",
-    fontWeight: "600",
+    fontWeight: "700",
     marginTop: 10,
-    marginBottom: 4,
+    marginBottom: 6,
+
   },
+
+  header: { marginBottom: 24 },
 
 });

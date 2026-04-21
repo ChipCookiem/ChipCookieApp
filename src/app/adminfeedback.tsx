@@ -2,7 +2,15 @@ import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B2A1A" };
@@ -10,6 +18,9 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
 export default function AdminFeedback(){
     const[feedback, setFeedback] = useState([]);
+    const [reply, setReply] = useState ({});
+    const [replies, setReplies] = useState <any>({});
+    const [newFeedback, setNewFeedback] = useState("");
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -29,6 +40,43 @@ const handleFeedback = async () => {
             setFeedback(data);
         }
 };
+
+
+ const handleMessage = async (id: any, replyMessage: any)=>{
+  const {error}=await supabase
+  .from("help_feedback")
+  .update({reply_message: replyMessage})
+   .eq("id", id);
+       if(error){
+        console.log("Error submitting feedback", error);
+        Alert.alert("Error sumbitting feedback. Please try again later");
+      }
+        else{
+          Alert.alert("Message sent!");
+          setReplies((prev: any) => ({
+            ...prev, 
+            [id]: "",
+          }));
+          
+          handleFeedback();
+        }
+ }
+
+
+ const handleAnswered = async (id: any)=>{
+    const {error} = await supabase
+        .from("help_feedback")
+        .update({status: "Answered"})
+        .eq("id", id);
+
+         if(error){
+      console.log("Error marking answered", error);
+    }
+    else{
+      Alert.alert("Review has been answered!")
+      handleFeedback();
+    }
+  }
 
 const handleDelete = async (id: any)=>{
   const {error} = await supabase
@@ -54,7 +102,7 @@ useEffect(()=>{
         <View style={styles.topBar}>
           <Pressable
             style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
-            onPress={() => router.back()}
+            onPress={() => router.replace("/admin/tabs/account")}
             hitSlop={12}
           >
             <Ionicons name="arrow-back" size={24} color={theme.primary} />
@@ -71,25 +119,74 @@ useEffect(()=>{
     <View key={f.id} style={{marginBottom: 12, padding: 8, borderWidth: 0, borderRadius: 20, backgroundColor: "#F3E7D3"}}>  
    
     <Text style ={{fontWeight: "bold"}}>Feedback: </Text>
-    <Text>Email: {f.email}</Text>
 
     <Text>Created at: {new Date(f.created_at).toLocaleString()}</Text>
     
 
     <Text>Message: {f.message}</Text>
 
+    <View style={styles.bottomcard}>
+      <Text style={styles.messagetitle}>Reply to feedback below.</Text>
+      
+       <Text style={styles.labeltop}></Text>
+              <TextInput
+                style={{height: 100,
+                  borderWidth: 1,
+                  borderColor: "#7A6A5A",
+                  width: "100%",                  borderRadius: 8,
+                  padding: 10,
+                }}
+                placeholder="Type here"
+                placeholderTextColor="#7A6A5A"
+                value={replies[f.id] || ""}
+                onChangeText={(text)=>
+                  setReplies((prev: any)=>({
+                    ...prev,
+                    [f.id]: text,
+                  })
+                )
+                }
+                numberOfLines={4}
+                maxLength={50}
+                multiline={true}
+              />
+
+      
+    </View>
+
+    <Pressable
+                  style={styles.button}
+                  onPress={()=>handleMessage(f.id, (replies as any)[f.id])}
+                  
+            >
+              <Text style={{color: "white", fontWeight: "600",}}>Send Message</Text>
+            </Pressable>
+
+
+{/*
+     <Pressable
+                  style={styles.button}
+                  onPress={()=>handleAnswered(f.id)}
+                  
+            >
+              <Text style={{color: "white", fontWeight: "600",}}>Mark as answered</Text>
+            </Pressable>
+            */}
+
+
     <Pressable
       style={styles.button}
       onPress={()=>handleDelete(f.id)}
       
 >
-  <Text style={{color: "white", fontWeight: "600",}}>Mark as answered</Text>
+  <Text style={{color: "white", fontWeight: "600",}}>Delete</Text>
 </Pressable>
 
     </View>
      ))}
     <View>
     <Text style={styles.subtextbottom}>Fresh Cookies. Fast Pickup. {'\n'} ChipCookie.</Text>
+
     </View>
     
        
@@ -135,6 +232,18 @@ useEffect(()=>{
     textAlign: 'center',
     justifyContent: 'center',
   }, 
+   titlecard: {
+    width: "85%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 0,
+    borderColor: "black",
+    alignItems: "center",
+    marginBottom: 30,
+    marginTop: 20,
+    justifyContent: 'center',
+    alignSelf: 'center',
+  },
 
     card: {
     backgroundColor: "#F3E7D3",
@@ -151,7 +260,7 @@ useEffect(()=>{
   },
 
   button: {
-    backgroundColor: "#6B3F1D",
+    backgroundColor: "#3E2418",
     borderRadius: 10,
     paddingVertical: 14,
     marginTop: 18,
@@ -175,6 +284,34 @@ useEffect(()=>{
     alignItems: "center",
     paddingHorizontal: 20,
   },
+  messagetitle: {
+    alignItems: 'center',
+    fontSize: 16,
+    marginBottom: 5,
+    textAlign: 'center',
+    fontWeight: 700,
+    marginTop: 5,
+  },
+  labeltop: {
+    color: "black",
+    fontWeight: "600",
+    marginTop: 10,
+    marginBottom: 4,
+  },
+
+   bottomcard: {
+    backgroundColor: "#f7efe3ff",
+    width: "85%",
+    padding: 18,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: "#D0D0D0",
+    marginTop: 30,
+    marginBottom: 20,
+    alignItems: "center",
+    alignSelf: "center"
+  },
+ 
 
   titlefinal: {
     alignItems: 'center',
@@ -186,7 +323,7 @@ useEffect(()=>{
     borderWidth: 0,
     borderColor: "black",
     marginBottom: 20,
-    marginTop: 40,
+    marginTop: -20,
     color: "#3E2418", 
 
   }, 
