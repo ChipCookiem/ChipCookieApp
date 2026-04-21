@@ -47,12 +47,15 @@ jest.mock('expo-router', () => ({
   useLocalSearchParams: jest.fn()
 }));
 
-// SUPABASE MOCKING
+// CUSTOM SUPABASE MOCKING
+// dont forget to (maybe) export mocks at the end of this section
 
+const mockMaybeSingle = jest.fn();
 const mockRange = jest.fn();
 const mockEq = jest.fn(() => ({
   range: mockRange,
-  select: mockUpdateSelect
+  select: mockUpdateSelect,
+  maybeSingle: mockMaybeSingle
 }));
 
 const mockOrder = jest.fn(() => 
@@ -75,6 +78,7 @@ const mockInsert = jest.fn();
 const mockDelete = jest.fn();
 const mockUpload = jest.fn();
 
+// EXPORT MOCKS DEFINED ABOVE
 global.supabaseMocks = {
   mockRange,
   mockEq,
@@ -84,9 +88,11 @@ global.supabaseMocks = {
   mockDelete,
   mockUpload,
   mockOrder,
-  mockUpdateSelect
+  mockUpdateSelect,
+  mockMaybeSingle
 };
 
+// simple mocks for the library
 jest.mock('@/lib/supabase', () => ({
   supabase: {
     from: jest.fn(() => ({

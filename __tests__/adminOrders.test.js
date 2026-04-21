@@ -12,6 +12,7 @@ describe("Admin orders screen unit tests", () => {
             data: [{ ...mockedOrders[0], status: "approved" }],
             error: null
         });
+        supabaseMocks.mockMaybeSingle.mockResolvedValue( { error: null } );
     });
 
     test("UI reflects order status changes", async () => {
