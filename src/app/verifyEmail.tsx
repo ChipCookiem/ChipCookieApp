@@ -70,7 +70,7 @@ export default function VerifyEmail() {
           <>
             <Text style={styles.title}>Verification email sent!</Text>
             <Text style={styles.subtitle}>
-              We sent a verification link to {String(email ?? "your email")}. Open it to confirm your account.
+              We sent a verification link to {String(email ?? "your email")}. Open it on your device to confirm your account.
             </Text>
           </>
         )}

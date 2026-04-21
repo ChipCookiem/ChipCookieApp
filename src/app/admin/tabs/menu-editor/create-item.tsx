@@ -203,6 +203,7 @@ export default function CreateItem() {
 
           <Text style={styles.label}>Name</Text>
           <TextInput 
+              testID='name'
               style={styles.input}
               autoCapitalize='words'
               placeholder='Chocolate Chip Cookies'
@@ -212,6 +213,7 @@ export default function CreateItem() {
 
           <Text style={styles.label}>Description</Text>
           <TextInput 
+              testID='description'
               style={styles.inputMultiline}
               autoCapitalize='sentences'
               placeholder='A warm cookie with melted chocolate chips.'
@@ -223,6 +225,7 @@ export default function CreateItem() {
 
           <Text style={styles.label}>Price (USD)</Text>
           <TextInput 
+              testID='price'
               style={styles.input}
               placeholder='0.00'
               placeholderTextColor="#7A6A5A"
@@ -240,7 +243,7 @@ export default function CreateItem() {
           />
 
           {/* Item image */}
-          <Pressable onPress={async () => setItemImageFile(await pickImage())} style={styles.button} >
+          <Pressable onPress={async () => setItemImageFile(await pickImage())} style={styles.button} testID='item-image' >
               <Text style={styles.buttonText}>Choose Item Image</Text>
           </Pressable>
           {itemImageURL && !itemImageFile ? //if there is an existing URL and no new item has been chosen, display the image using the exisiting URL
@@ -248,7 +251,7 @@ export default function CreateItem() {
             : itemImageFile && <Image source={{ uri: itemImageFile.uri }} style={styles.image}/>}
 
           {/* nutrition label */}
-          <Pressable onPress={async () => setNuritionLabelFile(await pickImage())} style={styles.button} >
+          <Pressable onPress={async () => setNuritionLabelFile(await pickImage())} style={styles.button} testID='nutrition-label' >
               <Text style={styles.buttonText}>Choose Nutrition Label</Text>
           </Pressable>
           {nutritionLabelURL && !nutritionLabelFile ? //if there is an existing URL and no new nutrition label has been chosen, display the lebl using the exisiting URL
@@ -256,12 +259,12 @@ export default function CreateItem() {
             : nutritionLabelFile && <Image source={{ uri: nutritionLabelFile.uri }} style={styles.image} />}
 
           {/* submit button */}
-          <Pressable onPress={confirmUpload} style={styles.button} >
+          <Pressable onPress={confirmUpload} style={styles.button} testID='submit' >
               <Text style={styles.buttonText}>Submit Item</Text>
           </Pressable>
 
           {/* clear button */}
-          <Pressable onPress={confirmClear} style={styles.button} >
+          <Pressable onPress={confirmClear} style={styles.button} testID='clear' >
               <Text style={styles.buttonText}>Clear Item</Text>
           </Pressable>
       </View>

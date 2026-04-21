@@ -12,6 +12,7 @@ import {
   TextInput,
   View,
   Platform,
+  KeyboardAvoidingView,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -77,7 +78,7 @@ export default function Signup() {
 }
 
   return (
-    <SafeAreaView style={styles.screen}>
+    <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.card}>
         <Text style={styles.title}>Create Account</Text>
         <Text style={styles.subtitle}>Join ChipCookie to start ordering</Text>
@@ -142,6 +143,7 @@ export default function Signup() {
         </View>
         <View style={styles.requirementRow}>
           <Ionicons
+            testID="meets-min-password-length-checkmark"
             name={meetsMinPasswordLength ? "checkmark-circle" : "ellipse-outline"}
             size={16}
             color={meetsMinPasswordLength ? "#2F855A" : "#7A6A5A"}
@@ -157,6 +159,7 @@ export default function Signup() {
         </View>
         <View style={styles.requirementRow}>
           <Ionicons
+            testID="has-uppercase-letter-checkmark"
             name={hasUppercaseLetter ? "checkmark-circle" : "ellipse-outline"}
             size={16}
             color={hasUppercaseLetter ? "#2F855A" : "#7A6A5A"}
@@ -172,6 +175,7 @@ export default function Signup() {
         </View>
         <View style={styles.requirementRow}>
           <Ionicons
+            testID="has-special-character-checkmark"
             name={hasSpecialCharacter ? "checkmark-circle" : "ellipse-outline"}
             size={16}
             color={hasSpecialCharacter ? "#2F855A" : "#7A6A5A"}
@@ -204,7 +208,7 @@ export default function Signup() {
           <Text style={styles.backText}>← Back</Text>
         </Pressable>
       </View>
-    </SafeAreaView>
+    </KeyboardAvoidingView>
   );
 }
 

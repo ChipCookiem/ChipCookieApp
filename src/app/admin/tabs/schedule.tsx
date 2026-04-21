@@ -162,36 +162,37 @@ export default function AdminScheduleScreen() {
         showsVerticalScrollIndicator={true}
       >
         <View style={styles.screen}>
-        <Text style={styles.header}>Schedule</Text>
-        <Text style={styles.helper}>
-          Add CLOSED windows only. Everything else is open.
-        </Text>
-        <Text style={styles.supportNote}>
-          Thank you for supporting my small business. Please let me know how you liked your order, and don’t forget to share and tag me.
-        </Text>
+          <Text style={styles.header}>Schedule</Text>
+          <Text style={styles.helper}>
+            Add CLOSED windows only. Everything else is open.
+          </Text>
+          <Text style={styles.supportNote}>
+            Thank you for supporting my small business. Please let me know how you liked your order, and don’t forget to share and tag me.
+          </Text>
 
-        <View style={styles.inputBtn}>
-          <Text style={styles.inputLabel}>Closed Start</Text>
-          <View style={styles.row}>
-            <Pressable
-              style={styles.halfBtn}
-              onPress={() => setShowStartDate(true)}
-            >
-              <Text style={styles.inputValue}>
-                {draftStart.toLocaleDateString()}
-              </Text>
-            </Pressable>
-            <Pressable
-              style={styles.halfBtn}
-              onPress={() => setShowStartTime(true)}
-            >
-              <Text style={styles.inputValue}>
-                {draftStart.toLocaleTimeString(undefined, {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </Text>
-            </Pressable>
+          <View style={styles.inputBtn}>
+            <Text style={styles.inputLabel}>Closed Start</Text>
+            <View style={styles.row}>
+              <Pressable
+                style={styles.halfBtn}
+                onPress={() => setShowStartDate(true)}
+              >
+                <Text style={styles.inputValue}>
+                  {draftStart.toLocaleDateString()}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.halfBtn}
+                onPress={() => setShowStartTime(true)}
+              >
+                <Text style={styles.inputValue}>
+                  {draftStart.toLocaleTimeString(undefined, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
         <Modal visible={showStartDate} transparent animationType="fade">
@@ -199,7 +200,7 @@ export default function AdminScheduleScreen() {
             style={styles.modalOverlay}
             onPress={() => setShowStartDate(false)}
           >
-            <Pressable style={styles.pickerCard} onPress={(e) => e.stopPropagation()}>
+            <Pressable style={styles.pickerCardModal} onPress={(e) => e.stopPropagation()}>
               <Text style={styles.pickerTitle}>Closed Start – Date</Text>
               <DateTimePicker
                 value={draftStart}
@@ -256,32 +257,34 @@ export default function AdminScheduleScreen() {
           </Pressable>
         </Modal>
 
-        <View style={styles.inputBtn}>
-          <Text style={styles.inputLabel}>Closed End</Text>
-          <View style={styles.row}>
-            <Pressable
-              style={styles.halfBtn}
-              onPress={() => setShowEndDate(true)}
-            >
-              <Text style={styles.inputValue}>
-                {draftEnd.toLocaleDateString()}
-              </Text>
-            </Pressable>
-            <Pressable
-              style={styles.halfBtn}
-              onPress={() => setShowEndTime(true)}
-            >
-              <Text style={styles.inputValue}>
-                {draftEnd.toLocaleTimeString(undefined, {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                })}
-              </Text>
-            </Pressable>
+        <View style={styles.screen}>
+          <View style={styles.inputBtn}>
+            <Text style={styles.inputLabel}>Closed End</Text>
+            <View style={styles.row}>
+              <Pressable
+                style={styles.halfBtn}
+                onPress={() => setShowEndDate(true)}
+                >
+                <Text style={styles.inputValue}>
+                  {draftEnd.toLocaleDateString()}
+                </Text>
+              </Pressable>
+              <Pressable
+                style={styles.halfBtn}
+                onPress={() => setShowEndTime(true)}
+                >
+                <Text style={styles.inputValue}>
+                  {draftEnd.toLocaleTimeString(undefined, {
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </Text>
+              </Pressable>
+            </View>
           </View>
         </View>
         <Modal
-          visible={!!activePicker}
+          visible={showEndDate}
           transparent
           animationType="fade"
           onRequestClose={closeAllPickers}
@@ -289,13 +292,7 @@ export default function AdminScheduleScreen() {
           <View style={styles.modalOverlay}>
             <View style={styles.pickerCardModal}>
               <Text style={styles.pickerTitle}>
-                {activePicker === "startDate"
-                  ? "Closed Start - Date"
-                  : activePicker === "startTime"
-                    ? "Closed Start - Time"
-                    : activePicker === "endDate"
-                      ? "Closed End - Date"
-                      : "Closed End - Time"}
+                Closed End - Date
               </Text>
               {pickerMode === "time" ? (
                 <Text style={styles.pickerHint}>
@@ -319,8 +316,8 @@ export default function AdminScheduleScreen() {
               />
               <Pressable
                 style={styles.doneBtn}
-                onPress={() => setShowEndDate(false)}
-              >
+                onPress={() => {setShowEndDate(false); closeAllPickers()}}
+                >
                 <Text style={styles.doneBtnText}>Done</Text>
               </Pressable>
             </View>
@@ -330,7 +327,7 @@ export default function AdminScheduleScreen() {
           <Pressable
             style={styles.modalOverlay}
             onPress={() => setShowEndTime(false)}
-          >
+            >
             <Pressable style={styles.pickerCard} onPress={(e) => e.stopPropagation()}>
               <Text style={styles.pickerTitle}>Closed End – Time</Text>
               <Text style={styles.pickerHint}>Pick hour, minute, and AM/PM — then tap Done.</Text>
@@ -354,59 +351,60 @@ export default function AdminScheduleScreen() {
                   <Text style={styles.doneBtnText}>Done</Text>
                 </Pressable>
               ) : null}
-            </View>
-          </View>
+            </Pressable>
+          </Pressable>
         </Modal>
 
-        <TextInput
-          value={note}
-          onChangeText={setNote}
-          placeholder="Note (optional)"
-          placeholderTextColor={theme.textMuted}
-          style={styles.textInput}
-        />
+        <View style={styles.screen}>
+          <TextInput
+            value={note}
+            onChangeText={setNote}
+            placeholder="Note (optional)"
+            placeholderTextColor={theme.textMuted}
+            style={styles.textInput}
+          />
 
-        <Pressable
-          style={[styles.saveBtn, invalid && { opacity: 0.5 }]}
-          onPress={onSaveClosed}
-          disabled={invalid}
-        >
-          <Text style={styles.saveBtnText}>Save Closed Time</Text>
-        </Pressable>
-
-        <View style={styles.sectionHeaderRow}>
-          <Text style={styles.sectionTitle}>Closed Times</Text>
-          <Pressable onPress={load} disabled={loading}>
-            <Text style={styles.linkText}>
-              {loading ? "Loading…" : "Refresh"}
-            </Text>
+          <Pressable
+            style={[styles.saveBtn, invalid && { opacity: 0.5 }]}
+            onPress={onSaveClosed}
+            disabled={invalid}
+          >
+            <Text style={styles.saveBtnText}>Save Closed Time</Text>
           </Pressable>
-        </View>
 
-        <FlatList
-          data={closedRules}
-          keyExtractor={(r) => r.id}
-          scrollEnabled={false}
-          contentContainerStyle={{ paddingBottom: 24 }}
-          renderItem={({ item }) => (
-            <View style={styles.card}>
-              <Text style={styles.rangeText}>
-                {fmtRange(item.start_at, item.end_at)}
+          <View style={styles.sectionHeaderRow}>
+            <Text style={styles.sectionTitle}>Closed Times</Text>
+            <Pressable onPress={load} disabled={loading}>
+              <Text style={styles.linkText}>
+                {loading ? "Loading…" : "Refresh"}
               </Text>
-              {!!item.note && <Text style={styles.noteText}>{item.note}</Text>}
+            </Pressable>
+          </View>
 
-              <Pressable
-                style={styles.removeBtn}
-                onPress={() => onDelete(item.id)}
-              >
-                <Text style={styles.removeBtnText}>Remove</Text>
-              </Pressable>
-            </View>
-          )}
-          ListEmptyComponent={
-            <Text style={styles.emptyText}>No closed times yet.</Text>
-          }
-        />
+          <FlatList
+            data={closedRules}
+            keyExtractor={(r) => r.id}
+            scrollEnabled={false}
+            contentContainerStyle={{ paddingBottom: 24 }}
+            renderItem={({ item }) => (
+              <View style={styles.card}>
+                <Text style={styles.rangeText}>
+                  {fmtRange(item.start_at, item.end_at)}
+                </Text>
+                {!!item.note && <Text style={styles.noteText}>{item.note}</Text>}
+
+                <Pressable
+                  style={styles.removeBtn}
+                  onPress={() => onDelete(item.id)}
+                >
+                  <Text style={styles.removeBtnText}>Remove</Text>
+                </Pressable>
+              </View>
+            )}
+            ListEmptyComponent={
+              <Text style={styles.emptyText}>No closed times yet.</Text>
+            }
+          />
         </View>
       </ScrollView>
     </SafeAreaView>
@@ -526,6 +524,10 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   pickerCard: {
+    backgroundColor: "white",
+    padding: 20,
+    borderRadius: 10
+  },
   pickerCardModal: {
     backgroundColor: theme.card,
     borderRadius: 20,

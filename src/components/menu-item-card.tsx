@@ -14,8 +14,8 @@ export default function MenuItemCard(props: {name: string, src: string, id: numb
         <Text style={styles.meta}>${price.toFixed(2)}</Text>
         <Text style={styles.meta}>{isActive ? "Active" : "Hidden"}</Text>
         <View style={styles.buttonContainer}>
-          <Pressable style={styles.button} onPress={() => deleteItem(id, name, src, nutritionLabel)}>
-            <Text style={styles.buttonText} numberOfLines={1}>Delete</Text>
+          <Pressable style={styles.button} onPress={() => deleteItem(id, name, src, nutritionLabel)} testID={`${name}-delete-btn`} >
+            <Text style={styles.buttonText}>Delete</Text>
           </Pressable>
           <Pressable 
             style={styles.button} 
