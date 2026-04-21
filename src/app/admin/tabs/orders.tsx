@@ -1,24 +1,21 @@
-import { supabase } from "@/lib/supabase";
 import { sendOrderStatusNotification } from "@/lib/notifications";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, FlatList, Modal, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { determinStatusColor } from "@/lib/orderStatusChanges";
-import { SelectList } from 'react-native-dropdown-select-list'
-import { Stack } from "expo-router";
+import { supabase } from "@/lib/supabase";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import { Stack } from "expo-router";
+import { Fragment, useEffect, useState } from "react";
+import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { SelectList } from 'react-native-dropdown-select-list';
 import Animated, {
-  useSharedValue,
   useAnimatedStyle,
+  useSharedValue,
   withTiming,
 } from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 type OrderItemRow = {
   quantity: number;
   unit_price: number | null;
-  menu_items?: Array<{
-    name: string | null;
-  } | { name: string | null }[] | null >
+  menu_items?: { name: string | null }[] | null;
 };
 
 export type OrderRow = {
