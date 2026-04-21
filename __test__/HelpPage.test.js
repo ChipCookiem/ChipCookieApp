@@ -10,10 +10,10 @@ describe('Help page screen unit tests', () => {
     test('show alert when feedback exceeds 50 words', () => {
         const alertMock = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
-        const { getByPlaceholderText, getByTestId } = render(<KeyboardAvoidingComponent />);
+        const { getByPlaceholderText, getByText } = render(<KeyboardAvoidingComponent />);
         
-        const feedbackBox = getByPlaceholderText('Enter your feedback');
-        const submitButton = getByTestId('submit-feedback');
+        const feedbackBox = getByPlaceholderText('Type here');
+        const submitButton = getByText('Submit');
 
         const longFeedback = Array(51).fill('word').join(' ');
 
