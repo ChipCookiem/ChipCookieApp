@@ -247,25 +247,17 @@ export default function CreateItem() {
           />
 
           {/* Item image */}
-          <Pressable
-  testID="pick-item-image"
-  onPress={async () => setItemImageFile(await pickImage())}
-  style={styles.button}
->
-  <Text style={styles.buttonText}>Choose Item Image</Text>
-</Pressable>
+          <Pressable onPress={async () => setItemImageFile(await pickImage())} style={styles.button} testID='item-image' >
+              <Text style={styles.buttonText}>Choose Item Image</Text>
+          </Pressable>
           {itemImageURL && !itemImageFile ? //if there is an existing URL and no new item has been chosen, display the image using the exisiting URL
             <Image src={itemImageURL} style={styles.image} />
             : itemImageFile && <Image source={{ uri: itemImageFile.uri }} style={styles.image}/>}
 
           {/* nutrition label */}
-          <Pressable
-  testID="pick-nutrition-image"
-  onPress={async () => setNuritionLabelFile(await pickImage())}
-  style={styles.button}
->
-  <Text style={styles.buttonText}>Choose Nutrition Label</Text>
-</Pressable>
+          <Pressable onPress={async () => setNuritionLabelFile(await pickImage())} style={styles.button} testID='nutrition-label' >
+              <Text style={styles.buttonText}>Choose Nutrition Label</Text>
+          </Pressable>
           {nutritionLabelURL && !nutritionLabelFile ? //if there is an existing URL and no new nutrition label has been chosen, display the lebl using the exisiting URL
             <Image src={nutritionLabelURL} style={styles.image} />
             : nutritionLabelFile && <Image source={{ uri: nutritionLabelFile.uri }} style={styles.image} />}
@@ -280,7 +272,7 @@ export default function CreateItem() {
 </Pressable>
 
           {/* clear button */}
-          <Pressable onPress={confirmClear} style={styles.button} >
+          <Pressable onPress={confirmClear} style={styles.button} testID='clear' >
               <Text style={styles.buttonText}>Clear Item</Text>
           </Pressable>
       </View>
