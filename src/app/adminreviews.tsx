@@ -26,7 +26,7 @@ const handleReviews = async () => {
         }
 };
 
-
+//delete function
 const handleDelete = async (id: any)=>{
   const {error} = await supabase
     .from("reviews")
@@ -42,7 +42,7 @@ const handleDelete = async (id: any)=>{
       handleReviews();
     }
   }
-
+//approved function
   const handleApproved = async (id: any)=>{
     const {error} = await supabase
         .from("reviews")
@@ -59,21 +59,6 @@ const handleDelete = async (id: any)=>{
     }
   }
 
-  const handleDeclined = async (id: any)=>{
-    const {error} = await supabase
-        .from("reviews")
-        .update({status: "decline"})
-        .eq("id", id);
-
-         if(error){
-      console.log("Error marking decline", error);
-      Alert.alert("Error", error.message ?? "Could not decline the review.");
-    }
-    else{
-      Alert.alert("Review has been declined.")
-      handleReviews();
-    }
-  }
 
 const optionsDefined: any ={
     freshCookies: "Fresh Cookies",
@@ -126,6 +111,8 @@ useEffect(()=>{
         }</Text>
     <Text>Status: {f.status}</Text>
 
+ {/* Approved button  */}
+
          <Pressable
               style={styles.button}
               onPress={()=>handleApproved(f.id)}
@@ -134,13 +121,7 @@ useEffect(()=>{
           <Text style={{color: "white", fontWeight: "600",}}>Approve</Text>
         </Pressable>
 
-    <Pressable
-              style={styles.button}
-              onPress={()=>handleDeclined(f.id)}
-              
-        >
-          <Text style={{color: "white", fontWeight: "600",}}>Decline</Text>
-        </Pressable>
+         {/* Delete button */}
 
          <Pressable
               style={styles.button}

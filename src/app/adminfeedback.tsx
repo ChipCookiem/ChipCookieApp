@@ -29,6 +29,7 @@ const COLORS = {
   DARK: "#3B2A1A",
 }
 
+ {/* Fetch all feedback */}
 const handleFeedback = async () => {
     const {data, error}: {data: any, error: any}=await supabase
         .from("help_feedback")
@@ -41,7 +42,7 @@ const handleFeedback = async () => {
         }
 };
 
-
+ {/* Handle messaging between user and admin */}
  const handleMessage = async (id: any, replyMessage: any)=>{
   const {error}=await supabase
   .from("help_feedback")
@@ -66,20 +67,9 @@ const handleFeedback = async () => {
  }
 
 
- const handleAnswered = async (id: any)=>{
-    const {error} = await supabase
-        .from("help_feedback")
-        .update({status: "Answered"})
-        .eq("id", id);
 
-         if(error){
-      console.log("Error marking answered", error);
-    }
-    else{
-      Alert.alert("Review has been answered!")
-      handleFeedback();
-    }
-  }
+
+   {/* Delete function  */}
 
 const handleDelete = async (id: any)=>{
   const {error} = await supabase
@@ -136,6 +126,7 @@ useEffect(()=>{
     <View style={styles.bottomcard}>
       <Text style={styles.messagetitle}>Reply to feedback below.</Text>
       
+      {/* Message/Status bar */}
        <Text style={styles.labeltop}></Text>
               <TextInput
                 style={{height: 100,
@@ -144,6 +135,7 @@ useEffect(()=>{
                   width: "100%",                  borderRadius: 8,
                   padding: 10,
                 }}
+
                 placeholder="Type here"
                 placeholderTextColor="#7A6A5A"
                 value={replies[f.id] || ""}
@@ -171,15 +163,7 @@ useEffect(()=>{
             </Pressable>
 
 
-{/*
-     <Pressable
-                  style={styles.button}
-                  onPress={()=>handleAnswered(f.id)}
-                  
-            >
-              <Text style={{color: "white", fontWeight: "600",}}>Mark as answered</Text>
-            </Pressable>
-            */}
+
 
 
     <Pressable
