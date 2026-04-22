@@ -28,6 +28,7 @@ export type MenuItemRow = {
   item_image_url: string | undefined;
   is_active: boolean | null;
   nutrition_label_url: string | undefined;
+  nutrition_data?: Record<string, string | number | null> | null;
 };
 
 export default function MenuScreen() {
@@ -42,6 +43,8 @@ export default function MenuScreen() {
     let isMounted = true;
 
     const loadMenu = async () => {
+      // Omit nutrition_data here so the menu works before/without that DB migration;
+      // item detail / nutrition screens fetch it when needed.
       const { data, error } = await supabase
         .from("menu_items")
         .select("id,name,description,price,item_image_url,nutrition_label_url,is_active")
@@ -54,6 +57,9 @@ export default function MenuScreen() {
       }
 
       if (error) {
+        if (__DEV__) {
+          console.warn("Menu load failed:", error.message);
+        }
         setErrorMessage("Unable to load menu items.");
         setItems([]);
         setLoading(false);

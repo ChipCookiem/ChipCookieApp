@@ -14,7 +14,7 @@ const mockEq = jest.fn(() => ({ order: mockOrder }));
 const mockSelect = jest.fn(() => ({ eq: mockEq }));
 const mockInsert = jest.fn().mockResolvedValue({ error: null });
 
-jest.mock('../../../lib/supabase', () => ({
+jest.mock('@/lib/supabase', () => ({
   __esModule: true,
   supabase: {
     auth: {
@@ -44,7 +44,7 @@ jest.mock('../../../lib/supabase', () => ({
   },
 }));
 
-import HelpScreen from '../help';
+import HelpScreen from '../../src/app/help';
 
 describe('Help page screen unit tests', () => {
   beforeEach(() => {

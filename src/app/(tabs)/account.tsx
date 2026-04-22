@@ -43,11 +43,6 @@ export default function Account() {
     };
   }, []);
 
-  const menuItems = [
-    { label: "Account settings", icon: "settings-outline" as const, href: "/accountsettings" },
-    { label: "Help", icon: "help-circle-outline" as const, href: "/help" },
-  ];
-
   async function handleLogout() {
     // Ends current session and returns user to account entry page.
     await supabase.auth.signOut();
@@ -60,6 +55,11 @@ export default function Account() {
     // Show the welcome/auth entry screen for signed-out users.
     return <Welcome />;
   }
+
+  const menuItems = [
+    { label: "Help/Feedback", href: "/(tabs)/help-center", icon: "chatbubble-ellipses-outline" as const },
+    { label: "Account Settings", href: "/(tabs)/account-settings", icon: "person" as const },
+  ];
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>

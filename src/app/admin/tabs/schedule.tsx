@@ -283,34 +283,48 @@ export default function AdminScheduleScreen() {
           animationType="fade"
           onRequestClose={closeAllPickers}
         >
-          <View style={styles.modalOverlay}>
-            <View style={styles.pickerCardModal}>
+          <Pressable style={styles.modalOverlay} onPress={closeAllPickers}>
+            <Pressable style={styles.pickerCard} onPress={(e) => e.stopPropagation()}>
               <Text style={styles.pickerTitle}>
                 Closed End - Date
               </Text>
 
               <DateTimePicker
-                value={draftEnd}
-                mode="date"
-                display={Platform.OS === "ios" ? "inline" : "default"}
+                value={pickerValue}
+                mode={pickerMode}
+                display={
+                  pickerMode === "time"
+                    ? Platform.OS === "ios"
+                      ? "spinner"
+                      : "default"
+                    : Platform.OS === "ios"
+                      ? "inline"
+                      : "default"
+                }
                 themeVariant="light"
                 textColor={theme.brownDark}
                 onChange={(_, d) => {
                   if (d) {
-                    const next = new Date(draftEnd);
-                    next.setFullYear(d.getFullYear(), d.getMonth(), d.getDate());
-                    setDraftEnd(next);
+                    if (activePicker === "startDate") {
+                      setDraftStart((prev) => applyPickedDate(prev, d));
+                    } else if (activePicker === "startTime") {
+                      setDraftStart((prev) => applyPickedTime(prev, d));
+                    } else if (activePicker === "endDate") {
+                      setDraftEnd((prev) => applyPickedDate(prev, d));
+                    } else if (activePicker === "endTime") {
+                      setDraftEnd((prev) => applyPickedTime(prev, d));
+                    }
                   }
                 }}
               />
               <Pressable
                 style={styles.doneBtn}
-                onPress={() => {setShowEndDate(false); closeAllPickers()}}
-                >
+                onPress={closeAllPickers}
+              >
                 <Text style={styles.doneBtnText}>Done</Text>
               </Pressable>
-            </View>
-          </View>
+            </Pressable>
+          </Pressable>
         </Modal>
         <Modal visible={showEndTime} transparent animationType="fade">
           <Pressable
@@ -513,9 +527,14 @@ const styles = StyleSheet.create({
     padding: 20,
   },
   pickerCard: {
-    backgroundColor: "white",
+    backgroundColor: theme.card,
+    borderRadius: 20,
+    borderWidth: 1.5,
+    borderColor: theme.border,
     padding: 20,
-    borderRadius: 10
+    width: "100%",
+    maxWidth: 420,
+    alignItems: "center",
   },
   pickerCardModal: {
     backgroundColor: theme.card,

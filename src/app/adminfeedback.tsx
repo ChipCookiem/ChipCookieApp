@@ -49,10 +49,13 @@ const handleFeedback = async () => {
    .eq("id", id);
        if(error){
         console.log("Error submitting feedback", error);
-        Alert.alert("Error sumbitting feedback. Please try again later");
+        Alert.alert(
+          "Error sending message",
+          error.message ?? "Please try again later.",
+        );
       }
         else{
-          Alert.alert("Message sent!");
+          Alert.alert("Message sent");
           setReplies((prev: any) => ({
             ...prev, 
             [id]: "",
@@ -86,8 +89,13 @@ const handleDelete = async (id: any)=>{
 
     if(error){
       console.log("Error marking as complete.", error);
+      Alert.alert(
+        "Error deleting message",
+        error.message ?? "Could not delete this feedback.",
+      );
     }
     else{
+      Alert.alert("Feedback deleted");
       handleFeedback();
     }
   }
