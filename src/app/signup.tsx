@@ -14,9 +14,9 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Signup() {
+  // Registration form fields and password visibility state.
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -26,10 +26,12 @@ export default function Signup() {
   const meetsMinPasswordLength = password.length >= 6;
   const hasUppercaseLetter = /[A-Z]/.test(password);
   const hasSpecialCharacter = /[^A-Za-z0-9]/.test(password);
+  // Live password policy checks drive inline requirement indicators.
   const meetsPasswordRequirements =
     meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
 
   async function handleSignUp() {
+    // Validate required fields first to avoid unnecessary auth requests.
     if (!firstName.trim() || !lastName.trim() || !email.trim() || !password) {
       Alert.alert("Missing info", "Please fill out all fields.");
       return;
@@ -68,18 +70,15 @@ export default function Signup() {
       Alert.alert("Sign up failed", error.message);
       return;
     }
-    if (!email || !password) {
-      Alert.alert("Email and password are required.")
-      return
-    }
-  
-  router.replace({pathname: '/verifyEmail', params: {email: email}});
-  //router.replace('/(tabs)')
-}
+
+    // Move to the verify-email screen after a successful signup call.
+    router.replace({ pathname: "/verifyEmail", params: { email } });
+  }
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.card}>
+        {/* Account profile fields + auth credentials for signup. */}
         <Text style={styles.title}>Create Account</Text>
         <Text style={styles.subtitle}>Join ChipCookie to start ordering</Text>
 
@@ -190,6 +189,7 @@ export default function Signup() {
           </Text>
         </View>
 
+        {/* Submit signup form to Supabase auth. */}
         <Pressable
           onPress={handleSignUp}
           disabled={loading}
@@ -204,6 +204,7 @@ export default function Signup() {
           </Text>
         </Pressable>
 
+        {/* Return path to signin for existing users. */}
         <Pressable onPress={() => router.push("/(tabs)/signin")} style={{ marginTop: 14 }}>
           <Text style={styles.backText}>← Back</Text>
         </Pressable>

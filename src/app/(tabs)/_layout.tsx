@@ -13,6 +13,8 @@ const COLORS = {
   BROWN: "#6B3F1D",
   DARK: "#3B2A1A",
 };
+// TODO(review): these palette tokens are duplicated across many screens.
+// Consider a shared theme module for stronger global UI consistency.
 
 export default function TabsLayout() {
   const { totalCount, previousOrdersBadgeCount } = useCart();

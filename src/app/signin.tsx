@@ -24,6 +24,7 @@ const MODAL_COLORS = {
 };
 
 export default function SignIn() {
+  // Form state for auth and recovery interactions.
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -40,6 +41,7 @@ export default function SignIn() {
   }
 
   async function handleSignIn() {
+    // Basic client-side validation before attempting auth.
     if (!email.trim() || !password) {
       Alert.alert("Missing info", "Enter email and password.");
       return;
@@ -55,6 +57,7 @@ export default function SignIn() {
     setLoading(false);
 
     if (error) {
+      // Normalize common backend/network errors into user-friendly messages.
       let message = error.message;
       if (message.includes("Network request failed")) {
         message =
@@ -74,6 +77,7 @@ export default function SignIn() {
       data.user?.email ?? data.session?.user?.email ?? email.trim();
 
     if (isAdminEmail(signedInEmail)) {
+      // Route admins to admin tabs, everyone else to customer menu.
       router.replace("/admin/tabs/orders");
       return;
     }
@@ -82,6 +86,7 @@ export default function SignIn() {
   }
 
   async function handleForgotPassword() {
+    // Password reset requires an email and a redirect target.
     const trimmedEmail = email.trim();
     if (!trimmedEmail) {
       showNoticeModal(
@@ -147,6 +152,7 @@ export default function SignIn() {
       </Modal>
 
       <View style={styles.card}>
+        {/* Header and primary auth form. */}
         <Text style={styles.title}>Welcome Back</Text>
         <Text style={styles.subtitle}>Sign in to ChipCookie</Text>
 
@@ -195,6 +201,7 @@ export default function SignIn() {
           </Text>
         </Pressable>
 
+        {/* Primary sign-in action. */}
         <Pressable
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
           onPress={handleSignIn}
@@ -204,6 +211,7 @@ export default function SignIn() {
           </Text>
         </Pressable>
 
+        {/* Secondary action for first-time users. */}
         <Pressable
           onPress={() => router.push("/(tabs)/signup")}
         >
