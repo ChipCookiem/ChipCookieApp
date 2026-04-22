@@ -1,3 +1,22 @@
+import '@testing-library/jest-native/extend-expect';
+
+jest.mock(
+  '@react-native-async-storage/async-storage',
+  () => require('@react-native-async-storage/async-storage/jest/async-storage-mock')
+);
+
+jest.mock('expo-router', () => ({
+  router: {
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+  },
+  useRouter: () => ({
+    push: jest.fn(),
+    replace: jest.fn(),
+    back: jest.fn(),
+  }),
+}));
 //all gloabl jest mocks and configs go here
 
 import mockAsyncStorage from '@react-native-async-storage/async-storage/jest/async-storage-mock';

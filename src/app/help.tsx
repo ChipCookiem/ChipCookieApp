@@ -158,7 +158,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
        <Text style={styles.labeltop}>Feedback</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Type here"
+                placeholder="Enter your feedback"
                 placeholderTextColor="#7A6A5A"
                 value={feedback}
                 onChangeText={setFeedback}
@@ -180,13 +180,14 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
 
         <Pressable
-           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-           onPress={handleSubmitFeedback}
-                              >
-          <Text style={styles.labelone}>
-          { isSubmittingFeedback ? "Submit" : "Submit"}
-           </Text>
-           </Pressable>
+  testID="submit-feedback"
+  style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+  onPress={handleSubmitFeedback}
+>
+  <Text style={styles.labelone}>
+    Submit
+  </Text>
+</Pressable>
       
     </View>
 

@@ -23,6 +23,10 @@ export default function CreateItem() {
 
   const loadExistingItem = () => {    
     const item: MenuItem = items.find((i: MenuItem) => i.id === Number(id));
+    if (!item) {
+      Alert.alert("Error", "Unable to load item details.");
+      return;
+    }
     
     setItemName(item.name);
     setDescription(item.description);
@@ -70,7 +74,7 @@ export default function CreateItem() {
     };
 
     //check price is a number
-     if (Number.isNaN(price)) {
+    if (Number.isNaN(Number(price))) {
       Alert.alert("Price error", "Price should be a number");
       return;
     }
@@ -145,12 +149,12 @@ export default function CreateItem() {
           name: itemName, 
           description: description, 
           price: price,
-          item_image_url: newItemImageURL,
-          nutrition_label_url: newNutritionLabelURL,
+          item_image_url: newItemImageURL ?? itemImageURL,
+          nutrition_label_url: newNutritionLabelURL ?? nutritionLabelURL,
           is_active: !isHidden 
         }
       ])
-      .eq("id", id) // item to update 
+      .eq("id", Number(id)) // item to update 
 
     if (updateError) {
       console.error('Database insert error:', updateError);
@@ -203,36 +207,36 @@ export default function CreateItem() {
 
           <Text style={styles.label}>Name</Text>
           <TextInput 
-              testID='name'
-              style={styles.input}
-              autoCapitalize='words'
-              placeholder='Chocolate Chip Cookies'
-              value={itemName}
-              onChangeText={setItemName}
-          />
+  testID="item-name-input"
+  style={styles.input}
+  autoCapitalize='words'
+  placeholder='Chocolate Chip Cookies'
+  value={itemName}
+  onChangeText={setItemName}
+/>
 
           <Text style={styles.label}>Description</Text>
           <TextInput 
-              testID='description'
-              style={styles.inputMultiline}
-              autoCapitalize='sentences'
-              placeholder='A warm cookie with melted chocolate chips.'
-              placeholderTextColor="#7A6A5A"
-              multiline={true}
-              value={description}
-              onChangeText={setDescription}
-          />
+  testID="item-description-input"
+  style={styles.inputMultiline}
+  autoCapitalize='sentences'
+  placeholder='A warm cookie with melted chocolate chips.'
+  placeholderTextColor="#7A6A5A"
+  multiline={true}
+  value={description}
+  onChangeText={setDescription}
+/>
 
           <Text style={styles.label}>Price (USD)</Text>
           <TextInput 
-              testID='price'
-              style={styles.input}
-              placeholder='0.00'
-              placeholderTextColor="#7A6A5A"
-              keyboardType='numeric'
-              value={price}
-              onChangeText={setPrice}
-          />
+  testID="item-price-input"
+  style={styles.input}
+  placeholder='0.00'
+  placeholderTextColor="#7A6A5A"
+  keyboardType='numeric'
+  value={price}
+  onChangeText={setPrice}
+/>
 
           <Text style={styles.label}>Hidden</Text>
           <Switch 
@@ -259,9 +263,13 @@ export default function CreateItem() {
             : nutritionLabelFile && <Image source={{ uri: nutritionLabelFile.uri }} style={styles.image} />}
 
           {/* submit button */}
-          <Pressable onPress={confirmUpload} style={styles.button} testID='submit' >
-              <Text style={styles.buttonText}>Submit Item</Text>
-          </Pressable>
+          <Pressable
+  testID="submit-create-item"
+  onPress={confirmUpload}
+  style={styles.button}
+>
+  <Text style={styles.buttonText}>Submit Item</Text>
+</Pressable>
 
           {/* clear button */}
           <Pressable onPress={confirmClear} style={styles.button} testID='clear' >
