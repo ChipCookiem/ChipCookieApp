@@ -1,7 +1,8 @@
+import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import React from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 export default function aboutus() {
   return (
@@ -13,34 +14,33 @@ export default function aboutus() {
     <View style={{flex: 1, backgroundColor: 'white', width: '100%'}}>
     <View style={{ alignItems: 'center', padding: 20}}>
     <View style={styles.cardtop}>
-        <Text style={styles.title}>About Us</Text>
-         </View>
-         
+      <Text style={styles.title}>About Us</Text>
+    </View>
         
 <View style={styles.cardMiddle}>
    <Text style={styles.subtext2}>My Story</Text>
         <Text style={styles.subtext}>
-               {'\n'}I began baking at a young age and quickly {'\n'}
-      realized that it was something I truly loved. {'\n'}
-      What started as simple experiments and sharing it {'\n'}with 
-      friends and family slowly turned into a skill I {'\n'}
-      wanted to grow and share. In August 2024, after {'\n'}
-      support from family and friends, I officially {'\n'}
-      turned this passion into my business, ChipCookie. {'\n'}
-      One of my favorite parts is seeing the happiness {'\n'}
-      on people&apos;s faces when they enjoy something I {'\n'}
-      made. Each cookie reflects the time, care, and {'\n'}
-      heart I put into my work. The name ChipCookie {'\n'}
-      comes from an inside joke with my dad, making {'\n'}
+              I began baking at a young age and quickly
+      realized that it was something I truly loved.
+      What started as simple experiments and sharing it with 
+      friends and family slowly turned into a skill I
+      wanted to grow and share. In August 2024, after
+      support from family and friends, I officially
+      turned this passion into my business, ChipCookie.
+      One of my favorite parts is seeing the happiness
+      on people&apos;s faces when they enjoy something I
+      made. Each cookie reflects the time, care, and
+      heart I put into my work. The name ChipCookie
+      comes from an inside joke with my dad, making
       the business both meaningful and fun. 
-      {'\n'}
+    
       ~Founder Maryam Kassem </Text>  
    </View>
 
           <View style={{backgroundColor: "#F3E7D3", width: '110%', borderTopLeftRadius: 30, borderTopRightRadius: 30, marginTop: 40}}>
            <View style={{ alignItems: 'center', padding: 20}}>
             <Text style={styles.subtext1}>
-    {'\n'}{'\n'}{'\n'}{'\n'} Ready to place your order? Sign in or sign up right below!
+   Ready to place your order? Sign in or sign up right below!
  </Text>
  
 
@@ -81,7 +81,7 @@ title: {
   },
 
 subtext: {
-    fontSize: 12,
+    fontSize: 15,
     alignItems: 'center',
     justifyContent: 'center',
     textAlign: 'center',

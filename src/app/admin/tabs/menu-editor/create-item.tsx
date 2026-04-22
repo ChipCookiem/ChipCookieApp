@@ -130,7 +130,10 @@ export default function CreateItem() {
   const loadExistingItem = () => {
     if (!items) return;
     const item: MenuItem | undefined = items.find((i: MenuItem) => i.id === Number(id));
-    if (!item) return;
+    if (!item) {
+      Alert.alert("Error", "Unable to load item details.");
+      return;
+    }
     
     setItemName(item.name);
     setDescription(item.description);
@@ -277,7 +280,7 @@ export default function CreateItem() {
           is_active: !isHidden 
         }
       ])
-      .eq("id", id) // item to update 
+      .eq("id", Number(id)) // item to update 
 
     if (updateError) {
       console.error("Database update error:", updateError);
@@ -334,33 +337,36 @@ export default function CreateItem() {
 
           <Text style={styles.label}>Name</Text>
           <TextInput 
-              style={styles.input}
-              autoCapitalize='words'
-              placeholder='Chocolate Chip Cookies'
-              value={itemName}
-              onChangeText={setItemName}
-          />
+  testID="name"
+  style={styles.input}
+  autoCapitalize='words'
+  placeholder='Chocolate Chip Cookies'
+  value={itemName}
+  onChangeText={setItemName}
+/>
 
           <Text style={styles.label}>Description</Text>
           <TextInput 
-              style={styles.inputMultiline}
-              autoCapitalize='sentences'
-              placeholder='A warm cookie with melted chocolate chips.'
-              placeholderTextColor="#7A6A5A"
-              multiline={true}
-              value={description}
-              onChangeText={setDescription}
-          />
+  testID="description"
+  style={styles.inputMultiline}
+  autoCapitalize='sentences'
+  placeholder='A warm cookie with melted chocolate chips.'
+  placeholderTextColor="#7A6A5A"
+  multiline={true}
+  value={description}
+  onChangeText={setDescription}
+/>
 
           <Text style={styles.label}>Price (USD)</Text>
           <TextInput 
-              style={styles.input}
-              placeholder='0.00'
-              placeholderTextColor="#7A6A5A"
-              keyboardType='numeric'
-              value={price}
-              onChangeText={setPrice}
-          />
+  testID="price"
+  style={styles.input}
+  placeholder='0.00'
+  placeholderTextColor="#7A6A5A"
+  keyboardType='numeric'
+  value={price}
+  onChangeText={setPrice}
+/>
 
           <Text style={styles.label}>Hidden</Text>
           <Switch 
@@ -371,7 +377,7 @@ export default function CreateItem() {
           />
 
           {/* Item image */}
-          <Pressable onPress={async () => setItemImageFile(await pickImage())} style={styles.button} >
+          <Pressable onPress={async () => setItemImageFile(await pickImage())} style={styles.button} testID='item-image' >
               <Text style={styles.buttonText}>Choose Item Image</Text>
           </Pressable>
           {itemImageURL && !itemImageFile ? //if there is an existing URL and no new item has been chosen, display the image using the exisiting URL
@@ -386,6 +392,7 @@ export default function CreateItem() {
 
           <Text style={styles.label}>Serving size</Text>
           <TextInput
+            testID="nutrition-label"
             style={styles.input}
             placeholder='1 cookie (100 g)'
             placeholderTextColor="#7A6A5A"
@@ -486,12 +493,12 @@ export default function CreateItem() {
           />
 
           {/* submit button */}
-          <Pressable onPress={openUploadConfirm} style={styles.button} >
+          <Pressable onPress={openUploadConfirm} style={styles.button} testID="submit">
               <Text style={styles.buttonText}>Submit Item</Text>
           </Pressable>
 
           {/* clear button */}
-          <Pressable onPress={openClearConfirm} style={styles.button} >
+          <Pressable onPress={openClearConfirm} style={styles.button} testID="clear">
               <Text style={styles.buttonText}>Clear Item</Text>
           </Pressable>
       </View>

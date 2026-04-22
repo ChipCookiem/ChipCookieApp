@@ -41,6 +41,8 @@ const handleDelete = async (id: number, itemImageUrl: string, nutritionLabelUrl:
     return;
   }
 
+  Alert.alert("Delete successful", "Menu item was removed.");
+
   // await supabase.storage
   //   .from("images")
   //   .remove([itemImagePath, nutritionLabelPath]);
