@@ -14,7 +14,6 @@ import {
   Platform,
   KeyboardAvoidingView,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function Signup() {
   const [firstName, setFirstName] = useState("");
@@ -30,6 +29,7 @@ export default function Signup() {
     meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
 
   async function handleSignUp() {
+    // Validate required fields first to avoid unnecessary auth requests.
     if (!firstName.trim() || !lastName.trim() || !email.trim() || !password) {
       Alert.alert("Missing info", "Please fill out all fields.");
       return;
@@ -68,14 +68,10 @@ export default function Signup() {
       Alert.alert("Sign up failed", error.message);
       return;
     }
-    if (!email || !password) {
-      Alert.alert("Email and password are required.")
-      return
-    }
-  
-  router.replace({pathname: '/verifyEmail', params: {email: email}});
-  //router.replace('/(tabs)')
-}
+
+    // Move to the verify-email screen after a successful signup call.
+    router.replace({ pathname: "/verifyEmail", params: { email } });
+  }
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>

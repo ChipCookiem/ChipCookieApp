@@ -43,6 +43,7 @@ export default function AdminAccount() {
           <Text style={styles.subtitle}>Account and moderation</Text>
         </View>
 
+        {/* Admin-only shortcuts for moderation and user feedback workflows. */}
         <View style={styles.card}>
           {menuItems.map((item) => (
             <Pressable

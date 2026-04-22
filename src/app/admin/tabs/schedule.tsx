@@ -1,4 +1,3 @@
-import { getSessionSafe } from "@/lib/supabase";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import { useEffect, useMemo, useState } from "react";
 import {
@@ -52,6 +51,7 @@ function fmtRange(startISO: string, endISO: string) {
 }
 
 export default function AdminScheduleScreen() {
+  // Local state for fetched schedule rules and form draft values.
   const [rules, setRules] = useState<Rule[]>([]);
   const [loading, setLoading] = useState(false);
 
@@ -76,6 +76,7 @@ export default function AdminScheduleScreen() {
     [rules],
   );
 
+  // Fetches upcoming schedule rules and keeps only CLOSED windows for this screen.
   async function load() {
     setLoading(true);
     try {
@@ -93,7 +94,6 @@ export default function AdminScheduleScreen() {
   }, []);
 
   async function onSaveClosed() {
-    const { data: sessionData } = await getSessionSafe();
     if (invalid) {
       Alert.alert("Fix times", "End time must be after start time.");
       return;
@@ -116,6 +116,7 @@ export default function AdminScheduleScreen() {
   }
 
   async function onDelete(id: string) {
+    // Confirm before deleting to prevent accidental reopening of blocked times.
     Alert.alert("Remove closed time?", "This will reopen that time window.", [
       { text: "Cancel", style: "cancel" },
       {
@@ -133,40 +134,12 @@ export default function AdminScheduleScreen() {
     ]);
   }
 
-  const activePicker = showStartDate
-    ? "startDate"
-    : showStartTime
-      ? "startTime"
-      : showEndDate
-        ? "endDate"
-        : showEndTime
-          ? "endTime"
-          : null;
-
-  const pickerMode =
-    activePicker === "startDate" || activePicker === "endDate" ? "date" : "time";
-  const pickerValue =
-    activePicker === "startDate" || activePicker === "startTime"
-      ? draftStart
-      : draftEnd;
-
+  // Utility used by modal controls to close any picker variant.
   function closeAllPickers() {
     setShowStartDate(false);
     setShowStartTime(false);
     setShowEndDate(false);
     setShowEndTime(false);
-  }
-
-  function applyPickedDate(base: Date, picked: Date) {
-    const next = new Date(base);
-    next.setFullYear(picked.getFullYear(), picked.getMonth(), picked.getDate());
-    return next;
-  }
-
-  function applyPickedTime(base: Date, picked: Date) {
-    const next = new Date(base);
-    next.setHours(picked.getHours(), picked.getMinutes(), 0, 0);
-    return next;
   }
 
   return (
@@ -309,11 +282,6 @@ export default function AdminScheduleScreen() {
               <Text style={styles.pickerTitle}>
                 Closed End - Date
               </Text>
-              {pickerMode === "time" ? (
-                <Text style={styles.pickerHint}>
-                  Pick hour, minute, and AM/PM, then tap Done.
-                </Text>
-              ) : null}
 
               <DateTimePicker
                 value={draftEnd}
@@ -551,10 +519,6 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 420,
     alignItems: "center",
-  },
-  nativePicker: {
-    width: "100%",
-    minHeight: 200,
   },
   pickerTitle: {
     fontSize: 18,

@@ -25,6 +25,7 @@ const COLORS = {
 };
 
 export default function OrderScreen() {
+  // Cart context provides current basket values and mutation helpers.
   const {
     items,
     totalCount,
@@ -46,10 +47,12 @@ export default function OrderScreen() {
   const grandTotal = totalPrice + taxes;
 
   useEffect(() => {
+    // Ensure cart data is current whenever this screen mounts.
     refresh();
   }, [refresh]);
 
   useEffect(() => {
+    // Track auth state so checkout can require sign-in.
     let mounted = true;
 
     getSessionSafe().then(({ data }) => {
@@ -87,6 +90,7 @@ export default function OrderScreen() {
   };
 
   const handlePlaceOrder = async () => {
+    // Guardrails before write operations: cart must have items and valid pickup time.
     if (totalCount === 0 || submitting) {
       return;
     }
@@ -175,6 +179,7 @@ export default function OrderScreen() {
   };
 
   const handleCheckoutPress = () => {
+    // Unauthenticated users are routed through a sign-in prompt modal first.
     if (!isAuthenticated) {
       setShowSignInModal(true);
       return;

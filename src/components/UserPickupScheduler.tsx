@@ -36,6 +36,7 @@ export default function SchedulePicker({
   onChange,
   title = "Select pickup date & time",
 }: Props) {
+  // `tempDate` drives date selection before a final time is chosen.
   const [showDateModal, setShowDateModal] = useState(false);
   const [tempDate, setTempDate] = useState<Date>(() => {
     const d = new Date();
@@ -57,6 +58,7 @@ export default function SchedulePicker({
   useEffect(() => {
     let cancelled = false;
     setSlotsLoading(true);
+    // Load closed windows and per-slot order counts in parallel for this date.
     Promise.all([
       fetchClosedRulesForDate(selectedDate),
       fetchOrderCountsForDay(selectedDate),
@@ -89,6 +91,7 @@ export default function SchedulePicker({
   }, [value]);
 
   const slots = useMemo(() => {
+    // A slot is selectable only when it's open and under the per-slot capacity limit.
     const base = generateAvailableSlots(selectedDate);
     return base.filter((timeHHMM) => {
       const slotTime = combineDateAndTime(selectedDate, timeHHMM);
@@ -100,6 +103,8 @@ export default function SchedulePicker({
   }, [selectedDate, closedRules, orderCountsBySlot]);
 
   useEffect(() => {
+    // If schedule data changes and the previously selected time is no longer valid,
+    // clear it so checkout cannot submit an unavailable pickup slot.
     if (!value || slotsLoading) return;
     const label =
       value.getHours().toString().padStart(2, "0") +

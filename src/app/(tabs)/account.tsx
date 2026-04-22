@@ -11,7 +11,6 @@ const theme = {
   card: "#F3E7D3",
   border: "#D7C3A6",
   primary: "#6B3F1D",
-  primaryDark: "#4A2C14",
   text: "#3B2A1A",
   textMuted: "#7A6A5A",
   danger: "#8B3A3A",
@@ -24,6 +23,7 @@ export default function Account() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
 
   useEffect(() => {
+    // Keep account page in sync with live auth state.
     let mounted = true;
 
     getSessionSafe().then(({ data }) => {
@@ -36,8 +36,6 @@ export default function Account() {
       setIsAuthenticated(!!session?.user);
       setReady(true);
     });
-
-   
 
     return () => {
       mounted = false;
@@ -58,13 +56,9 @@ export default function Account() {
   if (!ready) return null;
 
   if (!isAuthenticated) {
+    // Show the welcome/auth entry screen for signed-out users.
     return <Welcome />;
   }
-
-  //  const menuItems = [
-  //   { label: "Help/Feedback", href: "/(tabs)/help-center", icon: "chatbubble-ellipses-outline" as const },
-  //   { label: "Account Settings", href: "/(tabs)/account-settings", icon: "person" as const },
-  // ];
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
@@ -98,19 +92,20 @@ export default function Account() {
         </Pressable>
         */}
 
+        {/* Settings/help quick navigation list. */}
         <View style={styles.card}>
-                  {menuItems.map((item) => (
-                    <Pressable
-                      key={item.href}
-                      style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}
-                      onPress={() => router.push(item.href as any)}
-                    >
-                      <Ionicons name={item.icon} size={22} color={theme.primary} />
-                      <Text style={styles.menuLabel}>{item.label}</Text>
-                      <Ionicons name="chevron-forward" size={20} color={theme.textMuted} />
-                    </Pressable>
-                  ))}
-                </View>
+          {menuItems.map((item) => (
+            <Pressable
+              key={item.href}
+              style={({ pressed }) => [styles.menuRow, pressed && styles.menuRowPressed]}
+              onPress={() => router.push(item.href as any)}
+            >
+              <Ionicons name={item.icon} size={22} color={theme.primary} />
+              <Text style={styles.menuLabel}>{item.label}</Text>
+              <Ionicons name="chevron-forward" size={20} color={theme.textMuted} />
+            </Pressable>
+          ))}
+        </View>
         
 
         <Pressable
@@ -184,17 +179,7 @@ const styles = StyleSheet.create({
     color: theme.textMuted,
   },
 
-    basicBtn: {
-    backgroundColor: "#111",
-    borderRadius: 14,
-    paddingVertical: 14,
-    paddingHorizontal: 28, 
-    minWidth: 160,
-    alignItems: "center",
-    marginBottom: 28, 
-  },
-  
-   card: {
+  card: {
     backgroundColor: theme.card,
     borderRadius: 20,
     borderWidth: 1,
@@ -203,7 +188,7 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
 
-   menuRow: {
+  menuRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingVertical: 16,
