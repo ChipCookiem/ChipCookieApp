@@ -10,7 +10,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import ResetPassword from "../reset-password";
+import ResetPassword from "./reset-password";
 
 export default function VerifyEmail() {
   const { email, access_token, error_code, token_hash, type, message } =

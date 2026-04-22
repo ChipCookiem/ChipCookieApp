@@ -56,10 +56,10 @@ export default function Account() {
     return <Welcome />;
   }
 
-  //  const menuItems = [
-  //   { label: "Help/Feedback", href: "/(tabs)/help-center", icon: "chatbubble-ellipses-outline" as const },
-  //   { label: "Account Settings", href: "/(tabs)/account-settings", icon: "person" as const },
-  // ];
+  const menuItems = [
+    { label: "Help/Feedback", href: "/(tabs)/help-center", icon: "chatbubble-ellipses-outline" as const },
+    { label: "Account Settings", href: "/(tabs)/account-settings", icon: "person" as const },
+  ];
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
