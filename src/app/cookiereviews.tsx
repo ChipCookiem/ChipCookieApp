@@ -1,13 +1,14 @@
 import { supabase } from "@/lib/supabase";
-import { Stack } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { Stack, useRouter } from "expo-router";
 import { useSearchParams } from "expo-router/build/hooks";
 import React, { useEffect, useState } from "react";
-import { ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
-
-export default function AdminReviews(){
-    const params = useSearchParams();
+export default function AdminReviews() {
+  const router = useRouter();
+  const params = useSearchParams();
     const item = (params as any).item;
     const[reviews, setReviews] = useState<any[]>([]);
     const[menuItems, setMenuItems] = useState <any[]>([]);
@@ -52,24 +53,39 @@ const optionsDefined: any ={
     friendlyService: "Friendly Service",
 }
 
-useEffect(()=>{
+  useEffect(() => {
     handleReviews();
     handleMenuItems();
-}, []);
+  }, []);
 
+  function handleBack() {
+    if (router.canGoBack()) {
+      router.back();
+    } else {
+      router.replace("/(tabs)/menu");
+    }
+  }
 
-
-    return(
-      <SafeAreaView style={{flex: 1, backgroundColor: 'white'}} edges={['bottom']}>
-    <ScrollView style={{backgroundColor: "white", flex: 1, paddingHorizontal: 20}}>
-
-      {/* header */}
-      <Stack.Screen options={{
-        headerShown: true, 
-        headerBackButtonDisplayMode: 'generic', 
-        headerTitle: "Reviews", 
-        headerTitleStyle: styles.titlefinal,
-        }} />
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: "white" }} edges={["top", "bottom"]}>
+      <Stack.Screen
+        options={{
+          headerShown: false,
+        }}
+      />
+      <View style={styles.topBar}>
+        <Pressable
+          onPress={handleBack}
+          style={({ pressed }) => [styles.backButton, pressed && { opacity: 0.75 }]}
+          accessibilityRole="button"
+          accessibilityLabel="Go back"
+        >
+          <Ionicons name="chevron-back" size={24} color="#6B3F1D" />
+        </Pressable>
+        <Text style={styles.topBarTitle}>Reviews</Text>
+        <View style={styles.topBarSpacer} />
+      </View>
+      <ScrollView style={{ backgroundColor: "white", flex: 1, paddingHorizontal: 20 }}>
 
       <Text style={styles.subtitle}>Read some our reviews from our {'\n'} most loyal customers!</Text>
       
@@ -92,11 +108,36 @@ useEffect(()=>{
     </ScrollView>
     <Text style={styles.subtext}>Fresh cookies. Fast pickup.{'\n'} ChipCookie.</Text>
     </SafeAreaView>
-  )
-};
+  );
+}
 
-        const styles = StyleSheet.create({
-    card: {
+const styles = StyleSheet.create({
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingBottom: 8,
+    backgroundColor: "#FFFFFF",
+  },
+  backButton: {
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 18,
+    backgroundColor: "#F3E7D3",
+  },
+  topBarTitle: {
+    fontSize: 26,
+    fontWeight: "800",
+    color: "#3B2A1A",
+  },
+  topBarSpacer: {
+    width: 36,
+    height: 36,
+  },
+  card: {
     backgroundColor: "#6B3F1D",
     width: "85%",
     padding: 18,
@@ -126,20 +167,7 @@ useEffect(()=>{
     fontWeight: 700,
   },
 
-  titlefinal: {
-    alignItems: 'center',
-    fontSize: 26,
-    fontWeight: 800,
-    textAlign: 'center',
-    borderRadius: 20,
-    borderWidth: 0,
-    borderColor: "black",
-    color: "#3E2418", 
-
-  }, 
-
-
-   subtitle: {
+  subtitle: {
     alignItems: 'center',
     fontSize: 16,
     fontWeight: 500,

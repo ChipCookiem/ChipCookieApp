@@ -1,9 +1,11 @@
 import { supabase } from '@/lib/supabase';
 import { capitalize, formatPrice } from '@/lib/textFormatting';
 import { CartItem, useCart } from '@/src/context/CartContext';
+import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { MenuItemRow } from '.';
 
 export default function ItemDetails() {
@@ -11,7 +13,6 @@ export default function ItemDetails() {
   const [item, setItem] = useState<MenuItemRow | null>(null);
   const [quantity, setQuantity] = useState<number>(0);
   const { addItems } = useCart();
-  const [modalVisible, setModalVisible] = useState(false);
 
   const handlebutton = () => {
     if (!item) return;
@@ -45,111 +46,213 @@ export default function ItemDetails() {
 
   if (!item) {
     return (
-      <View>
-        <Text>Error loading item</Text>
-      </View>
+      <SafeAreaView style={styles.container} edges={["top"]}>
+        <View style={styles.topBar}>
+          <Pressable
+            style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
+            onPress={() => router.back()}
+            hitSlop={12}
+          >
+            <Ionicons name="arrow-back" size={24} color="#6B3F1D" />
+          </Pressable>
+          <Text style={styles.topBarTitle}>Cookie details</Text>
+          <View style={styles.backBtn} />
+        </View>
+        <View style={styles.loadingWrap}>
+          <Text style={styles.loadingText}>Loading item...</Text>
+        </View>
+      </SafeAreaView>
     );
   }
 
   return (
-    <View style={styles.container}>
-      <Image style={styles.productImage} src={item.item_image_url} alt='No item image found' />
-
-      <View style={styles.header}>
-        <Text style={styles.headerText}>{capitalize(item.name)}</Text>
-
-        <View style={styles.stepper}>
-          <Pressable
-            style={({ pressed }) => [
-              styles.stepperButton,
-              pressed && { opacity: 0.75 },
-              quantity === 0 && styles.stepperButtonDisabled,
-            ]}
-            onPress={() => setQuantity(quantity -1)}
-            disabled={quantity === 0}
-          >
-            <Text style={styles.stepperText}>-</Text>
-          </Pressable>
-
-          <Text style={styles.quantity}>{quantity}</Text>
-
-          <Pressable
-            style={({ pressed }) => [
-              styles.stepperButton,
-              pressed && { opacity: 0.75 },
-            ]}
-            onPress={() => setQuantity(quantity + 1)}
-          >
-            <Text style={styles.stepperText}>+</Text>
-          </Pressable>
-        </View> 
-        {/* end stepper */}
-
-        <Text style={styles.price}>${formatPrice(item.price)}</Text>
-        
-        {/* add to cart button */}
-        <Pressable style={[styles.button, styles.addToCart, , quantity === 0 && {backgroundColor: "#B8A690"}]} onPress={() => handlebutton()}>
-            <Text style={[styles.buttonText]}>Add to cart</Text>
-        </Pressable>
-      </View> 
-      {/* end header */}
-
-      <Text style={styles.description}>{item.description}</Text>
-
-      {/* show nurition label button */}
-      <Pressable style={styles.button} onPress={() => router.push({pathname: '/menu/fullScreenImage', params: {uri: item.nutrition_label_url}})}>
-        <Text style={styles.buttonText}>Show nutrition label</Text>
-      </Pressable>
-
-
-       <Pressable 
-          style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push("/cookiereviews" as any)}
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <View style={styles.topBar}>
+        <Pressable
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
+          onPress={() => router.back()}
+          hitSlop={12}
         >
-          <Text style={styles.buttonText}>Reviews</Text>
+          <Ionicons name="arrow-back" size={24} color="#6B3F1D" />
+        </Pressable>
+        <Text style={styles.topBarTitle}>Cookie details</Text>
+        <View style={styles.backBtn} />
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false}>
+        <Image style={styles.productImage} src={item.item_image_url} alt='No item image found' />
+
+        <View style={styles.header}>
+          <Text style={styles.headerText}>{capitalize(item.name)}</Text>
+          <Text style={styles.price}>${formatPrice(item.price)}</Text>
+
+          <View style={styles.purchaseRow}>
+            <View style={styles.stepper}>
+              <Pressable
+                style={({ pressed }) => [
+                  styles.stepperButton,
+                  pressed && { opacity: 0.75 },
+                  quantity === 0 && styles.stepperButtonDisabled,
+                ]}
+                onPress={() => setQuantity((prev) => Math.max(0, prev - 1))}
+                disabled={quantity === 0}
+              >
+                <Text style={styles.stepperText}>-</Text>
+              </Pressable>
+
+              <Text style={styles.quantity}>{quantity}</Text>
+
+              <Pressable
+                style={({ pressed }) => [
+                  styles.stepperButton,
+                  pressed && { opacity: 0.75 },
+                ]}
+                onPress={() => setQuantity((prev) => prev + 1)}
+              >
+                <Text style={styles.stepperText}>+</Text>
+              </Pressable>
+            </View>
+
+            <Pressable
+              style={[
+                styles.addToCart,
+                quantity === 0 && styles.addToCartDisabled,
+              ]}
+              onPress={handlebutton}
+            >
+              <Text style={styles.addToCartText}>Add to cart</Text>
+            </Pressable>
+          </View>
+        </View>
+        {/* end header */}
+
+        <View style={styles.descriptionCard}>
+          <Text style={styles.descriptionTitle}>Description</Text>
+          <Text style={styles.description}>{item.description}</Text>
+        </View>
+
+        {/* show nutrition label button */}
+        <Pressable
+          style={styles.button}
+          onPress={() =>
+            router.push({
+              pathname: '/menu/fullScreenImage',
+              params: {
+                itemId: String(item.id),
+                uri: item.nutrition_label_url,
+                cookieName: item.name,
+              },
+            })
+          }
+        >
+          <Text style={styles.buttonText}>Show nutrition label</Text>
         </Pressable>
 
-    </View>
+        <Pressable
+            style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
+            onPress={() => router.push("/cookiereviews" as any)}
+          >
+            <Text style={styles.buttonText}>Reviews</Text>
+          </Pressable>
+      </ScrollView>
+    </SafeAreaView>
   )
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: 'white',
+    backgroundColor: '#FFFBF7',
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 8,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#D7C3A6",
+    backgroundColor: "#FFFBF7",
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  topBarTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#3B2A1A",
+  },
+  loadingWrap: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+  },
+  loadingText: {
+    fontSize: 15,
+    color: "#7A6A5A",
   },
   header: {
-    padding: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
     backgroundColor: '#F3E7D3',
-    paddingBottom: 20,
-    flexDirection: 'row',
-    flexWrap: 'wrap',
   },
   headerText: {
-    fontWeight: "700",
-    fontSize: 40,
-    width: '45%',
+    fontWeight: "800",
+    fontSize: 22,
+    lineHeight: 29,
+    letterSpacing: 0.2,
+    color: "#2F1E12",
+    marginBottom: 4,
   },
   productImage: {
     width: '100%',
-    height: '30%'
+    height: 205,
   }, 
   price: {
-    paddingVertical: 10,
-    fontSize: 25,
-    width: '50%',
-    marginTop: 5,
-    fontWeight: '400'
+    paddingTop: 2,
+    fontSize: 24,
+    fontWeight: '700',
+    color: "#2F1E12",
+  },
+  purchaseRow: {
+    marginTop: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: 12,
+  },
+  descriptionTitle: {
+    fontSize: 13,
+    fontWeight: "800",
+    letterSpacing: 0.3,
+    textTransform: "uppercase",
+    color: "#6B3F1D",
+    marginBottom: 6,
   },
   description: {
-    fontSize: 20,
-    padding: 15
+    fontSize: 15,
+    lineHeight: 22,
+    color: "#3B2A1A",
+    fontWeight: "500",
+  },
+  descriptionCard: {
+    marginHorizontal: 15,
+    marginTop: 10,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: "#E7D7C2",
+    padding: 14,
   },
   stepper: {
     flexDirection: "row",
     alignItems: "center",
-    marginLeft: 'auto',
-    marginRight: 10,
+    backgroundColor: "#E6D8C4",
+    borderRadius: 10,
+    padding: 4,
   },
   stepperText: {
     color: "#FFFFFF",
@@ -157,8 +260,8 @@ const styles = StyleSheet.create({
     fontWeight: "800",
   },
   stepperButton: {
-    width: 30,
-    height: 30,
+    width: 32,
+    height: 32,
     borderRadius: 10,
     backgroundColor: '#6B3F1D',
     alignItems: "center",
@@ -167,17 +270,29 @@ const styles = StyleSheet.create({
   stepperButtonDisabled: {
     backgroundColor: "#B8A690",
   },
-  addToCart: {
-    marginLeft: 'auto',
-    marginRight: 10,
-    marginTop: 5,
-  },
   quantity: {
-    width: 30,
+    minWidth: 30,
     textAlign: "center",
     fontSize: 14,
     fontWeight: "700",
     color: "#3B2A1A",
+  },
+  addToCart: {
+    backgroundColor: "#6B3F1D",
+    borderRadius: 10,
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    minWidth: 130,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  addToCartDisabled: {
+    backgroundColor: "#B8A690",
+  },
+  addToCartText: {
+    color: "#FFFFFF",
+    fontSize: 16,
+    fontWeight: "700",
   },
   button: {
     backgroundColor: "#6B3F1D",
@@ -191,6 +306,7 @@ const styles = StyleSheet.create({
   },
   buttonText: {
     color: 'white',
-    fontSize: 18
+    fontSize: 18,
+    fontWeight: "700",
   },
 });

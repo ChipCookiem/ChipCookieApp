@@ -5,6 +5,7 @@ import React, {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -31,12 +32,47 @@ type CartContextType = {
 
 const CartContext = createContext<CartContextType | null>(null);
 
+function mergeGuestIntoServerCart(
+  serverItems: CartItem[],
+  guestItems: CartItem[],
+): CartItem[] {
+  if (guestItems.length === 0) return serverItems;
+  const byId = new Map<number, CartItem>();
+  for (const row of serverItems) {
+    byId.set(row.id, { ...row });
+  }
+  for (const g of guestItems) {
+    const existing = byId.get(g.id);
+    if (existing) {
+      byId.set(g.id, {
+        ...existing,
+        quantity: existing.quantity + g.quantity,
+        price: g.price ?? existing.price,
+        name: g.name || existing.name,
+        item_image_url: g.item_image_url ?? existing.item_image_url,
+      });
+    } else {
+      byId.set(g.id, { ...g });
+    }
+  }
+  return Array.from(byId.values()).filter((i) => i.quantity > 0);
+}
+
 export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
   const [userId, setUserId] = useState<string | null>(null);
   const [previousOrdersBadgeCount, setPreviousOrdersBadgeCount] = useState(0);
 
-  const loadCart = useCallback(async (uid: string) => {
+  const itemsRef = useRef<CartItem[]>([]);
+  const userIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    itemsRef.current = items;
+  }, [items]);
+  useEffect(() => {
+    userIdRef.current = userId;
+  }, [userId]);
+
+  const loadCart = useCallback(async (uid: string, guestItems: CartItem[] = []) => {
     const { data, error } = await supabase
       .from("cart_items")
       .select(
@@ -49,7 +85,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
-    const nextItems =
+    const serverItems =
       data?.map((row) => {
         const menuItem = Array.isArray(row.menu_items)
           ? row.menu_items[0]
@@ -64,7 +100,23 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         };
       }) ?? [];
 
-    setItems(nextItems);
+    const merged = mergeGuestIntoServerCart(serverItems, guestItems);
+
+    if (guestItems.length > 0 && merged.length > 0) {
+      const upsertPayload = merged.map((item) => ({
+        user_id: uid,
+        menu_item_id: item.id,
+        quantity: item.quantity,
+      }));
+      const { error: upsertError } = await supabase
+        .from("cart_items")
+        .upsert(upsertPayload, { onConflict: "user_id,menu_item_id" });
+      if (upsertError && __DEV__) {
+        console.warn("Cart merge upsert failed:", upsertError.message);
+      }
+    }
+
+    setItems(merged);
   }, []);
 
   useEffect(() => {
@@ -84,9 +136,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const { data: sub } = supabase.auth.onAuthStateChange(
       (_event, session) => {
         const uid = session?.user.id ?? null;
+        const wasGuest = userIdRef.current === null;
+        const guestSnapshot = wasGuest ? [...itemsRef.current] : [];
+
         setUserId(uid);
         if (uid) {
-          loadCart(uid);
+          void loadCart(uid, guestSnapshot);
         } else {
           setItems([]);
         }
@@ -172,20 +227,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     await supabase.from("cart_items").delete().eq("user_id", userId);
   };
 
-  const refresh = async () => {
+  const refresh = useCallback(async () => {
     if (!userId) {
       return;
     }
     await loadCart(userId);
-  };
+  }, [userId, loadCart]);
 
   const notifyOrderPlaced = () => {
     setPreviousOrdersBadgeCount((prev) => prev + 1);
   };
 
-  const clearPreviousOrdersBadge = () => {
+  const clearPreviousOrdersBadge = useCallback(() => {
     setPreviousOrdersBadgeCount(0);
-  };
+  }, []);
 
   const totalCount = useMemo(
     () => items.reduce((sum, item) => sum + item.quantity, 0),

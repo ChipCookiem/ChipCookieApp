@@ -47,7 +47,7 @@ jest.mock('expo-router', () => {
   };
 });
 
-import AdminOrdersScreen from '../admin/tabs/orders';
+import AdminOrdersScreen from '../../src/app/admin/tabs/orders';
 
 describe('Admin Orders tests', () => {
   beforeEach(() => {

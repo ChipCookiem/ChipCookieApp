@@ -1,6 +1,15 @@
+import { supabase } from "@/lib/supabase";
+import { Ionicons } from "@expo/vector-icons";
+import { router, useLocalSearchParams } from "expo-router";
 import React, { useMemo } from "react";
-import { StyleSheet, Text, View } from "react-native";
-import { useLocalSearchParams } from "expo-router";
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import ResetPassword from "./reset-password";
 
 export default function VerifyEmail() {
@@ -45,52 +54,130 @@ export default function VerifyEmail() {
     return <ResetPassword />;
   }
 
-  return (
-    <View style={styles.screen}>
-      <View style={styles.card}>
-        {openedFromEmailLink ? (
-          <>
-            <Text style={styles.title}>
-              {isEmailChangeFlow
-                ? "Thanks for confirming your email change!"
-                : "Thanks for verifying your account!"}
-            </Text>
-            <Text style={styles.subtitle}>
-              {isEmailChangeFlow
-                ? "To finish your email update, this confirmation must be completed from both your old email and your new email inbox."
-                : "You are all set. Please return to the ChipCookie app to sign in."}
-            </Text>
-            <Text style={styles.subtitleMuted}>
-              {isEmailChangeFlow
-                ? "Both confirmation links are required before the change is fully applied."
-                : "This browser page only confirms your email."}
-            </Text>
-          </>
-        ) : (
-          <>
-            <Text style={styles.title}>Verification email sent!</Text>
-            <Text style={styles.subtitle}>
-              We sent a verification link to {String(email ?? "your email")}. Open it on your device to confirm your account.
-            </Text>
-          </>
-        )}
+  /**
+   * Account tab renders `Welcome` (Sign In / Sign Up) when logged out.
+   * After sign-up, Supabase may leave a session; sign out so the welcome screen shows.
+   */
+  async function goToWelcomeHome() {
+    if (!openedFromEmailLink) {
+      await supabase.auth.signOut();
+    }
+    router.replace("/(tabs)/account");
+  }
 
+  async function goToSignIn() {
+    if (!openedFromEmailLink) {
+      await supabase.auth.signOut();
+    }
+    router.replace("/(tabs)/signin");
+  }
+
+  return (
+    <SafeAreaView style={styles.screen} edges={["top"]}>
+      <View style={styles.topBar}>
+        <Pressable
+          style={({ pressed }) => [styles.backBtn, pressed && { opacity: 0.7 }]}
+          onPress={() => void goToWelcomeHome()}
+          hitSlop={12}
+          accessibilityRole="button"
+          accessibilityLabel="Back to sign in"
+        >
+          <Ionicons name="arrow-back" size={24} color="#6B3F1D" />
+        </Pressable>
+        <Text style={styles.topBarTitle}>Email verification</Text>
+        <View style={styles.backBtn} />
       </View>
-    </View>
+
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.card}>
+          {openedFromEmailLink ? (
+            <>
+              <Text style={styles.title}>
+                {isEmailChangeFlow
+                  ? "Thanks for confirming your email change!"
+                  : "Thanks for verifying your account!"}
+              </Text>
+              <Text style={styles.subtitle}>
+                {isEmailChangeFlow
+                  ? "To finish your email update, this confirmation must be completed from both your old email and your new email inbox."
+                  : "You are all set. Please return to the ChipCookie app to sign in."}
+              </Text>
+              <Text style={styles.subtitleMuted}>
+                {isEmailChangeFlow
+                  ? "Both confirmation links are required before the change is fully applied."
+                  : "This browser page only confirms your email."}
+              </Text>
+            </>
+          ) : (
+            <>
+              <Text style={styles.title}>Verification email sent!</Text>
+              <Text style={styles.subtitle}>
+                We sent a verification link to{" "}
+                {String(email ?? "your email")}. Open it to confirm your
+                account.
+              </Text>
+            </>
+          )}
+
+          <Pressable
+            style={({ pressed }) => [
+              styles.primaryBtn,
+              pressed && { opacity: 0.9 },
+            ]}
+            onPress={() => void goToSignIn()}
+          >
+            <Text style={styles.primaryBtnText}>Sign in</Text>
+          </Pressable>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   screen: {
     flex: 1,
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "#FFFBF7",
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 8,
+    paddingVertical: 10,
+    borderBottomWidth: 1,
+    borderBottomColor: "#D7C3A6",
+    backgroundColor: "#FFFBF7",
+  },
+  backBtn: {
+    width: 40,
+    height: 40,
     justifyContent: "center",
+    alignItems: "center",
+  },
+  topBarTitle: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#3B2A1A",
+  },
+  scroll: {
+    flex: 1,
+  },
+  scrollContent: {
+    flexGrow: 1,
     padding: 18,
+    justifyContent: "center",
   },
   card: {
     backgroundColor: "#F3E7D3",
     borderRadius: 22,
     padding: 22,
+    borderWidth: 1,
+    borderColor: "#E7D7C2",
   },
 
   title: {
@@ -106,12 +193,25 @@ const styles = StyleSheet.create({
     textAlign: "center",
     marginTop: 14,
     marginBottom: 2,
+    lineHeight: 20,
   },
   subtitleMuted: {
     fontSize: 12,
     color: "#7A6A5A",
     textAlign: "center",
     marginTop: 8,
+    lineHeight: 18,
   },
-
+  primaryBtn: {
+    marginTop: 22,
+    backgroundColor: "#6B3F1D",
+    borderRadius: 14,
+    paddingVertical: 14,
+    alignItems: "center",
+  },
+  primaryBtnText: {
+    color: "#FFFFFF",
+    fontWeight: "800",
+    fontSize: 16,
+  },
 });
