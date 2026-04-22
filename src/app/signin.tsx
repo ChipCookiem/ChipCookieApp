@@ -16,6 +16,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function SignIn() {
+  // Form state for auth and recovery interactions.
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -105,6 +106,7 @@ export default function SignIn() {
   return (
     <SafeAreaView style={styles.screen}>
       <View style={styles.card}>
+        {/* Header and primary auth form. */}
         <Text style={styles.title}>Welcome Back</Text>
         <Text style={styles.subtitle}>Sign in to ChipCookie</Text>
 
@@ -153,6 +155,7 @@ export default function SignIn() {
           </Text>
         </Pressable>
 
+        {/* Primary sign-in action. */}
         <Pressable
           style={({ pressed }) => [styles.button, pressed && { opacity: 0.85 }]}
           onPress={handleSignIn}
@@ -162,6 +165,7 @@ export default function SignIn() {
           </Text>
         </Pressable>
 
+        {/* Secondary action for first-time users. */}
         <Pressable
           onPress={() => router.push("/(tabs)/signup")}
         >

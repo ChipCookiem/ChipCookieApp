@@ -71,6 +71,7 @@ export default function AdminScheduleScreen() {
 
   const invalid = useMemo(() => draftEnd <= draftStart, [draftStart, draftEnd]);
 
+  // The API can return multiple rule types; this screen only renders CLOSED windows.
   const closedRules = useMemo(
     () => rules.filter((r) => r.type === "CLOSED"),
     [rules],
@@ -90,10 +91,12 @@ export default function AdminScheduleScreen() {
   }
 
   useEffect(() => {
+    // Initial page load for current/near-future schedule constraints.
     load();
   }, []);
 
   async function onSaveClosed() {
+    // Prevent writing invalid ranges to the backend.
     if (invalid) {
       Alert.alert("Fix times", "End time must be after start time.");
       return;
@@ -144,12 +147,14 @@ export default function AdminScheduleScreen() {
 
   return (
     <SafeAreaView style={styles.safe} edges={["top"]}>
+      {/* Scroll container keeps form + closed-time list on one page. */}
       <ScrollView
         style={{ flex: 1 }}
         contentContainerStyle={{ flexGrow: 1, paddingBottom: 24 }}
         showsVerticalScrollIndicator={true}
       >
         <View style={styles.screen}>
+          {/* Form section: start date/time inputs for the next closed window. */}
           <Text style={styles.header}>Schedule</Text>
           <Text style={styles.helper}>
             Add CLOSED windows only. Everything else is open.
@@ -246,6 +251,7 @@ export default function AdminScheduleScreen() {
         </Modal>
 
         <View style={styles.screen}>
+          {/* Form section: end date/time inputs for the same closed window. */}
           <View style={styles.inputBtn}>
             <Text style={styles.inputLabel}>Closed End</Text>
             <View style={styles.row}>
@@ -339,6 +345,7 @@ export default function AdminScheduleScreen() {
         </Modal>
 
         <View style={styles.screen}>
+          {/* Form actions + existing CLOSED windows list for quick edits/removals. */}
           <TextInput
             value={note}
             onChangeText={setNote}

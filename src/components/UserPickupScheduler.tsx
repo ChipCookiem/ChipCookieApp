@@ -48,6 +48,7 @@ export default function SchedulePicker({
   const [orderCountsBySlot, setOrderCountsBySlot] = useState<Record<string, number>>({});
   const [slotsLoading, setSlotsLoading] = useState(false);
 
+  // Date used to fetch rules/capacity and render selectable slots.
   const selectedDate = useMemo(() => {
     if (!value) return tempDate;
     const d = new Date(value);
@@ -124,12 +125,14 @@ export default function SchedulePicker({
   }, [selectedDate]);
 
   function handlePickTime(timeHHMM: string) {
+    // Convert "HH:MM" slot into a real Date on the selected day.
     const combined = combineDateAndTime(selectedDate, timeHHMM);
     onChange(combined);
   }
 
   return (
     <View style={{ gap: 12 }}>
+      {/* Date selector controls which day's slots are queried/rendered. */}
       <Text style={{ fontSize: 16, fontWeight: "600" }}>{title}</Text>
 
       <Pressable
@@ -147,6 +150,7 @@ export default function SchedulePicker({
       </Pressable>
 
       <View style={{ gap: 8 }}>
+        {/* Horizontal chip list of currently available times for the date above. */}
         <Text style={{ fontSize: 14, color: "#666" }}>Time</Text>
 
         {slotsLoading ? (

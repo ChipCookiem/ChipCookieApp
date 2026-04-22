@@ -73,6 +73,7 @@ export default function OrderScreen() {
   const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
   const handleClearCart = () => {
+    // Defensive check so users cannot clear while empty or during submit.
     if (totalCount === 0 || submitting) {
       return;
     }
@@ -116,6 +117,7 @@ export default function OrderScreen() {
     const sessionResult = await getSessionSafe();
     const sessionUser = sessionResult.data.session?.user;
 
+    // Backend writes require an authenticated user id.
     if (!sessionUser) {
       setSubmitting(false);
       Alert.alert("Sign in required", "Please sign in to place an order.");
@@ -190,6 +192,7 @@ export default function OrderScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
+      {/* Success modal shown after order + order_items are both saved. */}
       <Modal
         transparent
         visible={showSuccessModal}
@@ -263,6 +266,7 @@ export default function OrderScreen() {
         <Text style={styles.empty}>Cart is empty. Add cookies from Menu.</Text>
       ) : (
         <>
+          {/* Cart lines with swipe-to-delete and quantity steppers. */}
           <FlatList
             data={items}
             keyExtractor={(item) => item.id.toString()}
@@ -320,6 +324,7 @@ export default function OrderScreen() {
             contentContainerStyle={{ paddingBottom: 14 }}
           />
 
+          {/* Shared schedule picker enforces date/slot availability constraints. */}
           <SchedulePicker
             value={pickupAt}
             onChange={setPickupAt}
@@ -327,6 +332,7 @@ export default function OrderScreen() {
             
           />
 
+          {/* Price breakdown and checkout actions. */}
           <View style={styles.summary}>
             <View style={styles.summaryRow}>
               <Text style={styles.summaryLabel}>Subtotal</Text>

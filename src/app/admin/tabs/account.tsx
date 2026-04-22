@@ -20,6 +20,7 @@ export default function AdminAccount() {
   const router = useRouter();
 
   async function handleLogout() {
+    // Signs out admin and routes back to the shared account entry screen.
     await supabase.auth.signOut();
     router.replace("/(tabs)/account");
   }
@@ -35,6 +36,7 @@ export default function AdminAccount() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Admin account header and identity context. */}
         <View style={styles.header}>
           <View style={styles.avatar}>
             <Ionicons name="shield-checkmark" size={32} color={theme.primary} />

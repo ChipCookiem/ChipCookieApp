@@ -16,6 +16,7 @@ import {
 } from "react-native";
 
 export default function Signup() {
+  // Registration form fields and password visibility state.
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -25,6 +26,7 @@ export default function Signup() {
   const meetsMinPasswordLength = password.length >= 6;
   const hasUppercaseLetter = /[A-Z]/.test(password);
   const hasSpecialCharacter = /[^A-Za-z0-9]/.test(password);
+  // Live password policy checks drive inline requirement indicators.
   const meetsPasswordRequirements =
     meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
 
@@ -76,6 +78,7 @@ export default function Signup() {
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
       <View style={styles.card}>
+        {/* Account profile fields + auth credentials for signup. */}
         <Text style={styles.title}>Create Account</Text>
         <Text style={styles.subtitle}>Join ChipCookie to start ordering</Text>
 
@@ -186,6 +189,7 @@ export default function Signup() {
           </Text>
         </View>
 
+        {/* Submit signup form to Supabase auth. */}
         <Pressable
           onPress={handleSignUp}
           disabled={loading}
@@ -200,6 +204,7 @@ export default function Signup() {
           </Text>
         </Pressable>
 
+        {/* Return path to signin for existing users. */}
         <Pressable onPress={() => router.push("/(tabs)/signin")} style={{ marginTop: 14 }}>
           <Text style={styles.backText}>← Back</Text>
         </Pressable>

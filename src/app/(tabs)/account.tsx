@@ -49,6 +49,7 @@ export default function Account() {
   ];
 
   async function handleLogout() {
+    // Ends current session and returns user to account entry page.
     await supabase.auth.signOut();
     router.replace("/(tabs)/account");
   }
@@ -66,6 +67,7 @@ export default function Account() {
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
       >
+        {/* Profile header area for authenticated users. */}
         <View style={styles.header}>
           <View style={styles.avatar}>
             <Ionicons name="person" size={32} color={theme.primary} />
