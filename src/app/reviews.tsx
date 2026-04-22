@@ -72,7 +72,7 @@ const OptionButton = ({
   return (
      <View style={{ flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'center', borderColor: "red"}}>
      
-
+ {/* Options section */}
       <TouchableHighlight 
       style={[buttonStyle, isFastSelected && {backgroundColor: "#3B2A1A"}, {outline: 'none', borderWidth: 0,}]} 
       onPress={() => setIsFastSelected(!isFastSelected)} 
@@ -110,7 +110,7 @@ const OptionButton = ({
         const [rating, setRating] = useState(0);
         const [final, setFinal] = useState("");
         const [allReviews, setAllReviews] = useState ([]);
-
+ {/* Ensure user is logged in and all fields meet requirements */}
         const handleSubmitReviews = async () => {
           try {
             const { data: {user} } = await supabase.auth.getUser();
@@ -210,6 +210,7 @@ const OptionButton = ({
         </View>
 
         <View style={styles.card}>
+           {/* Allow user to chose our of 5 stars */}
           <Text style={styles.subtext}>Out of 5 stars what would you rate your order? </Text>
           <View style={styles.starsRow}>
             {[1, 2, 3, 4, 5].map((star) => (

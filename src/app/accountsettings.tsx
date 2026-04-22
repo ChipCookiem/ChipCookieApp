@@ -64,7 +64,7 @@ export default function Account_Settings() {
         setIsChangingEmail(false);
     }
    
-
+ {/*  Ensuring passwords match and new passwords meet requirements*/}
   async function handlenewPassword() {
     if (!password || !newPassword || !confirmnewPassword) {
       Alert.alert("Missing fields", "Please fill in all password fields.");
@@ -202,7 +202,7 @@ export default function Account_Settings() {
                 />
               </Pressable>
             </View>
-
+ {/* Password requirements section */}
             <View style={styles.requirements}>
               <RequirementRow met={meetsMinPasswordLength} text="At least 6 characters" />
               <RequirementRow met={hasUppercaseLetter} text="One uppercase letter" />

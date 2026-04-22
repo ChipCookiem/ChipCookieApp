@@ -28,6 +28,8 @@ const handleMenuItems = async () => {
         }
 };
 
+{/*  Fetch reviews*/}
+
 const handleReviews = async () => {
     const {data, error}: {data: any, error: any}=await supabase
         .from("reviews_with_users")
@@ -46,12 +48,15 @@ const handleReviews = async () => {
 
 
 
+{/* Fix apperance of reviews */}
 const optionsDefined: any ={
     freshCookies: "Fresh Cookies",
     easyOrder: "Easy to Order",
     fastPickup: "Fast Pickup",
     friendlyService: "Friendly Service",
 }
+
+
 
   useEffect(() => {
     handleReviews();
@@ -89,6 +94,7 @@ const optionsDefined: any ={
 
       <Text style={styles.subtitle}>Read some our reviews from our {'\n'} most loyal customers!</Text>
       
+      {/* Show reviews */}
     {reviews.map((f:any)=>(
 
     <View key={f.id} style={{padding: 12, borderRadius: 10, backgroundColor: "#F3E7D3", gap: 8}}>  

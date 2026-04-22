@@ -53,7 +53,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
 
   
-
+{/* Word count max */}
   const WordCount = feedback.trim()==="" ? 0: feedback.trim().split(/\s+/).length;
 
       if(WordCount>=50){
@@ -92,7 +92,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
 
 
 
-
+{/* Delete function */}
     const handleDelete = async (id: any)=>{
   const {error} = await supabase
     .from("help_feedback")
@@ -143,6 +143,8 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
                 <Text style={styles.subtext}>At ChipCookie we are always here to help!</Text>
               </View>
 
+              {/* FAQ section  */}
+
     <View style={styles.FAQcard}>
       <Text style={styles.subtitle}>Frequently asked questions</Text>
       <Text style={styles.subtitletwo}>Q: Are your cookies fresh?</Text>
@@ -154,7 +156,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
     <View style={styles.bottomcard}>
       <Text style={styles.feedbacktitle}>Want to ask a question or leave some feedback?</Text>
       <Text style={styles.subtext}>Let us know below!</Text>
-      
+      {/* Feedback section */}
        <Text style={styles.labeltop}>Feedback</Text>
               <TextInput
                 style={styles.input}
@@ -166,7 +168,7 @@ const theme = { bg: "#FFFBF7", border: "#D7C3A6", primary: "#6B3F1D", text: "#3B
                 maxLength={50}
                 multiline={true}
               />
-
+{/* Ask a question section  */}
 
         <View>
           

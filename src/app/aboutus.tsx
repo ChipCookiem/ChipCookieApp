@@ -1,8 +1,7 @@
-import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { Link } from 'expo-router';
 import React from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 export default function aboutus() {
   return (
@@ -13,10 +12,12 @@ export default function aboutus() {
     >
     <View style={{flex: 1, backgroundColor: 'white', width: '100%'}}>
     <View style={{ alignItems: 'center', padding: 20}}>
+       {/* Title */}
     <View style={styles.cardtop}>
       <Text style={styles.title}>About Us</Text>
     </View>
         
+         {/* Mini story */}
 <View style={styles.cardMiddle}>
    <Text style={styles.subtext2}>My Story</Text>
         <Text style={styles.subtext}>
@@ -42,7 +43,7 @@ export default function aboutus() {
             <Text style={styles.subtext1}>
    Ready to place your order? Sign in or sign up right below!
  </Text>
- 
+  {/* Sign in/Sign up section */}
 
   <View style={styles.buttonContainer}>
           <Link href='/signin' style={styles.link}>Sign In</Link>
