@@ -30,7 +30,7 @@ export default function Welcome() {
     async function boot() {
       const { data } = await getSessionSafe();
 
-      
+      // if they're already signed in, just go to the app — no need for this page
       if (data.session) {
         router.replace("/(tabs)/menu");
         return;
@@ -77,6 +77,7 @@ export default function Welcome() {
     };
   }, [logoScale, logoY, panelOpacity, panelY]);
 
+  // still checking / not ready to show the animation yet, so we keep the screen empty
   if (!ready) return null;
 
   return (

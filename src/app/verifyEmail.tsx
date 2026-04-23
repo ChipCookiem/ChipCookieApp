@@ -12,6 +12,7 @@ import {
 import { SafeAreaView } from "react-native-safe-area-context";
 import ResetPassword from "./reset-password";
 
+// Screen for "check your email" after signup, or success after they tap the verify link
 export default function VerifyEmail() {
   const { email, access_token, error_code, token_hash, type, message } =
     useLocalSearchParams<{
@@ -22,6 +23,7 @@ export default function VerifyEmail() {
       type?: string;
       message?: string;
     }>();
+  // On web, Supabase also puts some tokens in the #hash — parse that here
   const hashParams = useMemo(() => {
     if (typeof window === "undefined") return new URLSearchParams();
     const hash = window.location.hash.startsWith("#")
@@ -30,6 +32,7 @@ export default function VerifyEmail() {
     return new URLSearchParams(hash);
   }, []);
 
+  // True when they actually opened a link (vs only seeing "we sent you an email")
   const openedFromEmailLink = Boolean(
     access_token ||
       token_hash ||
@@ -50,14 +53,12 @@ export default function VerifyEmail() {
     resolvedMessage.includes("confirmation link accepted");
   const isRecoveryFlow = resolvedType === "recovery";
 
+  // recovery = reset password: show the reset form, not the verify text
   if (isRecoveryFlow) {
     return <ResetPassword />;
   }
 
-  /**
-   * Account tab renders `Welcome` (Sign In / Sign Up) when logged out.
-   * After sign-up, Supabase may leave a session; sign out so the welcome screen shows.
-   */
+  // goToWelcomeHome and goToSignIn sign out (unless you landed from a link) then navigate
   async function goToWelcomeHome() {
     if (!openedFromEmailLink) {
       await supabase.auth.signOut();

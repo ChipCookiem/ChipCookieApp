@@ -1,4 +1,4 @@
-/** Structured nutrition JSON stored on `menu_items.nutrition_data` */
+// What we store in menu_items.nutrition_data (JSON)
 export type NutritionData = {
   serving_size?: string | null;
   servings_per_recipe?: number | string | null;
@@ -14,6 +14,7 @@ export type NutritionData = {
   added_sugars?: string | null;
 };
 
+// normalizeProductName makes a name plain text so we can match two strings
 function normalizeProductName(name: string) {
   return name
     .toLowerCase()
@@ -23,7 +24,7 @@ function normalizeProductName(name: string) {
     .trim();
 }
 
-/** In-app coded label (matches SQL backfill in `data/add_menu_item_nutrition_data.sql`). */
+// Coded nutrition for the Cookies & Cream Smore item
 export const COOKIES_AND_CREAM_SMORE_NUTRITION: NutritionData = {
   serving_size: "1 cookie (100 g)",
   servings_per_recipe: 10,
@@ -39,11 +40,13 @@ export const COOKIES_AND_CREAM_SMORE_NUTRITION: NutritionData = {
   added_sugars: "40 g",
 };
 
+// isCookiesAndCreamSmore returns true when the name is that product
 export function isCookiesAndCreamSmore(productName: string | undefined | null) {
   if (!productName) return false;
   return normalizeProductName(productName) === normalizeProductName("Cookies & Cream Smore");
 }
 
+// nutritionRowsFromData builds the list of label lines from the JSON
 export function nutritionRowsFromData(data: NutritionData) {
   return [
     { label: "Total Fat", value: data.total_fat, indent: 0 },
@@ -58,6 +61,7 @@ export function nutritionRowsFromData(data: NutritionData) {
   ].filter((row) => !!row.value);
 }
 
+// hasCompleteNutritionFacts is true if we have calories and at least one row to show
 export function hasCompleteNutritionFacts(data: NutritionData | null | undefined) {
   if (!data?.calories) return false;
   return nutritionRowsFromData(data).length > 0;
