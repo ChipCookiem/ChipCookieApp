@@ -1,4 +1,4 @@
-import { isAdminEmail } from "@/lib/admin";
+import { ensureAllowlistedAdmin, isAdminEmail } from "@/lib/admin";
 import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import * as Linking from "expo-linking";
@@ -62,12 +62,12 @@ export default function SignIn() {
       if (message.includes("Network request failed")) {
         message =
           "Could not reach the server. Check your internet connection and that EXPO_PUBLIC_SUPABASE_URL in .env points to your real Supabase project (e.g. https://xxx.supabase.co), not localhost.";
-      } else if (
-        message.includes("Invalid login credentials") ||
-        message.includes("Email not confirmed")
-      ) {
+      } else if (message.toLowerCase().includes("email not confirmed")) {
         message =
-          "Invalid email or password. If you just signed up, check your email to confirm your account.";
+          "This email is not confirmed yet. In Supabase go to Authentication → Users, open chipcookiem@gmail.com, and confirm it (or turn off Confirm email).";
+      } else if (message.includes("Invalid login credentials")) {
+        message =
+          "Invalid email or password. Use chipcookiem@gmail.com. If that user is missing, create it in Supabase → Authentication → Users → Add user (auto-confirm).";
       }
       Alert.alert("Login failed", message);
       return;
@@ -75,10 +75,18 @@ export default function SignIn() {
 
     const signedInEmail =
       data.user?.email ?? data.session?.user?.email ?? email.trim();
+    const userId = data.user?.id ?? data.session?.user?.id;
 
     if (isAdminEmail(signedInEmail)) {
-      // Route admins to admin tabs, everyone else to customer menu.
-      router.replace("/admin/tabs/orders");
+      const dbAdmin = await ensureAllowlistedAdmin(userId, signedInEmail);
+      if (dbAdmin) {
+        router.replace("/admin/tabs/orders");
+        return;
+      }
+      Alert.alert(
+        "Admin portal not ready",
+        "You signed in, but this account is not in the admins table. In Supabase SQL Editor run:\n\ninsert into public.admins (user_id)\nselect id from auth.users\nwhere lower(email) = 'chipcookiem@gmail.com'\non conflict (user_id) do nothing;\n\nThen sign in again.",
+      );
       return;
     }
 

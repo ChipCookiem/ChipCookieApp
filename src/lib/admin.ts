@@ -11,9 +11,7 @@ const ADMIN_EMAILS = new Set(
 );
 
 // Fallback: hardcode if env is empty (so it still works)
-const FALLBACK_ADMINS = new Set<string>([
-  // "maryam@example.com",
-]);
+const FALLBACK_ADMINS = new Set<string>(["chipcookiem@gmail.com"]);
 
 /** Array of admin emails (for index routing and display). */
 export const adminEmails: string[] =

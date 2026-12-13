@@ -5,6 +5,7 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { useCart } from "../../context/CartContext";
 import { supabase } from "@/lib/supabase";
+import { isExpoGo } from "@/lib/isExpoGo";
 import { syncCurrentUserPushToken } from "@/lib/notifications";
 
 const COLORS = {
@@ -20,6 +21,8 @@ export default function TabsLayout() {
   const { totalCount, previousOrdersBadgeCount } = useCart();
 
   useEffect(() => {
+    if (isExpoGo()) return;
+
     if (Platform.OS === "android") {
       void Notifications.setNotificationChannelAsync("default", {
         name: "default",

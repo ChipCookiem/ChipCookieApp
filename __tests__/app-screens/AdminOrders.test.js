@@ -1,6 +1,5 @@
 import { fireEvent, render, waitFor } from '@testing-library/react-native';
 import React from 'react';
-import { Alert } from 'react-native';
 
 const mockOrders = [
   {
@@ -54,77 +53,34 @@ describe('Admin Orders tests', () => {
     jest.clearAllMocks();
   });
 
-  test('approve order works via alert', async () => {
-    const alertMock = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+  test('accept order updates status', async () => {
+    const { getByTestId } = render(<AdminOrdersScreen />);
 
-    const { getByText } = render(<AdminOrdersScreen />);
-
-    // press the order card
     await waitFor(() => {
-      fireEvent.press(getByText('Order #1'));
+      fireEvent.press(getByTestId('admin-status-accept'));
     });
-
-    // get alert buttons
-    const alertButtons = alertMock.mock.calls[0][2];
-
-    const approveButton = alertButtons.find(
-      (b) => b.text === 'Approve Order'
-    );
-
-    await approveButton.onPress();
 
     await waitFor(() => {
       expect(mockUpdateEq).toHaveBeenCalled();
     });
-
-    alertMock.mockRestore();
   });
 
-  test('reject order works via alert', async () => {
-    const alertMock = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-
-    const { getByText } = render(<AdminOrdersScreen />);
+  test('cancel order updates status', async () => {
+    const { getByTestId } = render(<AdminOrdersScreen />);
 
     await waitFor(() => {
-      fireEvent.press(getByText('Order #1'));
+      fireEvent.press(getByTestId('admin-status-cancel'));
     });
-
-    const alertButtons = alertMock.mock.calls[0][2];
-
-    const rejectButton = alertButtons.find(
-      (b) => b.text === 'Reject Order'
-    );
-
-    await rejectButton.onPress();
 
     await waitFor(() => {
       expect(mockUpdateEq).toHaveBeenCalled();
     });
-
-    alertMock.mockRestore();
   });
 
-  test('complete order works via alert', async () => {
-    const alertMock = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
-
-    const { getByText } = render(<AdminOrdersScreen />);
-
+  test('start making is shown on pending orders', async () => {
+    const { getByTestId } = render(<AdminOrdersScreen />);
     await waitFor(() => {
-      fireEvent.press(getByText('Order #1'));
+      expect(getByTestId('admin-status-making')).toBeTruthy();
     });
-
-    const alertButtons = alertMock.mock.calls[0][2];
-
-    const completeButton = alertButtons.find(
-      (b) => b.text === 'Complete Order'
-    );
-
-    await completeButton.onPress();
-
-    await waitFor(() => {
-      expect(mockUpdateEq).toHaveBeenCalled();
-    });
-
-    alertMock.mockRestore();
   });
 });

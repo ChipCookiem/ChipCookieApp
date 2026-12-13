@@ -1,6 +1,8 @@
+import { leadMinutesForCookieCount } from "@/lib/orderRules";
 import { supabase } from "@/lib/supabase";
 import {
   DEFAULT_SLOT_OPTIONS,
+  isInClosedWindow,
   slotKeyForDate,
   type SlotOptions,
 } from "./schedule";
@@ -103,19 +105,6 @@ export async function fetchClosedRulesForDate(date: Date): Promise<ScheduleRule[
   return (data ?? []) as ScheduleRule[];
 }
 
-function isInClosedWindow(
-  at: Date,
-  rules: ScheduleRule[],
-): boolean {
-  const t = at.getTime();
-  for (const r of rules) {
-    const start = new Date(r.start_at).getTime();
-    const end = new Date(r.end_at).getTime();
-    if (t >= start && t < end) return true;
-  }
-  return false;
-}
-
 /** Orders that occupy a slot (exclude cancelled/rejected). */
 const SLOT_COUNT_STATUS_EXCLUDE = new Set(["cancelled", "rejected"]);
 
@@ -158,13 +147,16 @@ export async function isSlotUnderCapacity(pickupAt: Date): Promise<boolean> {
 
 export async function isPickupTimeAvailable(
   pickupAt: Date,
+  cookieCount = 0,
   opts: SlotOptions = DEFAULT_SLOT_OPTIONS,
 ): Promise<boolean> {
   const now = new Date();
   if (pickupAt.getTime() <= now.getTime()) return false;
-  const leadCutoff = new Date(
-    now.getTime() + opts.leadMinutes * 60 * 1000,
+  const leadMinutes = Math.max(
+    opts.leadMinutes,
+    leadMinutesForCookieCount(cookieCount),
   );
+  const leadCutoff = new Date(now.getTime() + leadMinutes * 60 * 1000);
   if (pickupAt.getTime() < leadCutoff.getTime()) return false;
   const day = new Date(pickupAt);
   day.setHours(0, 0, 0, 0);

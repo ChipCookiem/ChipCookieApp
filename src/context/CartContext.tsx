@@ -1,3 +1,4 @@
+import { MAX_COOKIES } from "@/lib/orderRules";
 import { getSessionSafe, supabase } from "@/lib/supabase";
 import React, {
   createContext,
@@ -22,8 +23,8 @@ type CartContextType = {
   totalCount: number;
   totalPrice: number;
   previousOrdersBadgeCount: number;
-  addItems: (items: CartItem[]) => Promise<void>;
-  setItemQuantity: (id: number, quantity: number) => Promise<void>;
+  addItems: (items: CartItem[]) => Promise<boolean>;
+  setItemQuantity: (id: number, quantity: number) => Promise<boolean>;
   clearCart: () => Promise<void>;
   refresh: () => Promise<void>;
   notifyOrderPlaced: () => void;
@@ -155,6 +156,12 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [loadCart]);
 
   const addItems = async (newItems: CartItem[]) => {
+    const adding = newItems.reduce((sum, item) => sum + item.quantity, 0);
+    const current = itemsRef.current.reduce((sum, item) => sum + item.quantity, 0);
+    if (current + adding > MAX_COOKIES) {
+      return false;
+    }
+
     setItems((prev) => {
       const next = [...prev];
       newItems.forEach((incoming) => {
@@ -176,7 +183,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (!userId) {
-      return;
+      return true;
     }
 
     const payload = newItems.map((item) => ({
@@ -188,9 +195,20 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     await supabase
       .from("cart_items")
       .upsert(payload, { onConflict: "user_id,menu_item_id" });
+    return true;
   };
 
   const setItemQuantity = async (id: number, quantity: number) => {
+    const currentItem = itemsRef.current.find((item) => item.id === id);
+    const currentTotal = itemsRef.current.reduce(
+      (sum, item) => sum + item.quantity,
+      0,
+    );
+    const nextTotal = currentTotal - (currentItem?.quantity ?? 0) + Math.max(quantity, 0);
+    if (quantity > 0 && nextTotal > MAX_COOKIES) {
+      return false;
+    }
+
     setItems((prev) => {
       const next = prev.map((item) =>
         item.id === id ? { ...item, quantity } : item
@@ -199,7 +217,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     });
 
     if (!userId) {
-      return;
+      return true;
     }
 
     if (quantity <= 0) {
@@ -208,7 +226,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         .delete()
         .eq("user_id", userId)
         .eq("menu_item_id", id);
-      return;
+      return true;
     }
 
     await supabase
@@ -217,6 +235,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         { user_id: userId, menu_item_id: id, quantity },
         { onConflict: "user_id,menu_item_id" }
       );
+    return true;
   };
 
   const clearCart = async () => {

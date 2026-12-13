@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { closedDayRange } from "../../../utils/schedule";
 import {
   addScheduleRule,
   deleteScheduleRule,
@@ -68,6 +69,12 @@ export default function AdminScheduleScreen() {
   const [showStartTime, setShowStartTime] = useState(false);
   const [showEndDate, setShowEndDate] = useState(false);
   const [showEndTime, setShowEndTime] = useState(false);
+  const [closeDay, setCloseDay] = useState(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
+  const [showCloseDay, setShowCloseDay] = useState(false);
 
   const invalid = useMemo(() => draftEnd <= draftStart, [draftStart, draftEnd]);
 
@@ -94,6 +101,26 @@ export default function AdminScheduleScreen() {
     // Initial page load for current/near-future schedule constraints.
     load();
   }, []);
+
+  async function onCloseEntireDay() {
+    const { start, end } = closedDayRange(closeDay);
+    try {
+      await addScheduleRule({
+        type: "CLOSED",
+        start_at: start.toISOString(),
+        end_at: end.toISOString(),
+        note: note.trim() || "Not taking orders this day",
+      });
+      setNote("");
+      await load();
+      Alert.alert(
+        "Day closed",
+        "Customers cannot choose that day for pickup.",
+      );
+    } catch (e: any) {
+      Alert.alert("Save failed", e?.message ?? String(e));
+    }
+  }
 
   async function onSaveClosed() {
     // Prevent writing invalid ranges to the backend.
@@ -157,8 +184,50 @@ export default function AdminScheduleScreen() {
           {/* Form section: start date/time inputs for the next closed window. */}
           <Text style={styles.header}>Schedule</Text>
           <Text style={styles.helper}>
-            Add CLOSED windows only. Everything else is open.
+            Close a whole day so customers cannot pick it for pickup, or block a
+            specific time window.
           </Text>
+          <View style={styles.inputBtn}>
+            <Text style={styles.inputLabel}>Close entire day</Text>
+            <Pressable style={styles.halfBtn} onPress={() => setShowCloseDay(true)}>
+              <Text style={styles.inputValue}>{closeDay.toLocaleDateString()}</Text>
+            </Pressable>
+            <Pressable style={styles.saveBtn} onPress={onCloseEntireDay}>
+              <Text style={styles.saveBtnText}>Close this day</Text>
+            </Pressable>
+          </View>
+          <Modal visible={showCloseDay} transparent animationType="fade">
+            <Pressable
+              style={styles.modalOverlay}
+              onPress={() => setShowCloseDay(false)}
+            >
+              <Pressable
+                style={styles.pickerCardModal}
+                onPress={(e) => e.stopPropagation()}
+              >
+                <Text style={styles.pickerTitle}>Day to close</Text>
+                <DateTimePicker
+                  value={closeDay}
+                  mode="date"
+                  display={Platform.OS === "ios" ? "inline" : "default"}
+                  themeVariant="light"
+                  textColor={theme.brownDark}
+                  onChange={(_, d) => {
+                    if (!d) return;
+                    const next = new Date(d);
+                    next.setHours(0, 0, 0, 0);
+                    setCloseDay(next);
+                  }}
+                />
+                <Pressable
+                  style={styles.doneBtn}
+                  onPress={() => setShowCloseDay(false)}
+                >
+                  <Text style={styles.doneBtnText}>Done</Text>
+                </Pressable>
+              </Pressable>
+            </Pressable>
+          </Modal>
           <Text style={styles.supportNote}>
             Thank you for supporting my small business. Please let me know how you liked your order, and don’t forget to share and tag me.
           </Text>

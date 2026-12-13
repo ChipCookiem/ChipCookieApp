@@ -16,25 +16,16 @@ describe("Admin orders screen unit tests", () => {
     });
 
     test("UI reflects order status changes", async () => {
-        jest.spyOn(Alert, "alert");
-        const { findByTestId, getByTestId } = render(<OrdersScreen />);
+        const { findByTestId, getByTestId, getAllByTestId } = render(<OrdersScreen />);
         
-        const card = await findByTestId("order-1-card");
-
-        act(() => {
-            fireEvent.press(card);
-        });
-
-        const latestAlertCall = Alert.alert.mock.calls[0];
-        const alertButtons = latestAlertCall[2];
-        const approveButton = alertButtons.find(button => button.text === "Approve Order");
+        await findByTestId("order-1-card");
 
         await act(async () => {
-            await approveButton.onPress();
+            fireEvent.press(getAllByTestId("admin-status-accept")[0]);
         });
 
         await waitFor(() => {
-            expect(getByTestId("order-1-status")).toHaveTextContent("approved");
+            expect(getByTestId("order-1-status")).toHaveTextContent("Accepted");
         });
     });
 

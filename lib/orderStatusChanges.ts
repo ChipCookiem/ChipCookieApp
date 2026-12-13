@@ -3,11 +3,17 @@ import { OrderRow } from "@/src/app/admin/tabs/orders";
 
 //determine color based on order status
 export function determinStatusColor(order: OrderRow | Order): string {
-    switch (order.status) {
-      case "cancelled": return "red"
-      case "rejected": return "red"
-      case "approved": return "blue"
-      case "completed": return "green"
+    switch ((order.status ?? "").toLowerCase()) {
+      case "cancelled":
+      case "canceled":
+      case "rejected":
+        return "red";
+      case "approved":
+        return "blue";
+      case "making":
+        return "#C47A1A";
+      case "completed":
+        return "green";
     }
-    return "#6B3F1D"
+    return "#6B3F1D";
   }

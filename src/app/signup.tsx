@@ -13,6 +13,7 @@ import {
   View,
   Platform,
   KeyboardAvoidingView,
+  ScrollView,
 } from "react-native";
 
 export default function Signup() {
@@ -55,28 +56,66 @@ export default function Signup() {
           : "chipcookie://verifyEmail";
     const emailRedirectTo = configuredRedirect || fallbackRedirect;
 
-    const { error } = await supabase.auth.signUp({
-      email: email.trim(),
-      password,
-      options: {
-        data: { first_name: firstName.trim(), last_name: lastName.trim() },
-        emailRedirectTo,
-      },
-    });
+    try {
+      const { data, error } = await Promise.race([
+        supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: {
+            data: { first_name: firstName.trim(), last_name: lastName.trim() },
+            emailRedirectTo,
+          },
+        }),
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () =>
+              reject(
+                new Error(
+                  "Sign up timed out. Check Wi‑Fi and that the app can reach Supabase.",
+                ),
+              ),
+            15000,
+          ),
+        ),
+      ]);
 
-    setLoading(false);
+      if (error) {
+        Alert.alert("Sign up failed", error.message);
+        return;
+      }
 
-    if (error) {
-      Alert.alert("Sign up failed", error.message);
-      return;
+      // Supabase returns a user with no identities when the email is already registered.
+      if (data.user && (data.user.identities?.length ?? 0) === 0) {
+        Alert.alert(
+          "Account already exists",
+          "That email is already registered. Sign in instead.",
+        );
+        return;
+      }
+
+      if (!data.session) {
+        await supabase.auth.signInWithPassword({
+          email: email.trim(),
+          password,
+        });
+      }
+
+      router.replace("/(tabs)/menu");
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Could not create the account.";
+      Alert.alert("Sign up failed", message);
+    } finally {
+      setLoading(false);
     }
-
-    // Move to the verify-email screen after a successful signup call.
-    router.replace({ pathname: "/verifyEmail", params: { email } });
   }
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled"
+      >
       <View style={styles.card}>
         {/* Account profile fields + auth credentials for signup. */}
         <Text style={styles.title}>Create Account</Text>
@@ -209,6 +248,7 @@ export default function Signup() {
           <Text style={styles.backText}>← Back</Text>
         </Pressable>
       </View>
+      </ScrollView>
     </KeyboardAvoidingView>
   );
 }
@@ -217,6 +257,9 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: "#FFFFFF",
+  },
+  scrollContent: {
+    flexGrow: 1,
     justifyContent: "center",
     padding: 18,
   },

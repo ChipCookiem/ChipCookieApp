@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import { isExpoGo } from "./isExpoGo";
 import { getSessionSafe, supabase } from "./supabase";
 
 type SendResult = { sent: number; attempted: number };
@@ -12,7 +13,7 @@ function isMissingSchemaObject(error: unknown) {
 }
 
 export async function registerForPushNotificationsAsync() {
-  if (Platform.OS === "web") return null;
+  if (Platform.OS === "web" || isExpoGo()) return null;
 
   const existingPermissions = await Notifications.getPermissionsAsync();
   let finalStatus = existingPermissions.status;
@@ -161,17 +162,23 @@ export async function sendOrderStatusNotification(params: {
   orderId: number;
   newStatus: string;
   notes?: string | null;
+  orderNumber?: string | number | null;
 }): Promise<SendResult> {
   const { userId, email, orderId, newStatus, notes } = params;
   const fallbackToken = getTokenFromOrderNotes(notes);
   const tokens = await getTokensForUser(userId, email, fallbackToken);
   if (!tokens.length) return { sent: 0, attempted: 0 };
 
-  let body = `Order #${orderId} status changed to ${newStatus}.`;
-  if (newStatus === "approved") body = `Your order #${orderId} has been approved.`;
-  if (newStatus === "completed") body = "your order is ready!";
-  if (newStatus === "rejected")
-    body = `Your order #${orderId} was rejected. Please contact support if needed.`;
+  const label = String(params.orderNumber ?? orderId);
+  let body = `Order #${label} was updated.`;
+  if (newStatus === "approved")
+    body = `Your order #${label} was accepted! ChipCookie is getting started.`;
+  if (newStatus === "making")
+    body = `Your order #${label} is being made now.`;
+  if (newStatus === "completed")
+    body = `Your order #${label} is ready for pickup!`;
+  if (newStatus === "cancelled" || newStatus === "canceled" || newStatus === "rejected")
+    body = `Your order #${label} was canceled. Message @chipcookiem on Instagram if you have questions.`;
 
   let sent = 0;
   for (const token of tokens) {
@@ -182,4 +189,34 @@ export async function sendOrderStatusNotification(params: {
     if (ok) sent += 1;
   }
   return { sent, attempted: tokens.length };
+}
+
+export async function notifyAdminsOfNewOrder(params: {
+  orderNumber: string;
+  cookieCount: number;
+  pickupAt: Date;
+}) {
+  const { data: adminRows, error } = await supabase
+    .from("admins")
+    .select("user_id");
+  if (error || !adminRows?.length) return;
+
+  const pickup = params.pickupAt.toLocaleString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  const title = "New ChipCookie order";
+  const body = `Order #${params.orderNumber} • ${params.cookieCount} cookies • pickup ${pickup}`;
+
+  for (const row of adminRows) {
+    const tokens = await getTokensForUser(row.user_id, null);
+    for (const token of tokens) {
+      await sendExpoPush(token, title, body, {
+        orderNumber: params.orderNumber,
+      });
+    }
+  }
 }

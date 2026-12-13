@@ -1,9 +1,17 @@
+import {
+  LARGE_ORDER_COOKIE_THRESHOLD,
+  LARGE_ORDER_LEAD_HOURS,
+  leadMinutesForCookieCount,
+} from "@/lib/orderRules";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import React, { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import {
   combineDateAndTime,
+  DEFAULT_SLOT_OPTIONS,
   generateAvailableSlots,
+  isDayClosedForOrders,
+  isInClosedWindow,
 } from "../utils/schedule";
 import {
   fetchClosedRulesForDate,
@@ -14,26 +22,14 @@ import {
 type Props = {
   value: Date | null;
   onChange: (d: Date | null) => void;
-
+  cookieCount?: number;
   title?: string;
 };
-
-function isInClosedWindow(
-  slotTime: Date,
-  closedRules: ScheduleRule[],
-): boolean {
-  const t = slotTime.getTime();
-  for (const r of closedRules) {
-    const start = new Date(r.start_at).getTime();
-    const end = new Date(r.end_at).getTime();
-    if (t >= start && t < end) return true;
-  }
-  return false;
-}
 
 export default function SchedulePicker({
   value,
   onChange,
+  cookieCount = 0,
   title = "Select pickup date & time",
 }: Props) {
   // `tempDate` drives date selection before a final time is chosen.
@@ -48,6 +44,13 @@ export default function SchedulePicker({
   const [orderCountsBySlot, setOrderCountsBySlot] = useState<Record<string, number>>({});
   const [slotsLoading, setSlotsLoading] = useState(false);
 
+  const minPickupDate = useMemo(() => {
+    const leadMs = leadMinutesForCookieCount(cookieCount) * 60 * 1000;
+    const min = new Date(Date.now() + leadMs);
+    min.setHours(0, 0, 0, 0);
+    return min;
+  }, [cookieCount]);
+
   // Date used to fetch rules/capacity and render selectable slots.
   const selectedDate = useMemo(() => {
     if (!value) return tempDate;
@@ -55,6 +58,13 @@ export default function SchedulePicker({
     d.setHours(0, 0, 0, 0);
     return d;
   }, [value, tempDate]);
+
+  useEffect(() => {
+    if (selectedDate.getTime() < minPickupDate.getTime()) {
+      setTempDate(minPickupDate);
+      onChange(null);
+    }
+  }, [minPickupDate, selectedDate, onChange]);
 
   useEffect(() => {
     let cancelled = false;
@@ -91,9 +101,17 @@ export default function SchedulePicker({
     return `${hh}:${mm}`;
   }, [value]);
 
+  const dayClosed = useMemo(
+    () => isDayClosedForOrders(selectedDate, closedRules),
+    [selectedDate, closedRules],
+  );
+
   const slots = useMemo(() => {
-    // A slot is selectable only when it's open and under the per-slot capacity limit.
-    const base = generateAvailableSlots(selectedDate);
+    if (dayClosed) return [];
+    const base = generateAvailableSlots(selectedDate, new Date(), {
+      ...DEFAULT_SLOT_OPTIONS,
+      leadMinutes: leadMinutesForCookieCount(cookieCount),
+    });
     return base.filter((timeHHMM) => {
       const slotTime = combineDateAndTime(selectedDate, timeHHMM);
       if (isInClosedWindow(slotTime, closedRules)) return false;
@@ -101,7 +119,7 @@ export default function SchedulePicker({
       if (count >= 2) return false;
       return true;
     });
-  }, [selectedDate, closedRules, orderCountsBySlot]);
+  }, [selectedDate, closedRules, orderCountsBySlot, cookieCount, dayClosed]);
 
   useEffect(() => {
     // If schedule data changes and the previously selected time is no longer valid,
@@ -134,6 +152,12 @@ export default function SchedulePicker({
     <View style={{ gap: 12 }}>
       {/* Date selector controls which day's slots are queried/rendered. */}
       <Text style={{ fontSize: 16, fontWeight: "600" }}>{title}</Text>
+      {cookieCount > LARGE_ORDER_COOKIE_THRESHOLD ? (
+        <Text style={{ fontSize: 13, color: "#6B3F1D", fontWeight: "700" }}>
+          Orders over {LARGE_ORDER_COOKIE_THRESHOLD} cookies need pickup at least{" "}
+          {LARGE_ORDER_LEAD_HOURS} hours later.
+        </Text>
+      ) : null}
 
       <Pressable
         onPress={() => setShowDateModal(true)}
@@ -155,6 +179,10 @@ export default function SchedulePicker({
 
         {slotsLoading ? (
           <Text style={{ color: "#666" }}>Loading…</Text>
+        ) : dayClosed ? (
+          <Text style={{ color: "crimson", fontWeight: "700" }}>
+            ChipCookie is not taking orders on this day.
+          </Text>
         ) : slots.length === 0 ? (
           <Text style={{ color: "crimson" }}>
             No times available for this date.
@@ -212,16 +240,16 @@ export default function SchedulePicker({
         >
           <Pressable
             onPress={(e) => e.stopPropagation()}
-            style={{ backgroundColor: "#000000", borderRadius: 16, padding: 16 }}
+            style={{ backgroundColor: "#F3E7D3", borderRadius: 16, padding: 16 }}
           >
-            <Text style={{ fontSize: 16, fontWeight: "700", marginBottom: 8 }}>
+            <Text style={{ fontSize: 16, fontWeight: "700", marginBottom: 8, color: "#3B2A1A" }}>
               Pick a date
             </Text>
             <DateTimePicker
               value={selectedDate}
               mode="date"
               display="inline"
-              minimumDate={new Date()}
+              minimumDate={minPickupDate}
               onChange={(_, date) => {
                 if (!date) return;
                 const d = new Date(date);

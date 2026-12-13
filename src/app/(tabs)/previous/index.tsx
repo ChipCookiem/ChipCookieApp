@@ -1,6 +1,8 @@
 import { adminEmails } from "@/lib/admin";
+import { formatOrderStatus } from "@/lib/orderRules";
 import { determinStatusColor } from "@/lib/orderStatusChanges";
 import { getSessionSafe, supabase } from "@/lib/supabase";
+import OrderStatusBar from "@/src/components/OrderStatusBar";
 import { Ionicons } from "@expo/vector-icons";
 import {
   BottomSheetBackdrop,
@@ -36,6 +38,7 @@ type OrderItem = {
 };
 export type Order = {
   id: string;
+  dbId: number;
   placedAt: string;
   items: OrderItem[];
   status: string;
@@ -91,13 +94,21 @@ async function cancelOrder(selectedOrder: Order) {
       text: "Cancel Order",
       style: "destructive",
       onPress: async () => {
-        const id = selectedOrder.id;
+        const { data: sessionData } = await getSessionSafe();
+        const userId = sessionData.session?.user?.id;
+        if (!userId) {
+          Alert.alert("Sign in required", "Please sign in to cancel an order.");
+          return;
+        }
 
         const {data, error} = await supabase.from("orders")
           .update({ status: "cancelled" })
-          .eq("id", id);
+          .eq("id", selectedOrder.dbId)
+          .eq("user_id", userId)
+          .eq("status", "pending")
+          .select("id");
 
-        if (error) {
+        if (error || !data?.length) {
           Alert.alert("Error", `An error occured when attempting to cancel the order. Please reach out to ${adminEmails[0]}.`);
           return;
         }
@@ -224,6 +235,7 @@ export default function PreviousOrdersScreen() {
 
     const mappedOrders: Order[] = sortedOrdersRows.map((orderRow: any) => ({
       id: String(orderRow.order_number ?? orderRow.id),
+      dbId: Number(orderRow.id),
       placedAt: formatPlacedAt(orderRow.created_at ?? null),
       items: itemsByOrderId.get(orderRow.id) ?? [],
       status: orderRow.status ?? null,
@@ -433,7 +445,7 @@ export default function PreviousOrdersScreen() {
                       }}
                     >
                       Order #{order.id}
-                      <Text style={{color: determinStatusColor(order)}}> ({order.status}) </Text>
+                      <Text style={{color: determinStatusColor(order)}}> ({formatOrderStatus(order.status)}) </Text>
                     </Text>
 
                     <Text
@@ -512,6 +524,7 @@ export default function PreviousOrdersScreen() {
                   </Text>
                 </View>
               </View>
+              <OrderStatusBar status={order.status} />
               { order.status === 'pending' &&
                   <Pressable style={{
                     marginLeft: 'auto', 

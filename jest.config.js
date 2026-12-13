@@ -10,7 +10,7 @@ module.exports = {
     "**/*.test.tsx",
     "**/*.test.js",
   ],
-  testPathIgnorePatterns: ["/node_modules/", "/android/", "/ios/"],
+  testPathIgnorePatterns: ["/node_modules/", "/android/", "/ios/", "/ChipCookie/"],
   transformIgnorePatterns: [
     "node_modules/(?!((jest-)?react-native|@react-native|expo(nent)?|@expo(nent)?/.*|expo-router|@react-navigation/.*))",
   ],

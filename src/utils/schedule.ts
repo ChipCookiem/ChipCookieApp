@@ -42,6 +42,64 @@ export function slotKeyForDate(
   return formatTimeLabel(slotStart);
 }
 
+export function isInClosedWindow(
+  slotTime: Date,
+  closedRules: { start_at: string; end_at: string }[],
+): boolean {
+  const t = slotTime.getTime();
+  for (const r of closedRules) {
+    const start = new Date(r.start_at).getTime();
+    const end = new Date(r.end_at).getTime();
+    if (t >= start && t < end) return true;
+  }
+  return false;
+}
+
+export function isDayClosedForOrders(
+  date: Date,
+  closedRules: { start_at: string; end_at: string }[],
+): boolean {
+  const { start, end } = closedDayRange(date);
+  const open = new Date(date);
+  open.setHours(
+    DEFAULT_SLOT_OPTIONS.openHour,
+    DEFAULT_SLOT_OPTIONS.openMinute,
+    0,
+    0,
+  );
+  const close = new Date(date);
+  close.setHours(
+    DEFAULT_SLOT_OPTIONS.closeHour,
+    DEFAULT_SLOT_OPTIONS.closeMinute,
+    0,
+    0,
+  );
+
+  for (const r of closedRules) {
+    const ruleStart = new Date(r.start_at).getTime();
+    const ruleEnd = new Date(r.end_at).getTime();
+    if (ruleStart <= start.getTime() && ruleEnd >= end.getTime()) return true;
+    if (ruleStart <= open.getTime() && ruleEnd >= close.getTime()) return true;
+  }
+
+  const slots = generateAvailableSlots(date, new Date(date), {
+    ...DEFAULT_SLOT_OPTIONS,
+    leadMinutes: 0,
+  });
+  if (!slots.length) return false;
+  return slots.every((timeHHMM) =>
+    isInClosedWindow(combineDateAndTime(date, timeHHMM), closedRules),
+  );
+}
+
+export function closedDayRange(date: Date) {
+  const start = new Date(date);
+  start.setHours(0, 0, 0, 0);
+  const end = new Date(start);
+  end.setDate(end.getDate() + 1);
+  return { start, end };
+}
+
 export function generateAvailableSlots(
   selectedDate: Date,
   now: Date = new Date(),

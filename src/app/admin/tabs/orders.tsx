@@ -1,5 +1,7 @@
+import { formatOrderStatus } from "@/lib/orderRules";
 import { supabase } from "@/lib/supabase";
 import { sendOrderStatusNotification } from "@/lib/notifications";
+import OrderStatusBar from "@/src/components/OrderStatusBar";
 import { Fragment, useEffect, useState } from "react";
 import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -24,6 +26,7 @@ export type OrderRow = {
   status: string | null;
   notes?: string | null;
   created_at: string;
+  order_number?: string | null;
   order_items?: OrderItemRow[] | null;
   users_view: { email: string };
   pickup_at: string;
@@ -34,7 +37,8 @@ const filterOptions = [
   {key: 1, value:'Pending'},
   {key: 2, value:'Cancelled'},
   {key: 3, value:'Approved'},
-  {key: 4, value:'Completed'},
+  {key: 4, value:'Making'},
+  {key: 5, value:'Completed'},
 ];
 
 const sortOptions = [
@@ -47,8 +51,9 @@ const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
 const determineStatusColor = (order: OrderRow) => {
   const status = (order.status ?? "pending").toLowerCase();
-  if (status === "rejected" || status === "cancelled") return "#B6402E";
+  if (status === "rejected" || status === "cancelled" || status === "canceled") return "#B6402E";
   if (status === "approved") return "#2F7A44";
+  if (status === "making") return "#C47A1A";
   if (status === "completed") return "#4C6FAE";
   return "#6B3F1D";
 };
@@ -76,7 +81,7 @@ export default function OrdersScreen() {
       const { data, error } = await supabase
         .from("orders")
         .select(
-          "id,user_id,status,notes,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
+          "id,user_id,status,notes,created_at,pickup_at,order_number,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
         )
         .order("created_at", { ascending: false });
 
@@ -105,36 +110,13 @@ export default function OrdersScreen() {
     };
   }, []);
 
-  const handleChangeOrderStatus = (item: OrderRow) => {
-    const pickup = new Date(item.pickup_at);
-    Alert.alert("Change Status", `Order #${item.id}\nEmail: ${item.users_view.email}\nPickup at: ${formatter.format(pickup)}`, [
-      {
-        text: "Dismiss",
-        style: 'cancel'
-      },
-      {
-        text: "Reject Order",
-        style: 'destructive',
-        onPress: async () => changeOrderStatus(item, "rejected")
-      },
-      {
-        text: "Approve Order",
-        onPress: async () => changeOrderStatus(item, "approved")
-      },
-      {
-        text: "Complete Order",
-        onPress: async () => changeOrderStatus(item, "completed")
-      }
-    ]);
-  }
-
   const changeOrderStatus = async (orderToUpdate: OrderRow, newStatus: string) => {
     //update the order row
     const { data, error } = await supabase.from("orders")
     .update({status: newStatus})
     .eq("id", orderToUpdate.id)
     .select(
-      "id,user_id,status,notes,created_at,pickup_at,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
+      "id,user_id,status,notes,created_at,pickup_at,order_number,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
     ) //returns updated row 
 
     if (error) {
@@ -143,8 +125,12 @@ export default function OrdersScreen() {
     }
     
     //integrate updated row with old data
-    const newOrders = orders.map(order => order.id === orderToUpdate.id ? data[0] as unknown as OrderRow : order);
+    const updated = data[0] as unknown as OrderRow;
+    const newOrders = orders.map(order => order.id === orderToUpdate.id ? updated : order);
     setOrders(newOrders);
+    setInitialOrders((prev) =>
+      prev.map((order) => (order.id === orderToUpdate.id ? updated : order)),
+    );
 
     const { attempted, sent } = await sendOrderStatusNotification({
       userId: orderToUpdate.user_id,
@@ -152,6 +138,7 @@ export default function OrdersScreen() {
       orderId: orderToUpdate.id,
       newStatus,
       notes: orderToUpdate.notes ?? null,
+      orderNumber: orderToUpdate.order_number ?? orderToUpdate.id,
     });
     if (attempted > 0 && sent === 0) {
       Alert.alert(
@@ -309,7 +296,7 @@ export default function OrdersScreen() {
         testID="orders-list"
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
-        ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first. Tap an order to change its status.</Text>}
+        ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first. Use Accept / Making / Ready / Cancel to update the customer.</Text>}
         renderItem={({ item }) => {
           const orderItems = item.order_items ?? [];
           const totalItems = orderItems.reduce(
@@ -323,17 +310,17 @@ export default function OrdersScreen() {
           
           const created = new Date(item.created_at);
           const pickup = new Date(item.pickup_at);
+          const displayNumber = item.order_number ?? item.id;
 
           return (
-            <View style={styles.card}>
-              <Pressable onPress={() => handleChangeOrderStatus(item)} testID={`order-${item.id}-card`}>
+            <View style={styles.card} testID={`order-${item.id}-card`}>
                 <View style={styles.cardHeader}>
-                  <Text style={styles.orderId}>Order #{item.id}</Text>
+                  <Text style={styles.orderId}>Order #{displayNumber}</Text>
                   <View style={
                     //determine pill styling based on order status being cancelled
                     [styles.statusPill, {backgroundColor: determineStatusColor(item)}]
                     }>
-                    <Text style={styles.statusTextPill} testID={`order-${item.id}-status`}>{item.status ?? "pending"}</Text>
+                    <Text style={styles.statusTextPill} testID={`order-${item.id}-status`}>{formatOrderStatus(item.status)}</Text>
                   </View>
                 </View>
 
@@ -365,7 +352,14 @@ export default function OrdersScreen() {
                 ) : (
                   <Text style={styles.emptyItemsText}>No items found.</Text>
                 )}
-              </Pressable>
+                <OrderStatusBar
+                  status={item.status}
+                  interactive
+                  onAccept={() => void changeOrderStatus(item, "approved")}
+                  onMaking={() => void changeOrderStatus(item, "making")}
+                  onReady={() => void changeOrderStatus(item, "completed")}
+                  onCancel={() => void changeOrderStatus(item, "cancelled")}
+                />
             </View>
           );
         }}

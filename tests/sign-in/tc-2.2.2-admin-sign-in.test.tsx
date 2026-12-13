@@ -4,7 +4,7 @@
  * Steps: Enter valid admin email and password; press Sign in.
  * Expected: Admin is navigated to the admin interface; authenticated successfully; no error alerts.
  *
- * Admin email matches `fallbackAdmins` in lib/admin.ts (chipcookieapp@gmail.com).
+ * Admin email matches `fallbackAdmins` in lib/admin.ts (chipcookiem@gmail.com).
  */
 
 import React from "react";
@@ -17,6 +17,16 @@ jest.mock("@/lib/supabase", () => ({
     auth: {
       signInWithPassword: jest.fn(),
     },
+    from: jest.fn(() => ({
+      select: jest.fn(() => ({
+        eq: jest.fn(() => ({
+          maybeSingle: jest.fn().mockResolvedValue({
+            data: { user_id: "admin-user-id" },
+            error: null,
+          }),
+        })),
+      })),
+    })),
   },
 }));
 
@@ -34,7 +44,7 @@ import SignIn from "../../src/app/signin";
 import { supabase } from "@/lib/supabase";
 
 /** Must be an address `isAdminEmail` treats as admin (see lib/admin.ts). */
-const ADMIN_EMAIL = "chipcookieapp@gmail.com";
+const ADMIN_EMAIL = "chipcookiem@gmail.com";
 
 const safeAreaMetrics = {
   insets: { top: 0, right: 0, bottom: 0, left: 0 },
@@ -55,8 +65,8 @@ describe("TC-2.2.2 — Admin sign in", () => {
     jest.spyOn(Alert, "alert").mockImplementation(() => {});
     (supabase.auth.signInWithPassword as jest.Mock).mockResolvedValue({
       data: {
-        user: { email: ADMIN_EMAIL },
-        session: { user: { email: ADMIN_EMAIL } },
+        user: { email: ADMIN_EMAIL, id: "admin-user-id" },
+        session: { user: { email: ADMIN_EMAIL, id: "admin-user-id" } },
       },
       error: null,
     });
