@@ -1,4 +1,4 @@
-import { formatOrderStatus } from "@/lib/orderRules";
+import { formatOrderStatus, showOnAdminOrders } from "@/lib/orderRules";
 import { supabase } from "@/lib/supabase";
 import { sendOrderStatusNotification } from "@/lib/notifications";
 import OrderStatusBar from "@/src/components/OrderStatusBar";
@@ -51,7 +51,7 @@ const formatCurrency = (value: number) => `$${value.toFixed(2)}`;
 
 const determineStatusColor = (order: OrderRow) => {
   const status = (order.status ?? "pending").toLowerCase();
-  if (status === "rejected" || status === "cancelled" || status === "canceled") return "#B6402E";
+  if (status === "rejected" || status === "cancelled" || status === "canceled") return "#E10600";
   if (status === "approved") return "#2F7A44";
   if (status === "making") return "#C47A1A";
   if (status === "completed") return "#4C6FAE";
@@ -97,16 +97,23 @@ export default function OrdersScreen() {
         return;
       }
 
-      setOrders(((data as unknown) as OrderRow[]) ?? []);
-      setInitialOrders(((data as unknown) as OrderRow[]) ?? []);
+      const visible = (((data as unknown) as OrderRow[]) ?? []).filter((order) =>
+        showOnAdminOrders(order.status),
+      );
+      setOrders(visible);
+      setInitialOrders(visible);
       setErrorMessage(null);
       setLoading(false);
     };
 
-    loadOrders();
+    void loadOrders();
+    const timer = setInterval(() => {
+      void loadOrders();
+    }, 15000);
 
     return () => {
       mounted = false;
+      clearInterval(timer);
     };
   }, []);
 
@@ -126,11 +133,18 @@ export default function OrdersScreen() {
     
     //integrate updated row with old data
     const updated = data[0] as unknown as OrderRow;
-    const newOrders = orders.map(order => order.id === orderToUpdate.id ? updated : order);
-    setOrders(newOrders);
-    setInitialOrders((prev) =>
-      prev.map((order) => (order.id === orderToUpdate.id ? updated : order)),
-    );
+    if (!showOnAdminOrders(updated.status)) {
+      setOrders((prev) => prev.filter((order) => order.id !== orderToUpdate.id));
+      setInitialOrders((prev) =>
+        prev.filter((order) => order.id !== orderToUpdate.id),
+      );
+    } else {
+      const newOrders = orders.map(order => order.id === orderToUpdate.id ? updated : order);
+      setOrders(newOrders);
+      setInitialOrders((prev) =>
+        prev.map((order) => (order.id === orderToUpdate.id ? updated : order)),
+      );
+    }
 
     const { attempted, sent } = await sendOrderStatusNotification({
       userId: orderToUpdate.user_id,
@@ -296,7 +310,7 @@ export default function OrdersScreen() {
         testID="orders-list"
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={!loading && !errorMessage ? emptyState : null}
-        ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first. Use Accept / Making / Ready / Cancel to update the customer.</Text>}
+        ListHeaderComponent={<Text style={styles.sub}>Newest orders appear first. Tap Paid after the payment note matches the order number. The customer will see the order as accepted.</Text>}
         renderItem={({ item }) => {
           const orderItems = item.order_items ?? [];
           const totalItems = orderItems.reduce(

@@ -5,7 +5,7 @@ import {
 } from "@/lib/orderRules";
 import DateTimePicker from "@react-native-community/datetimepicker";
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import {
   combineDateAndTime,
   DEFAULT_SLOT_OPTIONS,
@@ -248,7 +248,7 @@ export default function SchedulePicker({
             <DateTimePicker
               value={selectedDate}
               mode="date"
-              display="inline"
+              display={Platform.OS === "ios" ? "inline" : "default"}
               minimumDate={minPickupDate}
               onChange={(_, date) => {
                 if (!date) return;

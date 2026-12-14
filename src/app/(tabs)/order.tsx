@@ -21,7 +21,7 @@ import {
     Text,
     View,
 } from "react-native";
-import { Swipeable } from "react-native-gesture-handler";
+import Swipeable from "react-native-gesture-handler/ReanimatedSwipeable";
 import { SafeAreaView } from "react-native-safe-area-context";
 import SchedulePicker from "../../components/UserPickupScheduler";
 import { useCart } from "../../context/CartContext";
@@ -269,6 +269,9 @@ export default function OrderScreen() {
             <Text style={styles.successBody}>
               Zelle: {PAYMENT_ZELLE}{"\n"}
               Cash App: {PAYMENT_CASHAPP}
+            </Text>
+            <Text style={styles.successBody}>
+              Put order #{placedOrderNumber} in the note when you send payment.
             </Text>
             <Text style={styles.successBody}>
               Need to change anything? DM {INSTAGRAM_HANDLE} on Instagram.
@@ -628,6 +631,13 @@ const styles = StyleSheet.create({
     fontSize: 27,
     fontWeight: "900",
     textAlign: "center",
+  },
+  payTitle: {
+    marginTop: 16,
+    color: COLORS.DARK,
+    textAlign: "center",
+    fontSize: 16,
+    fontWeight: "800",
   },
   successBody: {
     marginTop: 10,

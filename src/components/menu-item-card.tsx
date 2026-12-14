@@ -29,7 +29,7 @@ export default function MenuItemCard(props: {name: string, src: string, id: numb
           </Pressable>
         </View>
       </View>
-      <Image style={styles.image} src={src}/>
+      <Image style={styles.image} source={{ uri: src }} />
     </View>
   )
 }
@@ -38,20 +38,22 @@ const styles = StyleSheet.create({
   card: {
     backgroundColor: "#F3E7D3", // beige
     borderRadius: 16,
-    width: '95%',
+    alignSelf: "stretch",
     minHeight: 122,
-    flex: 1,
     marginVertical: 5,
-    flexDirection: 'row',
-    marginHorizontal: 'auto',
+    flexDirection: "row",
+    alignItems: "center",
     paddingVertical: 10,
     paddingHorizontal: 10,
     borderWidth: 1,
     borderColor: "#E3D4BF",
+    overflow: "hidden",
   },
   leftSide: {
+    flex: 1,
     flexDirection: "column",
-    width: '65%',
+    marginRight: 10,
+    minWidth: 0,
   },
   title: {
     color: '#3B2A1A',
@@ -69,10 +71,8 @@ const styles = StyleSheet.create({
   image: {
     height: 84,
     width: 84,
-    marginRight: 8,
-    marginLeft: 'auto',
+    flexShrink: 0,
     borderRadius: 10,
-    marginVertical: 'auto',
   },
   buttonContainer: {
     flexDirection: 'row',

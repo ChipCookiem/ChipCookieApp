@@ -1,13 +1,16 @@
 import MenuItemCard from "@/src/components/menu-item-card";
-import { Ionicons } from "@expo/vector-icons";
+import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useState } from "react";
 import {
   FlatList,
+  Pressable,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { MenuItem, useAdminContext } from "../../../../context/adminContext";
 
 export default function MenuEditor() {
@@ -31,7 +34,18 @@ export default function MenuEditor() {
   }
 
   return (
-    <View style={styles.container}>
+    <SafeAreaView style={styles.container} edges={["top"]}>
+      <View style={styles.header}>
+        <Text style={styles.headerTitle}>Menu Editor</Text>
+        <Pressable
+          onPress={() => router.push("/admin/tabs/menu-editor/create-item")}
+          hitSlop={10}
+          accessibilityRole="button"
+          accessibilityLabel="Add menu item"
+        >
+          <MaterialCommunityIcons name="plus" size={28} color="#3B2A1A" />
+        </Pressable>
+      </View>
       <View style={styles.topBar}>
         <View style={styles.searchWrap}>
           <Ionicons name="search" size={18} color="#7A6A5A" />
@@ -48,25 +62,24 @@ export default function MenuEditor() {
       </View>
       <FlatList
         testID="items-list"
+        style={styles.list}
+        contentContainerStyle={styles.listContent}
         data={items.filter((item: MenuItem) =>
           item.name.toLowerCase().includes(search.toLowerCase()),
         )}
         renderItem={({ item }) => (
-          <View>
-            <MenuItemCard
-              name={item.name}
-              src={item.item_image_url}
-              id={item.id}
-              nutritionLabel={item.nutrition_label_url}
-              price={item.price}
-              isActive={item.is_active}
-            />
-          </View>
+          <MenuItemCard
+            name={item.name}
+            src={item.item_image_url}
+            id={item.id}
+            nutritionLabel={item.nutrition_label_url}
+            price={item.price}
+            isActive={item.is_active}
+          />
         )}
-        horizontal={false}
-        numColumns={1}
+        keyExtractor={(item) => String(item.id)}
       />
-    </View>
+    </SafeAreaView>
   );
 }
 
@@ -74,6 +87,19 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: "white",
+  },
+  header: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  headerTitle: {
+    fontSize: 22,
+    fontWeight: "800",
+    color: "#3B2A1A",
   },
   subtitle: {
     fontSize: 13,
@@ -93,7 +119,14 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     paddingHorizontal: 14,
     marginTop: 8,
-    marginBottom: 15,
+    marginBottom: 8,
+  },
+  list: {
+    flex: 1,
+  },
+  listContent: {
+    paddingHorizontal: 14,
+    paddingBottom: 24,
   },
   searchWrap: {
     flexDirection: "row",

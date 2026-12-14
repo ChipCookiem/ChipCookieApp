@@ -78,7 +78,7 @@ export default function OrderStatusBar({
             onPress={onAccept}
             disabled={disabled || normalized !== "pending"}
           >
-            <Text style={styles.actionText}>Accept</Text>
+            <Text style={styles.actionText}>Paid</Text>
           </Pressable>
           <Pressable
             testID="admin-status-making"
@@ -164,7 +164,7 @@ const styles = StyleSheet.create({
     color: "#3B2A1A",
   },
   currentCanceled: {
-    color: "#B6402E",
+    color: "#E10600",
   },
   actions: {
     flexDirection: "row",
@@ -179,7 +179,7 @@ const styles = StyleSheet.create({
   acceptBtn: { backgroundColor: "#2F7A44" },
   makingBtn: { backgroundColor: "#C47A1A" },
   readyBtn: { backgroundColor: "#4C6FAE" },
-  cancelBtn: { backgroundColor: "#B6402E" },
+  cancelBtn: { backgroundColor: "#E10600" },
   disabled: { opacity: 0.4 },
   actionText: {
     color: "#fff",

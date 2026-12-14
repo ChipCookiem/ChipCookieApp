@@ -1,20 +1,16 @@
-import { View, Text, Pressable, TouchableWithoutFeedback } from 'react-native'
-import React from 'react'
-import { router, Stack } from 'expo-router'
-import { MaterialCommunityIcons } from '@expo/vector-icons'
+import React from "react";
+import { Stack } from "expo-router";
 
 export default function MenuEditorLayout() {
   return (
-    <Stack screenOptions={{headerShown: true}}>
-      <Stack.Screen name='index' options={{
-        headerTitle: "Menu Editor",
-        headerRight: () => (
-            <Pressable onPress={() => router.push("/admin/tabs/menu-editor/create-item")}>
-              <MaterialCommunityIcons name="plus" size={24} style={{paddingLeft: 6}}/>
-            </Pressable>
-          ),
-        }}/>
-      <Stack.Screen name='create-item' options={{headerBackButtonDisplayMode: 'minimal', headerShown: false}}/>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { flex: 1, backgroundColor: "#FFFFFF" },
+      }}
+    >
+      <Stack.Screen name="index" />
+      <Stack.Screen name="create-item" />
     </Stack>
-  )
+  );
 }

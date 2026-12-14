@@ -1,6 +1,8 @@
+import { showLocalOrderNotification, syncCurrentUserPushToken } from "@/lib/notifications";
+import { supabase } from "@/lib/supabase";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
-import { router, Tabs } from "expo-router";
-import { Pressable } from "react-native";
+import { Tabs } from "expo-router";
+import { useEffect } from "react";
 
 const COLORS = {
   WHITE: "#FFFFFF",
@@ -10,6 +12,49 @@ const COLORS = {
 };
 
 export default function AdminTabsLayout() {
+  useEffect(() => {
+    let mounted = true;
+    const seen = new Set<number>();
+    let ready = false;
+
+    void syncCurrentUserPushToken();
+
+    async function checkForNewOrders() {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("id, order_number")
+        .order("created_at", { ascending: false })
+        .limit(15);
+      if (!mounted || error || !data) return;
+
+      if (!ready) {
+        for (const row of data) seen.add(row.id);
+        ready = true;
+        return;
+      }
+
+      for (const row of [...data].reverse()) {
+        if (seen.has(row.id)) continue;
+        seen.add(row.id);
+        const label = row.order_number ?? row.id;
+        void showLocalOrderNotification(
+          "New ChipCookie order",
+          `Order #${label} just came in.`,
+        );
+      }
+    }
+
+    void checkForNewOrders();
+    const timer = setInterval(() => {
+      void checkForNewOrders();
+    }, 15000);
+
+    return () => {
+      mounted = false;
+      clearInterval(timer);
+    };
+  }, []);
+
   return (
       <Tabs
         screenOptions={{
@@ -47,16 +92,6 @@ export default function AdminTabsLayout() {
                 size={size}
                 color={color}
               />
-            ),
-            headerRight: () => (
-              <Pressable
-                onPress={() =>
-                  router.push("/admin/tabs/menu-editor/create-item" as any)
-                }
-                style={{ padding: 10 }}
-              >
-                <MaterialCommunityIcons name="plus" size={24} />
-              </Pressable>
             ),
           }}
         />

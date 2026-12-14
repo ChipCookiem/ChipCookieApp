@@ -1,14 +1,13 @@
 import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
-import { Stack, useRouter } from "expo-router";
-import { useSearchParams } from "expo-router/build/hooks";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function AdminReviews() {
   const router = useRouter();
-  const params = useSearchParams();
+  const params = useLocalSearchParams();
     const item = (params as any).item;
     const[reviews, setReviews] = useState<any[]>([]);
     const[menuItems, setMenuItems] = useState <any[]>([]);

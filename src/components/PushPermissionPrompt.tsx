@@ -1,7 +1,6 @@
 import { isExpoGo } from "@/lib/isExpoGo";
 import { registerForPushNotificationsAsync } from "@/lib/notifications";
 import AsyncStorage from "@react-native-async-storage/async-storage";
-import * as Notifications from "expo-notifications";
 import React, { useEffect, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
@@ -18,6 +17,7 @@ export default function PushPermissionPrompt() {
         if (isExpoGo()) return;
         const alreadyAsked = await AsyncStorage.getItem(STORAGE_KEY);
         if (alreadyAsked) return;
+        const Notifications = require("expo-notifications") as typeof import("expo-notifications");
         const existing = await Notifications.getPermissionsAsync();
         if (existing.status === "granted") {
           await AsyncStorage.setItem(STORAGE_KEY, "granted");

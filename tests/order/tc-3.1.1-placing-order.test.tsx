@@ -104,7 +104,16 @@ jest.mock("react-native-gesture-handler", () => {
   const Swipeable = ({ children }: { children: React.ReactNode }) => (
     <View>{children}</View>
   );
-  return { Swipeable };
+  return { Swipeable, GestureHandlerRootView: View };
+});
+
+jest.mock("react-native-gesture-handler/ReanimatedSwipeable", () => {
+  const React = require("react");
+  const { View } = require("react-native");
+  const Swipeable = ({ children }: { children: React.ReactNode }) => (
+    <View>{children}</View>
+  );
+  return { __esModule: true, default: Swipeable };
 });
 
 jest.mock("@react-native-community/datetimepicker", () => "DateTimePicker");

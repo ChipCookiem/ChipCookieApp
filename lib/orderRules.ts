@@ -15,9 +15,38 @@ export function leadMinutesForCookieCount(cookieCount: number) {
 }
 
 export function generateOrderNumber() {
-  const stamp = Date.now().toString(36).toUpperCase();
-  const rand = Math.random().toString(36).slice(2, 6).toUpperCase();
-  return `CC-${stamp}${rand}`;
+  return String(1000 + Math.floor(Math.random() * 9000));
+}
+
+export function isCanceledStatus(status?: string | null) {
+  const normalized = (status ?? "").toLowerCase();
+  return (
+    normalized === "cancelled" ||
+    normalized === "canceled" ||
+    normalized === "rejected"
+  );
+}
+
+export function isCompletedStatus(status?: string | null) {
+  return (status ?? "").toLowerCase() === "completed";
+}
+
+/** Active admin queue: canceled and finished orders are not shown. */
+export function showOnAdminOrders(status?: string | null) {
+  return !isCanceledStatus(status) && !isCompletedStatus(status);
+}
+
+const CANCELED_VISIBLE_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Client history drops a canceled order one month after it was placed. */
+export function showOnClientOrders(
+  status?: string | null,
+  createdAt?: string | null,
+) {
+  if (!isCanceledStatus(status)) return true;
+  const created = createdAt ? new Date(createdAt).getTime() : Date.now();
+  if (Number.isNaN(created)) return true;
+  return Date.now() - created < CANCELED_VISIBLE_MS;
 }
 
 export function formatOrderStatus(status?: string | null) {

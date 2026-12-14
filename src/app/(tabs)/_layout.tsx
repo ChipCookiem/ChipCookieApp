@@ -1,8 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { Tabs } from "expo-router";
 import React, { useEffect } from "react";
-import * as Notifications from "expo-notifications";
-import { Platform } from "react-native";
 import { useCart } from "../../context/CartContext";
 import { supabase } from "@/lib/supabase";
 import { isExpoGo } from "@/lib/isExpoGo";
@@ -22,13 +20,6 @@ export default function TabsLayout() {
 
   useEffect(() => {
     if (isExpoGo()) return;
-
-    if (Platform.OS === "android") {
-      void Notifications.setNotificationChannelAsync("default", {
-        name: "default",
-        importance: Notifications.AndroidImportance.MAX,
-      });
-    }
 
     void syncCurrentUserPushToken();
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {

@@ -8,6 +8,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -51,6 +52,25 @@ function fmtRange(startISO: string, endISO: string) {
   return `${day} • ${st} – ${et}`;
 }
 
+function startOfDay(date: Date) {
+  const next = new Date(date);
+  next.setHours(0, 0, 0, 0);
+  return next;
+}
+
+function daysInclusive(from: Date, through: Date) {
+  const start = startOfDay(from);
+  const end = startOfDay(through);
+  if (end < start) return [];
+  const days: Date[] = [];
+  const cursor = new Date(start);
+  while (cursor <= end && days.length < 62) {
+    days.push(new Date(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return days;
+}
+
 export default function AdminScheduleScreen() {
   // Local state for fetched schedule rules and form draft values.
   const [rules, setRules] = useState<Rule[]>([]);
@@ -75,6 +95,11 @@ export default function AdminScheduleScreen() {
     return d;
   });
   const [showCloseDay, setShowCloseDay] = useState(false);
+  const [repeatAcrossDays, setRepeatAcrossDays] = useState(false);
+  const [rangeStart, setRangeStart] = useState(() => startOfDay(new Date()));
+  const [rangeEnd, setRangeEnd] = useState(() => startOfDay(new Date()));
+  const [showRangeStart, setShowRangeStart] = useState(false);
+  const [showRangeEnd, setShowRangeEnd] = useState(false);
 
   const invalid = useMemo(() => draftEnd <= draftStart, [draftStart, draftEnd]);
 
@@ -123,13 +148,50 @@ export default function AdminScheduleScreen() {
   }
 
   async function onSaveClosed() {
-    // Prevent writing invalid ranges to the backend.
-    if (invalid) {
-      Alert.alert("Fix times", "End time must be after start time.");
+    const startMinutes = draftStart.getHours() * 60 + draftStart.getMinutes();
+    const endMinutes = draftEnd.getHours() * 60 + draftEnd.getMinutes();
+    if (endMinutes <= startMinutes) {
+      Alert.alert("Fix times", "End time must be after start time on the same day.");
       return;
     }
 
     try {
+      if (repeatAcrossDays) {
+        const days = daysInclusive(rangeStart, rangeEnd);
+        if (!days.length) {
+          Alert.alert("Fix dates", "The last day has to be the same as or after the first day.");
+          return;
+        }
+        if (days.length > 60) {
+          Alert.alert("Range too long", "Choose 60 days or fewer at a time.");
+          return;
+        }
+        for (const day of days) {
+          const start = new Date(day);
+          start.setHours(draftStart.getHours(), draftStart.getMinutes(), 0, 0);
+          const end = new Date(day);
+          end.setHours(draftEnd.getHours(), draftEnd.getMinutes(), 0, 0);
+          await addScheduleRule({
+            type: "CLOSED",
+            start_at: start.toISOString(),
+            end_at: end.toISOString(),
+            note: note.trim() || undefined,
+          });
+        }
+        setNote("");
+        await load();
+        Alert.alert(
+          "Saved",
+          `Closed ${draftStart.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })}–${draftEnd.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" })} on ${days.length} day${days.length === 1 ? "" : "s"}.`,
+        );
+        return;
+      }
+
+      if (invalid) {
+        Alert.alert("Fix times", "End time must be after start time.");
+        return;
+      }
+
       await addScheduleRule({
         type: "CLOSED",
         start_at: draftStart.toISOString(),
@@ -416,6 +478,49 @@ export default function AdminScheduleScreen() {
           </Pressable>
         </Modal>
 
+        <Modal visible={showRangeStart} transparent animationType="fade">
+          <Pressable style={styles.modalOverlay} onPress={() => setShowRangeStart(false)}>
+            <Pressable style={styles.pickerCardModal} onPress={(e) => e.stopPropagation()}>
+              <Text style={styles.pickerTitle}>First day</Text>
+              <DateTimePicker
+                value={rangeStart}
+                mode="date"
+                display={Platform.OS === "ios" ? "inline" : "default"}
+                themeVariant="light"
+                textColor={theme.brownDark}
+                onChange={(_, d) => {
+                  if (!d) return;
+                  setRangeStart(startOfDay(d));
+                }}
+              />
+              <Pressable style={styles.doneBtn} onPress={() => setShowRangeStart(false)}>
+                <Text style={styles.doneBtnText}>Done</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+        <Modal visible={showRangeEnd} transparent animationType="fade">
+          <Pressable style={styles.modalOverlay} onPress={() => setShowRangeEnd(false)}>
+            <Pressable style={styles.pickerCardModal} onPress={(e) => e.stopPropagation()}>
+              <Text style={styles.pickerTitle}>Last day</Text>
+              <DateTimePicker
+                value={rangeEnd}
+                mode="date"
+                display={Platform.OS === "ios" ? "inline" : "default"}
+                themeVariant="light"
+                textColor={theme.brownDark}
+                onChange={(_, d) => {
+                  if (!d) return;
+                  setRangeEnd(startOfDay(d));
+                }}
+              />
+              <Pressable style={styles.doneBtn} onPress={() => setShowRangeEnd(false)}>
+                <Text style={styles.doneBtnText}>Done</Text>
+              </Pressable>
+            </Pressable>
+          </Pressable>
+        </Modal>
+
         <View style={styles.screen}>
           {/* Form actions + existing CLOSED windows list for quick edits/removals. */}
           <TextInput
@@ -426,12 +531,41 @@ export default function AdminScheduleScreen() {
             style={styles.textInput}
           />
 
+          <View style={styles.repeatRow}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.inputLabel}>Same hours on multiple days</Text>
+              <Text style={styles.repeatHint}>
+                Uses the start and end times above on every day from the first date through the last date.
+              </Text>
+            </View>
+            <Switch
+              value={repeatAcrossDays}
+              onValueChange={setRepeatAcrossDays}
+              trackColor={{ false: "#D7C3A6", true: "#6B3F1D" }}
+            />
+          </View>
+          {repeatAcrossDays ? (
+            <View style={styles.inputBtn}>
+              <Text style={styles.inputLabel}>Days</Text>
+              <View style={styles.row}>
+                <Pressable style={styles.halfBtn} onPress={() => setShowRangeStart(true)}>
+                  <Text style={styles.inputValue}>From {rangeStart.toLocaleDateString()}</Text>
+                </Pressable>
+                <Pressable style={styles.halfBtn} onPress={() => setShowRangeEnd(true)}>
+                  <Text style={styles.inputValue}>Through {rangeEnd.toLocaleDateString()}</Text>
+                </Pressable>
+              </View>
+            </View>
+          ) : null}
+
           <Pressable
-            style={[styles.saveBtn, invalid && { opacity: 0.5 }]}
+            style={[styles.saveBtn, !repeatAcrossDays && invalid && { opacity: 0.5 }]}
             onPress={onSaveClosed}
-            disabled={invalid}
+            disabled={!repeatAcrossDays && invalid}
           >
-            <Text style={styles.saveBtnText}>Save Closed Time</Text>
+            <Text style={styles.saveBtnText}>
+              {repeatAcrossDays ? "Save hours for these days" : "Save Closed Time"}
+            </Text>
           </Pressable>
 
           <View style={styles.sectionHeaderRow}>
@@ -513,6 +647,19 @@ const styles = StyleSheet.create({
 
   row: { flexDirection: "row", gap: 8 },
   halfBtn: { flex: 1, paddingVertical: 4 },
+  repeatRow: {
+    marginTop: 14,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 12,
+  },
+  repeatHint: {
+    marginTop: 4,
+    color: theme.textMuted,
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "600",
+  },
   inputBtn: {
     backgroundColor: theme.card,
     borderRadius: 16,

@@ -1,8 +1,35 @@
-import * as Notifications from "expo-notifications";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 import { isExpoGo } from "./isExpoGo";
 import { getSessionSafe, supabase } from "./supabase";
+
+type NotificationsModule = typeof import("expo-notifications");
+
+function loadNotifications(): NotificationsModule | null {
+  if (Platform.OS === "web" || isExpoGo()) return null;
+  return require("expo-notifications") as NotificationsModule;
+}
+
+export function configureNotifications() {
+  const Notifications = loadNotifications();
+  if (!Notifications) return;
+
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+    }),
+  });
+
+  if (Platform.OS === "android") {
+    void Notifications.setNotificationChannelAsync("default", {
+      name: "default",
+      importance: Notifications.AndroidImportance.MAX,
+    });
+  }
+}
 
 type SendResult = { sent: number; attempted: number };
 
@@ -13,7 +40,8 @@ function isMissingSchemaObject(error: unknown) {
 }
 
 export async function registerForPushNotificationsAsync() {
-  if (Platform.OS === "web" || isExpoGo()) return null;
+  const Notifications = loadNotifications();
+  if (!Notifications) return null;
 
   const existingPermissions = await Notifications.getPermissionsAsync();
   let finalStatus = existingPermissions.status;
@@ -98,7 +126,7 @@ async function sendExpoPush(
   return response.ok;
 }
 
-function isExpoPushToken(value: string | null | undefined) {
+function isExpoPushToken(value: string | null | undefined): value is string {
   return !!value && value.startsWith("ExponentPushToken[");
 }
 
@@ -189,6 +217,32 @@ export async function sendOrderStatusNotification(params: {
     if (ok) sent += 1;
   }
   return { sent, attempted: tokens.length };
+}
+
+let localHandlerReady = false;
+
+export async function showLocalOrderNotification(title: string, body: string) {
+  if (Platform.OS === "web") return;
+  try {
+    const Notifications = require("expo-notifications") as NotificationsModule;
+    if (!localHandlerReady) {
+      Notifications.setNotificationHandler({
+        handleNotification: async () => ({
+          shouldShowBanner: true,
+          shouldShowList: true,
+          shouldPlaySound: true,
+          shouldSetBadge: false,
+        }),
+      });
+      localHandlerReady = true;
+    }
+    await Notifications.scheduleNotificationAsync({
+      content: { title, body, sound: "default" },
+      trigger: null,
+    });
+  } catch (error) {
+    console.warn("Could not show order notification", error);
+  }
 }
 
 export async function notifyAdminsOfNewOrder(params: {

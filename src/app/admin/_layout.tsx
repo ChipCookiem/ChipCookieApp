@@ -1,4 +1,5 @@
 import { isAdminEmail, userIsDatabaseAdmin } from "@/lib/admin";
+import { syncCurrentUserPushToken } from "@/lib/notifications";
 import { getSessionSafe } from "@/lib/supabase";
 import AdminProvider from "@/src/context/adminContext";
 import { Redirect, Stack } from "expo-router";
@@ -15,7 +16,9 @@ export default function AdminLayout() {
       const user = data.session?.user;
       const emailOk = isAdminEmail(user?.email);
       const dbOk = await userIsDatabaseAdmin(user?.id);
-      if (mounted) setAllowed(!!user && emailOk && dbOk);
+      const ok = !!user && emailOk && dbOk;
+      if (ok) void syncCurrentUserPushToken();
+      if (mounted) setAllowed(ok);
     }
 
     void verify();

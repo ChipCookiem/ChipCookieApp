@@ -1,5 +1,5 @@
 import { adminEmails } from "@/lib/admin";
-import { formatOrderStatus } from "@/lib/orderRules";
+import { formatOrderStatus, showOnClientOrders } from "@/lib/orderRules";
 import { determinStatusColor } from "@/lib/orderStatusChanges";
 import { getSessionSafe, supabase } from "@/lib/supabase";
 import OrderStatusBar from "@/src/components/OrderStatusBar";
@@ -9,9 +9,9 @@ import {
   BottomSheetModal,
   BottomSheetScrollView,
 } from "@gorhom/bottom-sheet";
-import { useFocusEffect } from "@react-navigation/native";
+import { NavigationContext } from "@react-navigation/native";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Image, Pressable, ScrollView, Text, View } from "react-native";
 import {
   SafeAreaView,
@@ -130,6 +130,7 @@ export default function PreviousOrdersScreen() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [reordering, setReordering] = useState(false);
+  const navigation = useContext(NavigationContext);
   const sheetRef = useRef<BottomSheetModal>(null);
   const autoOpenedOrderRef = useRef<string | null>(null);
   const snapPoints = useMemo(() => ["92%"], []);
@@ -233,7 +234,9 @@ export default function PreviousOrdersScreen() {
       return bTime - aTime;
     });
 
-    const mappedOrders: Order[] = sortedOrdersRows.map((orderRow: any) => ({
+    const mappedOrders: Order[] = sortedOrdersRows.filter((orderRow: any) =>
+      showOnClientOrders(orderRow.status, orderRow.created_at),
+    ).map((orderRow: any) => ({
       id: String(orderRow.order_number ?? orderRow.id),
       dbId: Number(orderRow.id),
       placedAt: formatPlacedAt(orderRow.created_at ?? null),
@@ -245,12 +248,25 @@ export default function PreviousOrdersScreen() {
     setLoading(false);
   }, []);
 
-  useFocusEffect(
-    useCallback(() => {
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      if (!active) return;
       clearPreviousOrdersBadge();
-      loadOrders();
-    }, [clearPreviousOrdersBadge, loadOrders]),
-  );
+      void loadOrders();
+    };
+    refresh();
+    if (!navigation) {
+      return () => {
+        active = false;
+      };
+    }
+    const unsubscribe = navigation.addListener("focus", refresh);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [navigation, clearPreviousOrdersBadge, loadOrders]);
 
   const openSheet = useCallback((order: Order) => {
     setSelectedOrder(order);
@@ -529,7 +545,7 @@ export default function PreviousOrdersScreen() {
                   <Pressable style={{
                     marginLeft: 'auto', 
                     justifyContent: 'center',
-                    backgroundColor: COLORS.BROWN,
+                    backgroundColor: "#E10600",
                     borderRadius: 5,
                     padding: 7,
                     marginVertical: 7
