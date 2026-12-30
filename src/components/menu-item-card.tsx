@@ -1,10 +1,10 @@
 import { View, Text, StyleSheet, Image, Pressable } from 'react-native'
 import React from 'react'
-import { deleteItem } from '../context/adminContext';
+import { deleteItem, setSoldOutStatus } from '../context/adminContext';
 import { router } from 'expo-router';
 
-export default function MenuItemCard(props: {name: string, src: string, id: number, nutritionLabel: string | null, price: number, isActive: boolean}) {
-  const {name, src, id, nutritionLabel, price, isActive} = props;
+export default function MenuItemCard(props: {name: string, src: string, id: number, nutritionLabel: string | null, price: number, isActive: boolean, isSoldOut?: boolean}) {
+  const {name, src, id, nutritionLabel, price, isActive, isSoldOut = false} = props;
 
   
   return (
@@ -13,6 +13,7 @@ export default function MenuItemCard(props: {name: string, src: string, id: numb
         <Text style={styles.title} numberOfLines={2}>{name}</Text>
         <Text style={styles.meta}>${price.toFixed(2)}</Text>
         <Text style={styles.meta}>{isActive ? "Active" : "Hidden"}</Text>
+        {isSoldOut ? <Text style={styles.soldOutMeta}>Sold out</Text> : null}
         <View style={styles.buttonContainer}>
           <Pressable style={styles.button} onPress={() => deleteItem(id, name, src, nutritionLabel)} testID={`${name}-delete-btn`} >
             <Text style={styles.buttonText}>Delete</Text>
@@ -26,6 +27,17 @@ export default function MenuItemCard(props: {name: string, src: string, id: numb
               })
             }>
             <Text style={styles.buttonText} numberOfLines={1}>Edit</Text>
+          </Pressable>
+          <Pressable
+            style={[styles.button, isSoldOut ? styles.availableButton : styles.soldOutButton]}
+            onPress={() => {
+              void setSoldOutStatus(id, !isSoldOut);
+            }}
+            testID={`${name}-sold-out-btn`}
+            accessibilityRole="button"
+            accessibilityLabel={isSoldOut ? `Mark ${name} available` : `Mark ${name} sold out`}
+          >
+            <Text style={styles.buttonText} numberOfLines={1}>{isSoldOut ? "Available" : "Sold out"}</Text>
           </Pressable>
         </View>
       </View>
@@ -68,6 +80,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
+  soldOutMeta: {
+    color: '#9B2C2C',
+    marginTop: 2,
+    fontSize: 14,
+    fontWeight: "800",
+  },
   image: {
     height: 84,
     width: 84,
@@ -76,6 +94,7 @@ const styles = StyleSheet.create({
   },
   buttonContainer: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     marginTop: 'auto'
   },
   button: {
@@ -87,6 +106,12 @@ const styles = StyleSheet.create({
     marginRight: 10,
     minWidth: 70,
     alignItems: 'center'
+  },
+  soldOutButton: {
+    backgroundColor: '#9B2C2C',
+  },
+  availableButton: {
+    backgroundColor: '#2F6B3F',
   },
   buttonText: {
     color: "#FFFFFF",

@@ -37,6 +37,7 @@ function mockCreateQueryBuilder(table: string) {
       catch: terminal.catch.bind(terminal),
       finally: terminal.finally.bind(terminal),
     }),
+    in: () => Promise.resolve({ data: mockMenuRows, error: null }),
     upsert: () => Promise.resolve({ error: null }),
     delete: () => ({
       eq: () => ({

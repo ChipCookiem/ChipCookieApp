@@ -1,6 +1,7 @@
 import { adminEmails } from "@/lib/admin";
 import { formatOrderStatus, showOnClientOrders } from "@/lib/orderRules";
 import { determinStatusColor } from "@/lib/orderStatusChanges";
+import { isSoldOutColumnMissingError } from "@/lib/soldOut";
 import { getSessionSafe, supabase } from "@/lib/supabase";
 import OrderStatusBar from "@/src/components/OrderStatusBar";
 import { Ionicons } from "@expo/vector-icons";
@@ -35,6 +36,7 @@ type OrderItem = {
   item_image_url: string | null;
   is_active: boolean;
   is_deleted: boolean;
+  is_sold_out?: boolean;
 };
 export type Order = {
   id: string;
@@ -55,6 +57,7 @@ type MenuItemRow = {
   item_image_url: string | null;
   is_active: boolean;
   is_deleted: boolean;
+  is_sold_out?: boolean | null;
 };
 
 function formatPlacedAt(createdAt: string | null) {
@@ -196,12 +199,25 @@ export default function PreviousOrdersScreen() {
       ),
     );
 
-    const { data: menuRows, error: menuError } = menuItemIds.length
-      ? await supabase
+    let menuRows: MenuItemRow[] | null = [];
+    let menuError: { message?: string } | null = null;
+    if (menuItemIds.length) {
+      const withSoldOut = await supabase
+        .from("menu_items")
+        .select("id,name,item_image_url,is_active,is_deleted,is_sold_out")
+        .in("id", menuItemIds);
+      menuRows = withSoldOut.data as MenuItemRow[] | null;
+      menuError = withSoldOut.error;
+
+      if (menuError && isSoldOutColumnMissingError(menuError)) {
+        const fallback = await supabase
           .from("menu_items")
           .select("id,name,item_image_url,is_active,is_deleted")
-          .in("id", menuItemIds)
-      : { data: [], error: null };
+          .in("id", menuItemIds);
+        menuRows = fallback.data as MenuItemRow[] | null;
+        menuError = fallback.error;
+      }
+    }
 
     if (menuError) {
       console.warn("Previous orders menu fetch failed", menuError);
@@ -222,6 +238,7 @@ export default function PreviousOrdersScreen() {
         item_image_url: menuItem?.item_image_url ?? null,
         is_active: menuItem?.is_active ?? false,
         is_deleted: menuItem?.is_deleted ?? true,
+        is_sold_out: menuItem?.is_sold_out === true,
       };
       const existing = itemsByOrderId.get(itemRow.order_id) ?? [];
       existing.push(nextItem);
@@ -303,8 +320,10 @@ export default function PreviousOrdersScreen() {
 
     setReordering(true);
     try {
-      //check if previous order contains inactive or deleted items
-      const filteredOrder = selectedOrder.items.filter(item => item.is_active && !item.is_deleted);
+      // Skip hidden, deleted, or sold-out items so they cannot be added to the cart.
+      const filteredOrder = selectedOrder.items.filter(
+        (item) => item.is_active && !item.is_deleted && item.is_sold_out !== true,
+      );
       console.log(filteredOrder);
       
       await addItems(

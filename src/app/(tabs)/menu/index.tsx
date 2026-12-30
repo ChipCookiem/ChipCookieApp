@@ -1,6 +1,8 @@
+import { isSoldOut, isSoldOutColumnMissingError } from "@/lib/soldOut";
 import { supabase } from "@/lib/supabase";
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  Alert,
   FlatList,
   Image,
   Pressable,
@@ -27,6 +29,7 @@ export type MenuItemRow = {
   price: number | null;
   item_image_url: string | undefined;
   is_active: boolean | null;
+  is_sold_out?: boolean | null;
   nutrition_label_url: string | undefined;
   nutrition_data?: Record<string, string | number | null> | null;
 };
@@ -45,12 +48,26 @@ export default function MenuScreen() {
     const loadMenu = async () => {
       // Omit nutrition_data here so the menu works before/without that DB migration;
       // item detail / nutrition screens fetch it when needed.
-      const { data, error } = await supabase
+      const withSoldOut = await supabase
         .from("menu_items")
-        .select("id,name,description,price,item_image_url,nutrition_label_url,is_active")
+        .select("id,name,description,price,item_image_url,nutrition_label_url,is_active,is_sold_out")
         .eq("is_active", true)
         .eq("is_deleted", false)
         .order("id", { ascending: true });
+
+      let data = withSoldOut.data;
+      let error = withSoldOut.error;
+
+      if (error && isSoldOutColumnMissingError(error)) {
+        const fallback = await supabase
+          .from("menu_items")
+          .select("id,name,description,price,item_image_url,nutrition_label_url,is_active")
+          .eq("is_active", true)
+          .eq("is_deleted", false)
+          .order("id", { ascending: true });
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
 
       if (!isMounted) {
         return;
@@ -97,6 +114,11 @@ export default function MenuScreen() {
       return;
     }
 
+    if (isSoldOut(item.is_sold_out)) {
+      Alert.alert("Sold out", `${item.name} is sold out and cannot be added to the cart.`);
+      return;
+    }
+
     const cartItem: CartItem = {
       id: item.id,
       name: item.name,
@@ -105,7 +127,10 @@ export default function MenuScreen() {
       quantity: qty,
     };
 
-    await addItems([cartItem]);
+    const added = await addItems([cartItem]);
+    if (!added) {
+      return;
+    }
     setQuantities((prev) => {
       const { [item.id]: _removed, ...rest } = prev;
       return rest;
@@ -135,6 +160,7 @@ export default function MenuScreen() {
         keyExtractor={(item) => item.id.toString()}
         renderItem={({ item }) => {
           const qty = quantities[item.id] ?? 0;
+          const soldOut = isSoldOut(item.is_sold_out);
           return (
             <Pressable onPress={() => router.push({pathname: '/menu/itemDetails', params: {id: item.id}})}>
             <View style={styles.card}>
@@ -156,6 +182,7 @@ export default function MenuScreen() {
                   <Text style={styles.price}>
                     {item.price !== null ? formatCurrency(item.price) : "—"}
                   </Text>
+                  {soldOut ? <Text style={styles.soldOutLabel}>Sold out</Text> : null}
                 </View>
 
                 <View style={styles.controlsRow}>
@@ -164,10 +191,10 @@ export default function MenuScreen() {
                       style={({ pressed }) => [
                         styles.stepperButton,
                         pressed && { opacity: 0.75 },
-                        qty === 0 && styles.stepperButtonDisabled,
+                        (qty === 0 || soldOut) && styles.stepperButtonDisabled,
                       ]}
                       onPress={() => updateQuantity(item.id, -1)}
-                      disabled={qty === 0}
+                      disabled={qty === 0 || soldOut}
                     >
                       <Text style={styles.stepperText}>-</Text>
                     </Pressable>
@@ -178,8 +205,10 @@ export default function MenuScreen() {
                       style={({ pressed }) => [
                         styles.stepperButton,
                         pressed && { opacity: 0.75 },
+                        soldOut && styles.stepperButtonDisabled,
                       ]}
                       onPress={() => updateQuantity(item.id, 1)}
+                      disabled={soldOut}
                     >
                       <Text style={styles.stepperText}>+</Text>
                     </Pressable>
@@ -190,11 +219,12 @@ export default function MenuScreen() {
                     style={({ pressed }) => [
                       styles.addBtn,
                       pressed && { opacity: 0.85 },
-                      qty === 0 && styles.addBtnDisabled,
+                      (qty === 0 || soldOut) && styles.addBtnDisabled,
                     ]}
-                    disabled={qty === 0}
+                    disabled={qty === 0 || soldOut}
+                    accessibilityState={{ disabled: qty === 0 || soldOut }}
                   >
-                    <Text style={styles.addBtnText}>Add to cart</Text>
+                    <Text style={styles.addBtnText}>{soldOut ? "Sold out" : "Add to cart"}</Text>
                   </Pressable>
                 </View>
               </View>
@@ -273,11 +303,19 @@ const styles = StyleSheet.create({
 
   priceRow: {
     marginTop: 6,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
   },
   price: {
     fontSize: 14,
     fontWeight: "800",
     color: COLORS.BROWN,
+  },
+  soldOutLabel: {
+    fontSize: 13,
+    fontWeight: "900",
+    color: "#9B2C2C",
   },
 
   controlsRow: {
