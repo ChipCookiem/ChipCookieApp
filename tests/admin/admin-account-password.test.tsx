@@ -15,6 +15,13 @@ const mockOnAuthStateChange = jest.fn(() => ({
 
 jest.mock("@/lib/supabase", () => ({
   supabase: {
+    from: jest.fn(() => ({
+      select: () => ({
+        eq: () => ({
+          maybeSingle: () => Promise.resolve({ data: null, error: null }),
+        }),
+      }),
+    })),
     auth: {
       resetPasswordForEmail: (...args: unknown[]) =>
         mockResetPasswordForEmail(...args),

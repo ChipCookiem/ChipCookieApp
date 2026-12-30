@@ -2,10 +2,12 @@ import {
     INSTAGRAM_HANDLE,
     MAX_COOKIES,
     MIN_COOKIES,
-    PAYMENT_CASHAPP,
-    PAYMENT_ZELLE,
     generateOrderNumber,
 } from "@/lib/orderRules";
+import {
+    DEFAULT_PAYMENT_SETTINGS,
+    loadPaymentSettings,
+} from "@/lib/paymentSettings";
 import { notifyAdminsOfNewOrder } from "@/lib/notifications";
 import { getSessionSafe, supabase } from "@/lib/supabase";
 import { router } from "expo-router";
@@ -52,6 +54,10 @@ export default function OrderScreen() {
   const [placedPickupLabel, setPlacedPickupLabel] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showSignInModal, setShowSignInModal] = useState(false);
+  const [paymentZelle, setPaymentZelle] = useState(DEFAULT_PAYMENT_SETTINGS.zelle);
+  const [paymentCashApp, setPaymentCashApp] = useState(
+    DEFAULT_PAYMENT_SETTINGS.cashapp,
+  );
 
   const taxRate = 0.06;
   const taxes = totalPrice * taxRate;
@@ -61,6 +67,18 @@ export default function OrderScreen() {
     // Ensure cart data is current whenever this screen mounts.
     refresh();
   }, [refresh]);
+
+  useEffect(() => {
+    let mounted = true;
+    void loadPaymentSettings().then((settings) => {
+      if (!mounted) return;
+      setPaymentZelle(settings.zelle);
+      setPaymentCashApp(settings.cashapp);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
 
   useEffect(() => {
     // Track auth state so checkout can require sign-in.
@@ -211,6 +229,10 @@ export default function OrderScreen() {
       return;
     }
 
+    const payment = await loadPaymentSettings();
+    setPaymentZelle(payment.zelle);
+    setPaymentCashApp(payment.cashapp);
+
     await clearCart();
     notifyOrderPlaced();
     setSubmitting(false);
@@ -266,9 +288,9 @@ export default function OrderScreen() {
               <Text style={styles.orderBadgeValue}>{placedOrderNumber}</Text>
             </View>
             <Text style={styles.payTitle}>Payment</Text>
-            <Text style={styles.successBody}>
-              Zelle: {PAYMENT_ZELLE}{"\n"}
-              Cash App: {PAYMENT_CASHAPP}
+            <Text style={styles.successBody} testID="checkout-payment-details">
+              Zelle: {paymentZelle}{"\n"}
+              Cash App: {paymentCashApp}
             </Text>
             <Text style={styles.successBody}>
               Put order #{placedOrderNumber} in the note when you send payment.

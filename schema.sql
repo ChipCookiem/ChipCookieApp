@@ -743,6 +743,52 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
 
 
+-- Checkout payment details (Cash App tag and Zelle). One row, id = 1.
+CREATE TABLE IF NOT EXISTS "public"."payment_settings" (
+    "id" smallint DEFAULT 1 NOT NULL,
+    "zelle" "text" NOT NULL,
+    "cashapp" "text" NOT NULL,
+    "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
+    CONSTRAINT "payment_settings_pkey" PRIMARY KEY ("id"),
+    CONSTRAINT "payment_settings_singleton" CHECK (("id" = 1))
+);
+
+
+ALTER TABLE "public"."payment_settings" OWNER TO "postgres";
+
+
+INSERT INTO "public"."payment_settings" ("id", "zelle", "cashapp")
+VALUES (1, '3135028554', '$chipcookiem')
+ON CONFLICT ("id") DO NOTHING;
+
+
+ALTER TABLE "public"."payment_settings" ENABLE ROW LEVEL SECURITY;
+
+
+DROP POLICY IF EXISTS "payment_settings_select" ON "public"."payment_settings";
+CREATE POLICY "payment_settings_select" ON "public"."payment_settings"
+  FOR SELECT TO "anon", "authenticated"
+  USING (true);
+
+
+DROP POLICY IF EXISTS "payment_settings_admin_insert" ON "public"."payment_settings";
+CREATE POLICY "payment_settings_admin_insert" ON "public"."payment_settings"
+  FOR INSERT TO "authenticated"
+  WITH CHECK ("public"."is_admin"());
+
+
+DROP POLICY IF EXISTS "payment_settings_admin_update" ON "public"."payment_settings";
+CREATE POLICY "payment_settings_admin_update" ON "public"."payment_settings"
+  FOR UPDATE TO "authenticated"
+  USING ("public"."is_admin"())
+  WITH CHECK ("public"."is_admin"());
+
+
+GRANT ALL ON TABLE "public"."payment_settings" TO "anon";
+GRANT ALL ON TABLE "public"."payment_settings" TO "authenticated";
+GRANT ALL ON TABLE "public"."payment_settings" TO "service_role";
+
+
 
 
 

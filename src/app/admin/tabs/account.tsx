@@ -1,13 +1,22 @@
+import {
+  DEFAULT_PAYMENT_SETTINGS,
+  loadPaymentSettings,
+  savePaymentSettings,
+  validatePaymentSettings,
+} from "@/lib/paymentSettings";
 import { requestPasswordResetEmail } from "@/lib/passwordReset";
 import { getSessionSafe, supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -33,6 +42,14 @@ export default function AdminAccount() {
     "idle",
   );
   const [resetMessage, setResetMessage] = useState("");
+  const [cashAppTag, setCashAppTag] = useState(DEFAULT_PAYMENT_SETTINGS.cashapp);
+  const [zelleNumber, setZelleNumber] = useState(DEFAULT_PAYMENT_SETTINGS.zelle);
+  const [loadingPayment, setLoadingPayment] = useState(true);
+  const [savingPayment, setSavingPayment] = useState(false);
+  const [paymentStatus, setPaymentStatus] = useState<"idle" | "saved" | "error">(
+    "idle",
+  );
+  const [paymentMessage, setPaymentMessage] = useState("");
 
   useEffect(() => {
     let mounted = true;
@@ -44,7 +61,16 @@ export default function AdminAccount() {
       setLoadingAccount(false);
     }
 
+    async function loadPayment() {
+      const settings = await loadPaymentSettings();
+      if (!mounted) return;
+      setCashAppTag(settings.cashapp);
+      setZelleNumber(settings.zelle);
+      setLoadingPayment(false);
+    }
+
     void loadAccount();
+    void loadPayment();
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
       setEmail(session?.user?.email ?? null);
@@ -94,6 +120,36 @@ export default function AdminAccount() {
     );
   }
 
+  async function handleSavePayment() {
+    const next = { zelle: zelleNumber, cashapp: cashAppTag };
+    const validationError = validatePaymentSettings(next);
+    if (validationError) {
+      setPaymentStatus("error");
+      setPaymentMessage(validationError);
+      return;
+    }
+
+    setSavingPayment(true);
+    setPaymentStatus("idle");
+    setPaymentMessage("");
+
+    const { data, error } = await savePaymentSettings(next);
+    setSavingPayment(false);
+
+    if (error || !data) {
+      setPaymentStatus("error");
+      setPaymentMessage(
+        error?.message || "Could not save payment details. Please try again.",
+      );
+      return;
+    }
+
+    setCashAppTag(data.cashapp);
+    setZelleNumber(data.zelle);
+    setPaymentStatus("saved");
+    setPaymentMessage("Payment details saved. Checkout will show these values.");
+  }
+
   const menuItems = [
     {
       label: "Feedback",
@@ -105,6 +161,10 @@ export default function AdminAccount() {
 
   return (
     <SafeAreaView style={styles.screen} edges={["top", "bottom"]}>
+      <KeyboardAvoidingView
+        style={styles.flex}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
+      >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         showsVerticalScrollIndicator={false}
@@ -164,6 +224,74 @@ export default function AdminAccount() {
           ) : null}
         </View>
 
+        <Text style={styles.sectionTitle}>Payment details</Text>
+        <View style={[styles.card, styles.passwordCard]}>
+          <Text style={styles.passwordHelp}>
+            Customers see these values on the order confirmation after checkout.
+            Changes are saved for every customer, not only this phone.
+          </Text>
+          <Text style={styles.fieldLabel}>Cash App tag</Text>
+          <TextInput
+            style={styles.input}
+            value={cashAppTag}
+            onChangeText={(value) => {
+              setCashAppTag(value);
+              setPaymentStatus("idle");
+              setPaymentMessage("");
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            editable={!loadingPayment && !savingPayment}
+            placeholder="$chipcookiem"
+            placeholderTextColor={theme.textMuted}
+            accessibilityLabel="Cash App tag"
+            testID="admin-payment-cashapp"
+          />
+          <Text style={styles.fieldLabel}>Zelle number</Text>
+          <TextInput
+            style={styles.input}
+            value={zelleNumber}
+            onChangeText={(value) => {
+              setZelleNumber(value);
+              setPaymentStatus("idle");
+              setPaymentMessage("");
+            }}
+            autoCapitalize="none"
+            autoCorrect={false}
+            keyboardType="default"
+            editable={!loadingPayment && !savingPayment}
+            placeholder="3135028554"
+            placeholderTextColor={theme.textMuted}
+            accessibilityLabel="Zelle number"
+            testID="admin-payment-zelle"
+          />
+          <Pressable
+            style={({ pressed }) => [
+              styles.primaryBtn,
+              pressed && { opacity: 0.9 },
+              (savingPayment || loadingPayment) && { opacity: 0.6 },
+            ]}
+            onPress={() => void handleSavePayment()}
+            disabled={savingPayment || loadingPayment}
+            accessibilityRole="button"
+            accessibilityLabel="Save payment details"
+          >
+            <Text style={styles.primaryBtnText}>
+              {savingPayment ? "Saving…" : "Save payment details"}
+            </Text>
+          </Pressable>
+          {paymentStatus === "saved" ? (
+            <Text style={styles.successText} testID="admin-payment-success">
+              {paymentMessage}
+            </Text>
+          ) : null}
+          {paymentStatus === "error" ? (
+            <Text style={styles.errorText} testID="admin-payment-error">
+              {paymentMessage}
+            </Text>
+          ) : null}
+        </View>
+
         <Text style={styles.sectionTitle}>Moderation</Text>
         <View style={styles.card}>
           {menuItems.map((item) => (
@@ -192,6 +320,7 @@ export default function AdminAccount() {
 
         <Text style={styles.footer}>Fresh cookies. Fast pickup. ChipCookie.</Text>
       </ScrollView>
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -200,6 +329,27 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: theme.bg,
+  },
+  flex: {
+    flex: 1,
+  },
+  fieldLabel: {
+    fontSize: 13,
+    fontWeight: "700",
+    color: theme.textMuted,
+    marginTop: 14,
+    marginBottom: 6,
+  },
+  input: {
+    backgroundColor: theme.white,
+    borderWidth: 1,
+    borderColor: theme.border,
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 16,
+    fontWeight: "600",
+    color: theme.text,
   },
   scrollContent: {
     paddingHorizontal: 24,

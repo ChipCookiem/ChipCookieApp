@@ -14,6 +14,21 @@ REVOKE ALL ON TABLE public.push_tokens FROM anon, authenticated;
 REVOKE ALL ON TABLE public.users_view FROM anon, authenticated;
 REVOKE ALL ON TABLE public.reviews_with_users FROM anon, authenticated;
 
+-- Create payment settings before grants/policies so this file can run on a live project.
+CREATE TABLE IF NOT EXISTS public.payment_settings (
+  id smallint PRIMARY KEY DEFAULT 1,
+  zelle text NOT NULL,
+  cashapp text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT payment_settings_singleton CHECK (id = 1)
+);
+
+INSERT INTO public.payment_settings (id, zelle, cashapp)
+VALUES (1, '3135028554', '$chipcookiem')
+ON CONFLICT (id) DO NOTHING;
+
+REVOKE ALL ON TABLE public.payment_settings FROM anon, authenticated;
+
 GRANT SELECT ON TABLE public.admins TO authenticated;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.orders TO authenticated;
 GRANT SELECT, INSERT ON TABLE public.order_items TO authenticated;
@@ -30,6 +45,8 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.cart_items TO authenticated
 GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE public.user_push_tokens TO authenticated;
 GRANT SELECT ON TABLE public.users_view TO authenticated;
 GRANT SELECT ON TABLE public.reviews_with_users TO anon, authenticated;
+GRANT SELECT ON TABLE public.payment_settings TO anon, authenticated;
+GRANT INSERT, UPDATE ON TABLE public.payment_settings TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.is_admin() RETURNS boolean
 LANGUAGE sql
@@ -55,6 +72,7 @@ ALTER TABLE public.schedule_rules ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cart_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.user_push_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.push_tokens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.payment_settings ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "admins_select" ON public.admins;
 CREATE POLICY "admins_select" ON public.admins
@@ -247,3 +265,38 @@ CREATE TRIGGER order_items_cookie_cap
   AFTER INSERT OR UPDATE ON public.order_items
   FOR EACH ROW
   EXECUTE FUNCTION public.enforce_order_cookie_cap();
+
+-- Payment details shown at checkout. Customers may read; only admins may write.
+CREATE TABLE IF NOT EXISTS public.payment_settings (
+  id smallint PRIMARY KEY DEFAULT 1,
+  zelle text NOT NULL,
+  cashapp text NOT NULL,
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT payment_settings_singleton CHECK (id = 1)
+);
+
+INSERT INTO public.payment_settings (id, zelle, cashapp)
+VALUES (1, '3135028554', '$chipcookiem')
+ON CONFLICT (id) DO NOTHING;
+
+REVOKE ALL ON TABLE public.payment_settings FROM anon, authenticated;
+GRANT SELECT ON TABLE public.payment_settings TO anon, authenticated;
+GRANT INSERT, UPDATE ON TABLE public.payment_settings TO authenticated;
+
+ALTER TABLE public.payment_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "payment_settings_select" ON public.payment_settings;
+CREATE POLICY "payment_settings_select" ON public.payment_settings
+  FOR SELECT TO anon, authenticated
+  USING (true);
+
+DROP POLICY IF EXISTS "payment_settings_admin_insert" ON public.payment_settings;
+CREATE POLICY "payment_settings_admin_insert" ON public.payment_settings
+  FOR INSERT TO authenticated
+  WITH CHECK (public.is_admin());
+
+DROP POLICY IF EXISTS "payment_settings_admin_update" ON public.payment_settings;
+CREATE POLICY "payment_settings_admin_update" ON public.payment_settings
+  FOR UPDATE TO authenticated
+  USING (public.is_admin())
+  WITH CHECK (public.is_admin());
