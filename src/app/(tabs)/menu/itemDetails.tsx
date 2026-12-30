@@ -1,10 +1,11 @@
+import { isSoldOut } from '@/lib/soldOut';
 import { supabase } from '@/lib/supabase';
 import { capitalize, formatPrice } from '@/lib/textFormatting';
 import { CartItem, useCart } from '@/src/context/CartContext';
 import { Ionicons } from '@expo/vector-icons';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { MenuItemRow } from '.';
 
@@ -14,8 +15,13 @@ export default function ItemDetails() {
   const [quantity, setQuantity] = useState<number>(0);
   const { addItems } = useCart();
 
-  const handlebutton = () => {
+  const handlebutton = async () => {
     if (!item) return;
+
+    if (isSoldOut(item.is_sold_out)) {
+      Alert.alert("Sold out", `${item.name} is sold out and cannot be added to the cart.`);
+      return;
+    }
 
     const cartItem: CartItem = {
       id: item.id,
@@ -25,8 +31,10 @@ export default function ItemDetails() {
       quantity: quantity,
     }
 
-    addItems([cartItem]);
-    setQuantity(0);
+    const added = await addItems([cartItem]);
+    if (added) {
+      setQuantity(0);
+    }
   }
 
   const loadItem = async () => {
@@ -85,6 +93,9 @@ export default function ItemDetails() {
         <View style={styles.header}>
           <Text style={styles.headerText}>{capitalize(item.name)}</Text>
           <Text style={styles.price}>${formatPrice(item.price)}</Text>
+          {isSoldOut(item.is_sold_out) ? (
+            <Text style={styles.soldOutLabel}>Sold out</Text>
+          ) : null}
 
           <View style={styles.purchaseRow}>
             <View style={styles.stepper}>
@@ -92,10 +103,10 @@ export default function ItemDetails() {
                 style={({ pressed }) => [
                   styles.stepperButton,
                   pressed && { opacity: 0.75 },
-                  quantity === 0 && styles.stepperButtonDisabled,
+                  (quantity === 0 || isSoldOut(item.is_sold_out)) && styles.stepperButtonDisabled,
                 ]}
                 onPress={() => setQuantity((prev) => Math.max(0, prev - 1))}
-                disabled={quantity === 0}
+                disabled={quantity === 0 || isSoldOut(item.is_sold_out)}
               >
                 <Text style={styles.stepperText}>-</Text>
               </Pressable>
@@ -106,8 +117,10 @@ export default function ItemDetails() {
                 style={({ pressed }) => [
                   styles.stepperButton,
                   pressed && { opacity: 0.75 },
+                  isSoldOut(item.is_sold_out) && styles.stepperButtonDisabled,
                 ]}
                 onPress={() => setQuantity((prev) => prev + 1)}
+                disabled={isSoldOut(item.is_sold_out)}
               >
                 <Text style={styles.stepperText}>+</Text>
               </Pressable>
@@ -116,11 +129,14 @@ export default function ItemDetails() {
             <Pressable
               style={[
                 styles.addToCart,
-                quantity === 0 && styles.addToCartDisabled,
+                (quantity === 0 || isSoldOut(item.is_sold_out)) && styles.addToCartDisabled,
               ]}
               onPress={handlebutton}
+              disabled={quantity === 0 || isSoldOut(item.is_sold_out)}
             >
-              <Text style={styles.addToCartText}>Add to cart</Text>
+              <Text style={styles.addToCartText}>
+                {isSoldOut(item.is_sold_out) ? "Sold out" : "Add to cart"}
+              </Text>
             </Pressable>
           </View>
         </View>
@@ -216,6 +232,12 @@ const styles = StyleSheet.create({
     fontSize: 24,
     fontWeight: '700',
     color: "#2F1E12",
+  },
+  soldOutLabel: {
+    marginTop: 6,
+    fontSize: 16,
+    fontWeight: "900",
+    color: "#9B2C2C",
   },
   purchaseRow: {
     marginTop: 10,

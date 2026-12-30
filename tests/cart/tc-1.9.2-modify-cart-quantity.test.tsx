@@ -43,6 +43,11 @@ function mockCreateQueryBuilder(table: string) {
         finally: terminal.finally.bind(terminal),
       };
     },
+    in: () =>
+      Promise.resolve({
+        data: [{ id: 1, name: "Chocolate Chip", is_sold_out: false }],
+        error: null,
+      }),
     upsert: () => Promise.resolve({ error: null }),
     delete: () => ({
       eq: () => ({

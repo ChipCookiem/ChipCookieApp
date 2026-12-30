@@ -1,5 +1,13 @@
 -- ChipCookie: lock down public access so customers cannot wipe or hijack data.
 -- Run this in Supabase → SQL Editor (once). It does not delete menu items.
+-- Sold-out status lives on menu_items.is_sold_out. Customers can read it.
+-- Only admins can change it through the existing menu_items_admin_update policy.
+
+ALTER TABLE public.menu_items
+  ADD COLUMN IF NOT EXISTS is_sold_out boolean DEFAULT false NOT NULL;
+
+COMMENT ON COLUMN public.menu_items.is_sold_out IS
+  'When true, the item stays visible on the customer menu but cannot be added to the cart or ordered.';
 
 REVOKE ALL ON TABLE public.admins FROM anon, authenticated;
 REVOKE ALL ON TABLE public.orders FROM anon, authenticated;
@@ -247,3 +255,26 @@ CREATE TRIGGER order_items_cookie_cap
   AFTER INSERT OR UPDATE ON public.order_items
   FOR EACH ROW
   EXECUTE FUNCTION public.enforce_order_cookie_cap();
+
+CREATE OR REPLACE FUNCTION public.enforce_order_item_not_sold_out()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+BEGIN
+  IF EXISTS (
+    SELECT 1
+    FROM public.menu_items m
+    WHERE m.id = NEW.menu_item_id
+      AND COALESCE(m.is_sold_out, false) = true
+  ) THEN
+    RAISE EXCEPTION 'This item is sold out';
+  END IF;
+  RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS order_items_not_sold_out ON public.order_items;
+CREATE TRIGGER order_items_not_sold_out
+  BEFORE INSERT OR UPDATE ON public.order_items
+  FOR EACH ROW
+  EXECUTE FUNCTION public.enforce_order_item_not_sold_out();

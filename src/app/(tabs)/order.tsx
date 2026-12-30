@@ -7,6 +7,7 @@ import {
     generateOrderNumber,
 } from "@/lib/orderRules";
 import { notifyAdminsOfNewOrder } from "@/lib/notifications";
+import { isSoldOut, isSoldOutColumnMissingError, soldOutCheckoutMessage } from "@/lib/soldOut";
 import { getSessionSafe, supabase } from "@/lib/supabase";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
@@ -135,6 +136,34 @@ export default function OrderScreen() {
         "That pickup time is no longer available. Please choose another.",
       );
       return;
+    }
+
+    const cartItemIds = Array.from(new Set(items.map((item) => item.id)));
+    if (cartItemIds.length > 0) {
+      const { data: availability, error: availabilityError } = await supabase
+        .from("menu_items")
+        .select("id,name,is_sold_out")
+        .in("id", cartItemIds);
+
+      if (availabilityError && !isSoldOutColumnMissingError(availabilityError)) {
+        Alert.alert(
+          "Could not place order",
+          "Please try again in a moment.",
+        );
+        return;
+      }
+
+      const soldOutNames = (availability ?? [])
+        .filter((row: { is_sold_out?: boolean | null; name?: string | null }) =>
+          isSoldOut(row.is_sold_out),
+        )
+        .map((row: { name?: string | null }) => row.name)
+        .filter((name: string | null | undefined): name is string => Boolean(name));
+
+      if (soldOutNames.length > 0) {
+        Alert.alert("Sold out", soldOutCheckoutMessage(soldOutNames));
+        return;
+      }
     }
 
     setSubmitting(true);
@@ -374,6 +403,9 @@ export default function OrderScreen() {
                     <Text style={styles.price}>
                       {formatCurrency(item.price ?? 0)} x {item.quantity}
                     </Text>
+                    {isSoldOut(item.is_sold_out) ? (
+                      <Text style={styles.soldOutLabel}>Sold out</Text>
+                    ) : null}
                   </View>
 
                   <View style={styles.controls}>
@@ -499,6 +531,12 @@ const styles = StyleSheet.create({
     marginTop: 12,
     color: "rgba(59,42,26,0.75)",
     fontSize: 14,
+  },
+  soldOutLabel: {
+    marginTop: 4,
+    fontSize: 13,
+    fontWeight: "900",
+    color: "#9B2C2C",
   },
 
   row: {

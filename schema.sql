@@ -198,6 +198,7 @@ CREATE TABLE IF NOT EXISTS "public"."menu_items" (
     "updated_at" timestamp with time zone DEFAULT "now"() NOT NULL,
     "is_deleted" boolean DEFAULT false,
     "nutrition_data" "jsonb",
+    "is_sold_out" boolean DEFAULT false NOT NULL,
     CONSTRAINT "menu_items_nutrition_data_must_be_object" CHECK ((("nutrition_data" IS NULL) OR ("jsonb_typeof"("nutrition_data") = 'object'::"text"))),
     CONSTRAINT "menu_items_price_check" CHECK (("price" >= (0)::numeric))
 );
@@ -207,6 +208,9 @@ ALTER TABLE "public"."menu_items" OWNER TO "postgres";
 
 
 COMMENT ON COLUMN "public"."menu_items"."nutrition_data" IS 'Structured nutrition facts used by the in-app Nutrition Facts card.';
+
+
+COMMENT ON COLUMN "public"."menu_items"."is_sold_out" IS 'When true, the item stays visible on the customer menu but cannot be added to the cart or ordered.';
 
 
 

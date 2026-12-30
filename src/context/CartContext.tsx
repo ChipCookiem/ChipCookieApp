@@ -1,4 +1,5 @@
 import { MAX_COOKIES } from "@/lib/orderRules";
+import { isSoldOut, isSoldOutColumnMissingError } from "@/lib/soldOut";
 import { getSessionSafe, supabase } from "@/lib/supabase";
 import React, {
   createContext,
@@ -9,6 +10,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { Alert } from "react-native";
 
 export type CartItem = {
   id: number;
@@ -16,6 +18,7 @@ export type CartItem = {
   price: number | null;
   item_image_url: string | null;
   quantity: number;
+  is_sold_out?: boolean;
 };
 
 type CartContextType = {
@@ -74,13 +77,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   }, [userId]);
 
   const loadCart = useCallback(async (uid: string, guestItems: CartItem[] = []) => {
-    const { data, error } = await supabase
+    const withSoldOut = await supabase
       .from("cart_items")
       .select(
-        "menu_item_id, quantity, menu_items ( id, name, price, item_image_url )"
+        "menu_item_id, quantity, menu_items ( id, name, price, item_image_url, is_sold_out )"
       )
       .eq("user_id", uid)
       .order("menu_item_id", { ascending: true });
+
+    let data = withSoldOut.data;
+    let error = withSoldOut.error;
+
+    if (error && isSoldOutColumnMissingError(error)) {
+      const fallback = await supabase
+        .from("cart_items")
+        .select(
+          "menu_item_id, quantity, menu_items ( id, name, price, item_image_url )"
+        )
+        .eq("user_id", uid)
+        .order("menu_item_id", { ascending: true });
+      data = fallback.data as typeof data;
+      error = fallback.error;
+    }
 
     if (error) {
       return;
@@ -98,6 +116,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
           price: (menuItem as any)?.price ?? 0,
           item_image_url: (menuItem as any)?.item_image_url ?? null,
           quantity: row.quantity,
+          is_sold_out: isSoldOut((menuItem as any)?.is_sold_out),
         };
       }) ?? [];
 
@@ -162,6 +181,35 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
       return false;
     }
 
+    const incomingIds = Array.from(new Set(newItems.map((item) => item.id)));
+    if (incomingIds.length > 0) {
+      const { data: availability, error: availabilityError } = await supabase
+        .from("menu_items")
+        .select("id,name,is_sold_out")
+        .in("id", incomingIds);
+
+      if (availabilityError && !isSoldOutColumnMissingError(availabilityError)) {
+        Alert.alert("Could not add to cart", "Please try again in a moment.");
+        return false;
+      }
+
+      const soldOutRows = (availability ?? []).filter((row: { is_sold_out?: boolean | null }) =>
+        isSoldOut(row.is_sold_out),
+      );
+      if (soldOutRows.length > 0) {
+        const names = soldOutRows
+          .map((row: { name?: string | null }) => row.name)
+          .filter((name: string | null | undefined): name is string => Boolean(name));
+        Alert.alert(
+          "Sold out",
+          names.length === 1
+            ? `${names[0]} is sold out and cannot be added to the cart.`
+            : "One or more of these items are sold out and cannot be added to the cart.",
+        );
+        return false;
+      }
+    }
+
     setItems((prev) => {
       const next = [...prev];
       newItems.forEach((incoming) => {
@@ -207,6 +255,26 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
     const nextTotal = currentTotal - (currentItem?.quantity ?? 0) + Math.max(quantity, 0);
     if (quantity > 0 && nextTotal > MAX_COOKIES) {
       return false;
+    }
+
+    if (quantity > (currentItem?.quantity ?? 0)) {
+      const { data: availability, error: availabilityError } = await supabase
+        .from("menu_items")
+        .select("id,name,is_sold_out")
+        .in("id", [id]);
+
+      if (!availabilityError) {
+        const soldOutRow = (availability ?? []).find(
+          (row: { is_sold_out?: boolean | null }) => isSoldOut(row.is_sold_out),
+        );
+        if (soldOutRow) {
+          Alert.alert(
+            "Sold out",
+            `${soldOutRow.name ?? currentItem?.name ?? "This item"} is sold out. Remove it from your cart before placing this order.`,
+          );
+          return false;
+        }
+      }
     }
 
     setItems((prev) => {

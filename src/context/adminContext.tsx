@@ -1,3 +1,4 @@
+import { isSoldOutColumnMissingError, SOLD_OUT_DB_SETUP_MESSAGE } from '@/lib/soldOut';
 import { supabase } from '@/lib/supabase';
 import { createContext, useContext, useEffect, useState } from 'react';
 import { Alert } from 'react-native';
@@ -15,7 +16,8 @@ export type MenuItem = {
   item_image_url: string,
   nutrition_label_url: string | null,
   nutrition_data: Record<string, string | number | null> | null,
-  is_deleted: boolean
+  is_deleted: boolean,
+  is_sold_out?: boolean
 };
 
 function extractFilePath(url: string) {
@@ -60,6 +62,25 @@ export function deleteItem(id: number, name: string, itemImageUrl: string, nutri
       style: 'cancel',
     }
   ]);
+}
+
+export async function setSoldOutStatus(id: number, isSoldOut: boolean) {
+  const { error } = await supabase
+    .from('menu_items')
+    .update({ is_sold_out: isSoldOut })
+    .eq('id', id);
+
+  if (error) {
+    console.log(error);
+    if (isSoldOutColumnMissingError(error)) {
+      Alert.alert("Database setup required", SOLD_OUT_DB_SETUP_MESSAGE);
+    } else {
+      Alert.alert("Error", "Could not update sold-out status: " + error.message);
+    }
+    return false;
+  }
+
+  return true;
 }
 
 export default function AdminProvider({ children }: any) {

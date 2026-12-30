@@ -75,6 +75,7 @@ export default function MenuEditor() {
             nutritionLabel={item.nutrition_label_url}
             price={item.price}
             isActive={item.is_active}
+            isSoldOut={item.is_sold_out === true}
           />
         )}
         keyExtractor={(item) => String(item.id)}
