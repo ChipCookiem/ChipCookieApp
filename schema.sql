@@ -264,6 +264,7 @@ CREATE TABLE IF NOT EXISTS "public"."orders" (
     "total" numeric,
     "requested_fulfillment_at" timestamp with time zone,
     "pickup_at" timestamp with time zone,
+    "customer_name" "text",
     CONSTRAINT "orders_status_check" CHECK (("status" = ANY (ARRAY['pending'::"text", 'approved'::"text", 'making'::"text", 'rejected'::"text", 'completed'::"text", 'cancelled'::"text"])))
 );
 
@@ -741,6 +742,14 @@ ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TAB
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "anon";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "authenticated";
 ALTER DEFAULT PRIVILEGES FOR ROLE "postgres" IN SCHEMA "public" GRANT ALL ON TABLES TO "service_role";
+
+
+-- Customer name on orders. Run this in the Supabase SQL Editor if the live
+-- database was created before orders.customer_name existed.
+ALTER TABLE "public"."orders"
+    ADD COLUMN IF NOT EXISTS "customer_name" "text";
+
+COMMENT ON COLUMN "public"."orders"."customer_name" IS 'Customer display name saved at order time.';
 
 
 

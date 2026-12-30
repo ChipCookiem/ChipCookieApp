@@ -1,5 +1,8 @@
 -- ChipCookie: lock down public access so customers cannot wipe or hijack data.
 -- Run this in Supabase → SQL Editor (once). It does not delete menu items.
+-- Also run this if orders.customer_name is missing, so the saved customer name
+-- can appear on admin and previous-order screens:
+-- ALTER TABLE public.orders ADD COLUMN IF NOT EXISTS customer_name text;
 
 REVOKE ALL ON TABLE public.admins FROM anon, authenticated;
 REVOKE ALL ON TABLE public.orders FROM anon, authenticated;

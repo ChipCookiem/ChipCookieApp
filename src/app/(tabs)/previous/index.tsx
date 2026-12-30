@@ -1,4 +1,5 @@
 import { adminEmails } from "@/lib/admin";
+import { customerNameFromUser } from "@/lib/customerProfile";
 import { formatOrderStatus, showOnClientOrders } from "@/lib/orderRules";
 import { determinStatusColor } from "@/lib/orderStatusChanges";
 import { getSessionSafe, supabase } from "@/lib/supabase";
@@ -42,6 +43,7 @@ export type Order = {
   placedAt: string;
   items: OrderItem[];
   status: string;
+  customerName: string;
 };
 type OrderItemRow = {
   order_id: string;
@@ -150,6 +152,7 @@ export default function PreviousOrdersScreen() {
     }
 
     const userId = sessionData.session.user.id;
+    const sessionName = customerNameFromUser(sessionData.session.user);
 
     const { data: ordersRows, error: ordersError } = await supabase
       .from("orders")
@@ -242,6 +245,9 @@ export default function PreviousOrdersScreen() {
       placedAt: formatPlacedAt(orderRow.created_at ?? null),
       items: itemsByOrderId.get(orderRow.id) ?? [],
       status: orderRow.status ?? null,
+      customerName:
+        (typeof orderRow.customer_name === "string" && orderRow.customer_name.trim()) ||
+        sessionName,
     }));
 
     setOrders(mappedOrders);
@@ -474,6 +480,18 @@ export default function PreviousOrdersScreen() {
                     >
                       {order.placedAt} • {count} item{count === 1 ? "" : "s"}
                     </Text>
+                    {!!order.customerName && (
+                      <Text
+                        style={{
+                          marginTop: 2,
+                          fontSize: 13,
+                          color: COLORS.DARK,
+                          fontWeight: "700",
+                        }}
+                      >
+                        Name: {order.customerName}
+                      </Text>
+                    )}
                   </View>
                 </View>
 
@@ -626,6 +644,18 @@ export default function PreviousOrdersScreen() {
                 >
                 {selectedOrder.placedAt}
               </Text>
+              {!!selectedOrder.customerName && (
+                <Text
+                  style={{
+                    marginTop: 4,
+                    color: COLORS.DARK,
+                    fontSize: 14,
+                    fontWeight: "700",
+                  }}
+                >
+                  Name: {selectedOrder.customerName}
+                </Text>
+              )}
             </View>
 
             <View

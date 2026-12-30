@@ -34,6 +34,7 @@ export const mockedOrders = [
     status: "pending",
     created_at: "2025-01-01T12:00:00Z",
     pickup_at: "2025-01-01T13:00:00Z",
+    customer_name: "Test Customer",
     users_view: { email: "test1@example.com" },
     order_items: [
       { quantity: 2, menu_items: { name: "Cookie"} },

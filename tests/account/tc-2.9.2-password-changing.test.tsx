@@ -1,8 +1,7 @@
 /**
  * TC-2.9.2 — Password changing (account settings)
- * Steps: Enter current password, new password (meets rules), matching confirm → Update password.
- * Expected: `updateUser({ password })` succeeds; alert title "Password changed!"
- * (Spec also mentions sign-out; the app does not sign out after change today.)
+ * The customer re-enters the new password, then the app sends a confirmation
+ * email with resetPasswordForEmail. The password is not overwritten silently.
  */
 
 import React from "react";
@@ -11,11 +10,16 @@ import { render, fireEvent, waitFor } from "@testing-library/react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 const mockUpdateUser = jest.fn().mockResolvedValue({ data: { user: {} }, error: null });
+const mockResetPasswordForEmail = jest.fn();
+const mockGetSessionSafe = jest.fn();
 
 jest.mock("@/lib/supabase", () => ({
+  getSessionSafe: (...args: unknown[]) => mockGetSessionSafe(...args),
   supabase: {
     auth: {
       updateUser: (...args: unknown[]) => mockUpdateUser(...args),
+      resetPasswordForEmail: (...args: unknown[]) =>
+        mockResetPasswordForEmail(...args),
     },
   },
 }));
@@ -23,6 +27,7 @@ jest.mock("@/lib/supabase", () => ({
 jest.mock("expo-router", () => ({
   router: {
     replace: jest.fn(),
+    back: jest.fn(),
   },
 }));
 
@@ -41,6 +46,17 @@ describe("TC-2.9.2 — Password changing (account settings)", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     mockUpdateUser.mockResolvedValue({ data: { user: {} }, error: null });
+    mockResetPasswordForEmail.mockResolvedValue({ data: {}, error: null });
+    mockGetSessionSafe.mockResolvedValue({
+      data: {
+        session: {
+          user: {
+            email: "sam@example.com",
+            user_metadata: { first_name: "Sam", last_name: "Baker" },
+          },
+        },
+      },
+    });
     jest.spyOn(Alert, "alert").mockImplementation(() => {});
   });
 
@@ -48,55 +64,69 @@ describe("TC-2.9.2 — Password changing (account settings)", () => {
     jest.restoreAllMocks();
   });
 
-  it('calls updateUser with new password and shows "Password changed!" on success', async () => {
-    const { getAllByPlaceholderText, getByText } = render(
+  it("sends a password confirmation email and does not call updateUser with the new password", async () => {
+    const { getAllByPlaceholderText, getByText, findByTestId } = render(
       <SafeAreaProvider initialMetrics={safeAreaMetrics}>
         <AccountSettings />
       </SafeAreaProvider>,
     );
 
+    await findByTestId("settings-current-email");
     const pwdInputs = getAllByPlaceholderText("••••••••");
-    expect(pwdInputs.length).toBeGreaterThanOrEqual(3);
+    expect(pwdInputs.length).toBeGreaterThanOrEqual(2);
 
-    fireEvent.changeText(pwdInputs[0], "Current1!");
+    fireEvent.changeText(pwdInputs[0], "Newpass1!");
     fireEvent.changeText(pwdInputs[1], "Newpass1!");
-    fireEvent.changeText(pwdInputs[2], "Newpass1!");
 
     fireEvent.press(getByText("Update password"));
 
     await waitFor(() => {
-      expect(mockUpdateUser).toHaveBeenCalledWith({
-        password: "Newpass1!",
-      });
+      expect(mockResetPasswordForEmail).toHaveBeenCalledWith(
+        "sam@example.com",
+        expect.objectContaining({
+          redirectTo: expect.any(String),
+        }),
+      );
     });
 
-    expect(Alert.alert).toHaveBeenCalledWith("Password changed!");
+    expect(mockUpdateUser).not.toHaveBeenCalledWith(
+      expect.objectContaining({ password: expect.any(String) }),
+    );
+    expect(Alert.alert).toHaveBeenCalledWith(
+      "Confirm the password change",
+      expect.stringContaining("sam@example.com"),
+    );
+    expect(Alert.alert).not.toHaveBeenCalledWith("Password changed!");
   });
 
-  it("shows Password not updated when updateUser returns an error", async () => {
-    mockUpdateUser.mockResolvedValueOnce({
-      data: { user: null },
-      error: { message: "Weak password" },
+  it("shows Password not updated when the confirmation email request fails", async () => {
+    mockResetPasswordForEmail.mockResolvedValueOnce({
+      data: {},
+      error: { message: "Rate limited" },
     });
 
-    const { getAllByPlaceholderText, getByText } = render(
+    const { getAllByPlaceholderText, getByText, findByTestId } = render(
       <SafeAreaProvider initialMetrics={safeAreaMetrics}>
         <AccountSettings />
       </SafeAreaProvider>,
     );
 
+    await findByTestId("settings-current-email");
     const pwdInputs = getAllByPlaceholderText("••••••••");
-    fireEvent.changeText(pwdInputs[0], "Current1!");
+    fireEvent.changeText(pwdInputs[0], "Newpass1!");
     fireEvent.changeText(pwdInputs[1], "Newpass1!");
-    fireEvent.changeText(pwdInputs[2], "Newpass1!");
 
     fireEvent.press(getByText("Update password"));
 
     await waitFor(() => {
       expect(Alert.alert).toHaveBeenCalledWith(
         "Password not updated",
-        "Weak password",
+        "Rate limited",
       );
     });
+    expect(Alert.alert).not.toHaveBeenCalledWith(
+      "Confirm the password change",
+      expect.anything(),
+    );
   });
 });

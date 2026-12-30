@@ -1,3 +1,4 @@
+import { isMissingCustomerNameColumn, orderCustomerName } from "@/lib/customerProfile";
 import { formatOrderStatus, showOnAdminOrders } from "@/lib/orderRules";
 import { supabase } from "@/lib/supabase";
 import { sendOrderStatusNotification } from "@/lib/notifications";
@@ -27,10 +28,16 @@ export type OrderRow = {
   notes?: string | null;
   created_at: string;
   order_number?: string | null;
+  customer_name?: string | null;
   order_items?: OrderItemRow[] | null;
-  users_view: { email: string };
+  users_view: { email: string; raw_user_meta_data?: Record<string, unknown> | null };
   pickup_at: string;
 };
+
+const ORDER_SELECT_WITH_NAME =
+  "id,user_id,status,notes,created_at,pickup_at,order_number,customer_name,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email, raw_user_meta_data)";
+const ORDER_SELECT_WITHOUT_NAME =
+  "id,user_id,status,notes,created_at,pickup_at,order_number,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email)";
 
 const filterOptions = [
   {key: 0, value:'No Filter'},
@@ -78,12 +85,19 @@ export default function OrdersScreen() {
     let mounted = true;
 
     const loadOrders = async () => {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from("orders")
-        .select(
-          "id,user_id,status,notes,created_at,pickup_at,order_number,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
-        )
+        .select(ORDER_SELECT_WITH_NAME)
         .order("created_at", { ascending: false });
+
+      if (error && isMissingCustomerNameColumn(error)) {
+        const fallback = await supabase
+          .from("orders")
+          .select(ORDER_SELECT_WITHOUT_NAME)
+          .order("created_at", { ascending: false });
+        data = fallback.data as typeof data;
+        error = fallback.error;
+      }
 
       if (!mounted) return;
 
@@ -119,15 +133,27 @@ export default function OrdersScreen() {
 
   const changeOrderStatus = async (orderToUpdate: OrderRow, newStatus: string) => {
     //update the order row
-    const { data, error } = await supabase.from("orders")
+    let { data, error } = await supabase.from("orders")
     .update({status: newStatus})
     .eq("id", orderToUpdate.id)
-    .select(
-      "id,user_id,status,notes,created_at,pickup_at,order_number,order_items ( quantity, unit_price, menu_items ( name ) ), users_view(email).email AS email"
-    ) //returns updated row 
+    .select(ORDER_SELECT_WITH_NAME) //returns updated row
+
+    if (error && isMissingCustomerNameColumn(error)) {
+      const fallback = await supabase.from("orders")
+        .update({status: newStatus})
+        .eq("id", orderToUpdate.id)
+        .select(ORDER_SELECT_WITHOUT_NAME);
+      data = fallback.data as typeof data;
+      error = fallback.error;
+    } 
 
     if (error) {
       Alert.alert("Error", error.message);
+      return;
+    }
+
+    if (!data?.[0]) {
+      Alert.alert("Error", "Order status updated, but the order could not be reloaded.");
       return;
     }
     
@@ -173,13 +199,18 @@ export default function OrdersScreen() {
     const searchedOrders: OrderRow[] = [];
     
     for (const order of initialOrders) {
+      const email = order.users_view?.email ?? "";
+      if (
+        email.toLowerCase().includes(nextSearch) ||
+        orderCustomerName(order).toLowerCase().includes(nextSearch)
+      ) {
+        searchedOrders.push(order);
+        continue;
+      }
       for (const item of order.order_items ?? []) {
         const menu = item.menu_items;
         const name = Array.isArray(menu) ? menu[0]?.name : menu?.name;
-        if (
-          (name?.toLowerCase().includes(nextSearch) ?? false) ||
-          order.users_view.email.toLowerCase().includes(nextSearch)
-        ) {
+        if (name?.toLowerCase().includes(nextSearch) ?? false) {
           searchedOrders.push(order);
           break;
         }
@@ -338,7 +369,10 @@ export default function OrdersScreen() {
                   </View>
                 </View>
 
-                <Text style={styles.orderMeta}>Email: {item.users_view.email}</Text>
+                {!!orderCustomerName(item) && (
+                  <Text style={styles.orderMeta}>Name: {orderCustomerName(item)}</Text>
+                )}
+                <Text style={styles.orderMeta}>Email: {item.users_view?.email ?? "Unknown"}</Text>
                 <Text style={styles.orderMeta}>Created on: {formatter.format(created)}</Text>
                 <Text style={styles.orderMeta}>Pickup on: {formatter.format(pickup)}</Text>
                 <Text style={styles.orderMeta}>

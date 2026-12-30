@@ -1,9 +1,21 @@
+import {
+  customerNameFromUser,
+  metadataForCustomerName,
+} from "@/lib/customerProfile";
 import { getSessionSafe, supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 import Welcome from "../welcome";
 
 const theme = {
@@ -15,26 +27,41 @@ const theme = {
   textMuted: "#7A6A5A",
   danger: "#8B3A3A",
   white: "#FFFFFF",
+  success: "#2F7D32",
+  inputBg: "#FFFFFF",
 };
 
 export default function Account() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const [ready, setReady] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
+  const [savedName, setSavedName] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [nameMessage, setNameMessage] = useState("");
 
   useEffect(() => {
     // Keep account page in sync with live auth state.
     let mounted = true;
 
+    function applyUser(user: { email?: string | null; user_metadata?: Record<string, unknown> } | null) {
+      const nextName = customerNameFromUser(user);
+      setIsAuthenticated(!!user);
+      setEmail(user?.email ?? "");
+      setSavedName(nextName);
+      setName(nextName);
+      setReady(true);
+    }
+
     getSessionSafe().then(({ data }) => {
       if (!mounted) return;
-      setIsAuthenticated(!!data.session?.user);
-      setReady(true);
+      applyUser(data.session?.user ?? null);
     });
 
     const { data: sub } = supabase.auth.onAuthStateChange((_event, session) => {
-      setIsAuthenticated(!!session?.user);
-      setReady(true);
+      applyUser(session?.user ?? null);
     });
 
     return () => {
@@ -49,6 +76,31 @@ export default function Account() {
     router.replace("/(tabs)/account");
   }
 
+  async function handleSaveName() {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setNameMessage("");
+      Alert.alert("Name required", "Enter the name you want shown on your orders.");
+      return;
+    }
+
+    setSavingName(true);
+    setNameMessage("");
+    const { error } = await supabase.auth.updateUser({
+      data: metadataForCustomerName(trimmed),
+    });
+    setSavingName(false);
+
+    if (error) {
+      Alert.alert("Name not saved", error.message);
+      return;
+    }
+
+    setSavedName(trimmed);
+    setName(trimmed);
+    setNameMessage("Name saved. It will appear on orders you place.");
+  }
+
   if (!ready) return null;
 
   if (!isAuthenticated) {
@@ -58,13 +110,17 @@ export default function Account() {
 
   const menuItems = [
     { label: "Help/Feedback", href: "/(tabs)/help-center", icon: "chatbubble-ellipses-outline" as const },
-    { label: "Account Settings", href: "/(tabs)/account-settings", icon: "person" as const },
+    { label: "Change email or password", href: "/(tabs)/account-settings", icon: "mail-outline" as const },
   ];
 
   return (
     <SafeAreaView style={styles.screen} edges={["top"]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 96 },
+        ]}
+        keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         {/* Profile header area for authenticated users. */}
@@ -72,27 +128,51 @@ export default function Account() {
           <View style={styles.avatar}>
             <Ionicons name="person" size={32} color={theme.primary} />
           </View>
-          <Text style={styles.title}>Account</Text>
-          <Text style={styles.subtitle}>Manage your profile and preferences</Text>
+          <Text style={styles.title}>{savedName || "Account"}</Text>
+          <Text style={styles.subtitle}>{email || "Signed in"}</Text>
         </View>
 
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Your name</Text>
+          <View style={styles.formCard}>
+            <Text style={styles.helpText}>
+              This name is shown on orders you place.
+            </Text>
+            <Text style={styles.label}>Name</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Your name"
+              placeholderTextColor={theme.textMuted}
+              value={name}
+              onChangeText={setName}
+              autoCapitalize="words"
+              testID="account-name-input"
+            />
+            {!!nameMessage && <Text style={styles.successText}>{nameMessage}</Text>}
+            <Pressable
+              style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9 }]}
+              onPress={() => void handleSaveName()}
+              disabled={savingName}
+            >
+              <Text style={styles.primaryBtnText}>
+                {savingName ? "Saving…" : "Save name"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
 
-{/*
-           <Pressable 
-         style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
-         onPress={() => router.push("/accountsettings")}
-        >
-          <Text style={styles.logoutText}>Account</Text>
-        </Pressable>
-        
-
-        <Pressable 
-          style={({ pressed }) => [styles.basicBtn, pressed && { opacity: 0.85 }]}
-          onPress={() => router.push("/help")}
-        >
-          <Text style={styles.logoutText}>Help</Text>
-        </Pressable>
-        */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Account email</Text>
+          <View style={styles.formCard}>
+            <Text style={styles.emailValue} testID="account-email">
+              {email || "Email unavailable"}
+            </Text>
+            <Text style={styles.helpText}>
+              Change your email or password from the option below. Both changes
+              need email confirmation.
+            </Text>
+          </View>
+        </View>
 
         {/* Settings/help quick navigation list. */}
         <View style={styles.card}>
@@ -108,7 +188,6 @@ export default function Account() {
             </Pressable>
           ))}
         </View>
-        
 
         <Pressable
           style={({ pressed }) => [styles.logoutBtn, pressed && { opacity: 0.9 }]}
@@ -136,7 +215,7 @@ const styles = StyleSheet.create({
   },
   header: {
     alignItems: "center",
-    marginBottom: 28,
+    marginBottom: 20,
   },
   avatar: {
     width: 72,
@@ -158,6 +237,69 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: theme.textMuted,
     marginTop: 4,
+  },
+  section: {
+    marginBottom: 18,
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: theme.primary,
+    marginBottom: 10,
+    marginLeft: 4,
+  },
+  formCard: {
+    backgroundColor: theme.card,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: theme.border,
+    padding: 18,
+  },
+  helpText: {
+    fontSize: 13,
+    color: theme.textMuted,
+    lineHeight: 18,
+  },
+  label: {
+    fontSize: 14,
+    fontWeight: "600",
+    color: theme.text,
+    marginTop: 12,
+    marginBottom: 6,
+  },
+  input: {
+    backgroundColor: theme.inputBg,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: theme.border,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    fontSize: 16,
+    color: theme.text,
+  },
+  emailValue: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: theme.text,
+    marginBottom: 8,
+  },
+  successText: {
+    marginTop: 10,
+    color: theme.success,
+    fontWeight: "600",
+    fontSize: 13,
+  },
+  primaryBtn: {
+    backgroundColor: theme.primary,
+    borderRadius: 12,
+    paddingVertical: 14,
+    alignItems: "center",
+    marginTop: 16,
+  },
+  primaryBtnText: {
+    color: theme.white,
+    fontSize: 16,
+    fontWeight: "700",
   },
   logoutBtn: {
     flexDirection: "row",
@@ -208,5 +350,4 @@ const styles = StyleSheet.create({
     fontWeight: "600",
     color: theme.text,
   },
-
 });

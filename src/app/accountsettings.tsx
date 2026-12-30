@@ -1,10 +1,26 @@
-import { supabase } from "@/lib/supabase";
+import {
+  customerNameFromUser,
+  emailsMatch,
+  getEmailChangeRedirectUrl,
+  getPasswordResetRedirectUrl,
+  isValidEmail,
+  metadataForCustomerName,
+} from "@/lib/customerProfile";
+import { getSessionSafe, supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
-import * as Linking from "expo-linking";
 import { router } from "expo-router";
-import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { SafeAreaView } from "react-native-safe-area-context";
+import React, { useEffect, useState } from "react";
+import {
+  Alert,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+
 const theme = {
   bg: "#FFFBF7",
   card: "#F3E7D3",
@@ -20,79 +36,158 @@ const theme = {
 };
 
 export default function Account_Settings() {
+  const insets = useSafeAreaInsets();
+  const [accountEmail, setAccountEmail] = useState("");
+  const [name, setName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [confirmNewEmail, setConfirmNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmNewPassword, setConfirmNewPassword] = useState("");
+  const [savingName, setSavingName] = useState(false);
+  const [isChangingEmail, setIsChangingEmail] = useState(false);
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [nameMessage, setNameMessage] = useState("");
+  const [emailMessage, setEmailMessage] = useState("");
+  const [passwordMessage, setPasswordMessage] = useState("");
 
-    
-    const [currentemail, setcurrentEmail] = useState("");
-    const [newEmail, setnewEmail] = useState("");
-    const [password, setPassword] = useState("");
-    const [newPassword, setnewPassword] = useState("")
-    const [confirmnewPassword, setconfirmnewPassword] = useState("");
-    const [showPassword, setShowPassword]=useState(false);
-    const [isChangingEmail, setIsChangingEmail] = useState(false);
-    const [isChangingPassword, setIsChangingPassword] = useState(false);
-    const [showCurrentPassword, setShowCurrentPassword] = useState(false);
-    const [showNewPassword, setShowNewPassword] = useState(false);
-    const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-    const meetsMinPasswordLength = newPassword.length >= 6;
-    const hasUppercaseLetter = /[A-Z]/.test(newPassword);
-    const hasSpecialCharacter = /[^A-Za-z0-9]/.test(newPassword);
-    const meetsPasswordRequirements =meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
-    const passwordsMatch = newPassword === confirmnewPassword && confirmnewPassword.length > 0;
-    
-   
-    async function handlenewEmail() {
-        setIsChangingEmail(true);
-        const configuredRedirect = process.env.EXPO_PUBLIC_EMAIL_REDIRECT_URL?.trim();
-        const fallbackRedirect = Linking.createURL("/verifyEmail");
-        const emailRedirectTo = configuredRedirect || fallbackRedirect;
+  const meetsMinPasswordLength = newPassword.length >= 6;
+  const hasUppercaseLetter = /[A-Z]/.test(newPassword);
+  const hasSpecialCharacter = /[^A-Za-z0-9]/.test(newPassword);
+  const meetsPasswordRequirements =
+    meetsMinPasswordLength && hasUppercaseLetter && hasSpecialCharacter;
+  const passwordsMatch =
+    newPassword === confirmNewPassword && confirmNewPassword.length > 0;
 
-        const {error} =await supabase.auth.updateUser({
-            email: newEmail.trim(),
-        }, {
-          emailRedirectTo,
-        })
+  useEffect(() => {
+    let mounted = true;
+
+    getSessionSafe().then(({ data }) => {
+      if (!mounted) return;
+      const user = data.session?.user;
+      setAccountEmail(user?.email ?? "");
+      setName(customerNameFromUser(user));
+    });
+
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  async function handleSaveName() {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      Alert.alert("Name required", "Enter the name you want shown on your orders.");
+      return;
+    }
+
+    setSavingName(true);
+    setNameMessage("");
+    const { error } = await supabase.auth.updateUser({
+      data: metadataForCustomerName(trimmed),
+    });
+    setSavingName(false);
 
     if (error) {
-          Alert.alert("Your email was not updated. Please try again later.", error.message);
-          setIsChangingEmail(false);
-          return;
-        }
-
-
-         router.replace({pathname: '/verifyEmail', params: {email: newEmail}
-        });
-        setIsChangingEmail(false);
+      Alert.alert("Name not saved", error.message);
+      return;
     }
-   
- {/*  Ensuring passwords match and new passwords meet requirements*/}
-  async function handlenewPassword() {
-    if (!password || !newPassword || !confirmnewPassword) {
+
+    setName(trimmed);
+    setNameMessage("Name saved. It will appear on orders you place.");
+  }
+
+  async function handleNewEmail() {
+    const trimmedNewEmail = newEmail.trim();
+    const trimmedConfirmEmail = confirmNewEmail.trim();
+
+    if (!trimmedNewEmail || !trimmedConfirmEmail) {
+      Alert.alert("Missing fields", "Enter the new email and confirm it.");
+      return;
+    }
+    if (!isValidEmail(trimmedNewEmail)) {
+      Alert.alert("Invalid email", "Enter a valid new email address.");
+      return;
+    }
+    if (!emailsMatch(trimmedNewEmail, trimmedConfirmEmail)) {
+      Alert.alert("Emails don't match", "New email and confirm email must match.");
+      return;
+    }
+    if (accountEmail && emailsMatch(trimmedNewEmail, accountEmail)) {
+      Alert.alert("Same email", "Enter a different email from the one on this account.");
+      return;
+    }
+
+    setIsChangingEmail(true);
+    setEmailMessage("");
+
+    const { error } = await supabase.auth.updateUser(
+      { email: trimmedNewEmail },
+      { emailRedirectTo: getEmailChangeRedirectUrl() },
+    );
+
+    setIsChangingEmail(false);
+
+    if (error) {
+      Alert.alert("Your email was not updated. Please try again later.", error.message);
+      return;
+    }
+
+    const current = accountEmail || "your current email";
+    const message =
+      `Check ${trimmedNewEmail} and confirm the change from that email. ` +
+      `Your account email stays ${current} until confirmation succeeds. ` +
+      `If secure email change is enabled, ${current} will also get a confirmation message.`;
+    setEmailMessage(message);
+    Alert.alert("Confirm your new email", message);
+  }
+
+  async function handleNewPassword() {
+    if (!newPassword || !confirmNewPassword) {
       Alert.alert("Missing fields", "Please fill in all password fields.");
       return;
     }
-    if (newPassword !== confirmnewPassword) {
+    if (newPassword !== confirmNewPassword) {
       Alert.alert("Passwords don't match", "New and confirm password must match.");
       return;
     }
     if (!meetsPasswordRequirements) {
       Alert.alert(
         "Password requirements",
-        "Use at least 6 characters, one uppercase letter, and one special character."
+        "Use at least 6 characters, one uppercase letter, and one special character.",
       );
       return;
     }
-    setIsChangingPassword(true);
-    const { error } = await supabase.auth.updateUser({ password: newPassword.trim() });
-    if (error) {
-      Alert.alert("Password not updated", error.message);
-      setIsChangingPassword(false);
+    if (!accountEmail) {
+      Alert.alert(
+        "Email unavailable",
+        "Could not find the signed-in email. Sign in again, then retry.",
+      );
       return;
     }
-    Alert.alert("Password changed!");
-    setPassword("");
-    setnewPassword("");
-    setconfirmnewPassword("");
+
+    setIsChangingPassword(true);
+    setPasswordMessage("");
+
+    const { error } = await supabase.auth.resetPasswordForEmail(accountEmail, {
+      redirectTo: getPasswordResetRedirectUrl(),
+    });
+
     setIsChangingPassword(false);
+
+    if (error) {
+      Alert.alert("Password not updated", error.message);
+      return;
+    }
+
+    const message =
+      `Check ${accountEmail} and open the confirmation link. ` +
+      "Your current password stays the same until you finish that email step and set the new password.";
+    setPasswordMessage(message);
+    setNewPassword("");
+    setConfirmNewPassword("");
+    Alert.alert("Confirm the password change", message);
   }
 
   return (
@@ -109,77 +204,103 @@ export default function Account_Settings() {
         <View style={styles.backBtn} />
       </View>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[
+          styles.scrollContent,
+          { paddingBottom: Math.max(insets.bottom, 16) + 96 },
+        ]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
         <View style={styles.header}>
           <Text style={styles.title}>Account settings</Text>
-          <Text style={styles.subtitle}>Update your email or password</Text>
+          <Text style={styles.subtitle}>
+            Update your name, or confirm an email or password change
+          </Text>
         </View>
 
-        {/* Email section */}
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>Your name</Text>
+          <View style={styles.card}>
+            <Text style={styles.helpText}>
+              This name is shown on orders you place.
+            </Text>
+            <Text style={styles.label}>Name</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Your name"
+              placeholderTextColor={theme.textMuted}
+              value={name}
+              onChangeText={setName}
+              autoCapitalize="words"
+              testID="settings-name-input"
+            />
+            {!!nameMessage && <Text style={styles.successText}>{nameMessage}</Text>}
+            <Pressable
+              style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9 }]}
+              onPress={() => void handleSaveName()}
+              disabled={savingName}
+            >
+              <Text style={styles.primaryBtnText}>
+                {savingName ? "Saving…" : "Save name"}
+              </Text>
+            </Pressable>
+          </View>
+        </View>
+
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Change email</Text>
           <View style={styles.card}>
             <Text style={styles.label}>Current email</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="you@example.com"
-              placeholderTextColor={theme.textMuted}
-              value={currentemail}
-              onChangeText={setcurrentEmail}
-              autoCapitalize="none"
-              keyboardType="email-address"
-            />
+            <Text style={styles.currentEmail} testID="settings-current-email">
+              {accountEmail || "Loading email…"}
+            </Text>
             <Text style={styles.label}>New email</Text>
             <TextInput
               style={styles.input}
               placeholder="new@example.com"
               placeholderTextColor={theme.textMuted}
               value={newEmail}
-              onChangeText={setnewEmail}
+              onChangeText={setNewEmail}
               autoCapitalize="none"
               keyboardType="email-address"
             />
+            <Text style={styles.label}>Confirm new email</Text>
+            <TextInput
+              style={styles.input}
+              placeholder="Confirm new email"
+              placeholderTextColor={theme.textMuted}
+              value={confirmNewEmail}
+              onChangeText={setConfirmNewEmail}
+              autoCapitalize="none"
+              keyboardType="email-address"
+            />
+            <Text style={styles.helpText}>
+              We will send a confirmation to the new email. The account email
+              does not change until you confirm. If secure email change is on,
+              your current inbox also gets a confirmation.
+            </Text>
+            {!!emailMessage && <Text style={styles.successText}>{emailMessage}</Text>}
             <Pressable
               style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9 }]}
-              onPress={handlenewEmail}
+              onPress={() => void handleNewEmail()}
+              disabled={isChangingEmail}
             >
               <Text style={styles.primaryBtnText}>
-                {isChangingEmail ? "Updating…" : "Update email"}
+                {isChangingEmail ? "Sending…" : "Update email"}
               </Text>
             </Pressable>
           </View>
         </View>
 
-        {/* Password section */}
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Change password</Text>
           <View style={styles.card}>
-            <Text style={styles.label}>Current password</Text>
-            <View style={styles.passwordWrap}>
-              <TextInput
-                style={styles.inputFlex}
-                placeholder="••••••••"
-                placeholderTextColor={theme.textMuted}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry={!showCurrentPassword}
-              />
-              <Pressable
-                onPress={() => setShowCurrentPassword((v) => !v)}
-                style={styles.eyeBtn}
-                hitSlop={10}
-              >
-                <Ionicons
-                  name={showCurrentPassword ? "eye" : "eye-off"}
-                  size={20}
-                  color={theme.primary}
-                />
-              </Pressable>
-            </View>
-
+            <Text style={styles.helpText}>
+              Re-enter the new password so a typo is caught. We then email a
+              confirmation to {accountEmail || "your account email"}. The
+              password changes only after you open that email and finish the
+              reset.
+            </Text>
             <Text style={styles.label}>New password</Text>
             <View style={styles.passwordWrap}>
               <TextInput
@@ -187,7 +308,7 @@ export default function Account_Settings() {
                 placeholder="••••••••"
                 placeholderTextColor={theme.textMuted}
                 value={newPassword}
-                onChangeText={setnewPassword}
+                onChangeText={setNewPassword}
                 secureTextEntry={!showNewPassword}
               />
               <Pressable
@@ -202,7 +323,7 @@ export default function Account_Settings() {
                 />
               </Pressable>
             </View>
- {/* Password requirements section */}
+
             <View style={styles.requirements}>
               <RequirementRow met={meetsMinPasswordLength} text="At least 6 characters" />
               <RequirementRow met={hasUppercaseLetter} text="One uppercase letter" />
@@ -215,8 +336,8 @@ export default function Account_Settings() {
                 style={styles.inputFlex}
                 placeholder="••••••••"
                 placeholderTextColor={theme.textMuted}
-                value={confirmnewPassword}
-                onChangeText={setconfirmnewPassword}
+                value={confirmNewPassword}
+                onChangeText={setConfirmNewPassword}
                 secureTextEntry={!showConfirmPassword}
               />
               <Pressable
@@ -232,13 +353,17 @@ export default function Account_Settings() {
               </Pressable>
             </View>
             <RequirementRow met={passwordsMatch} text="Passwords match" />
+            {!!passwordMessage && (
+              <Text style={styles.successText}>{passwordMessage}</Text>
+            )}
 
             <Pressable
               style={({ pressed }) => [styles.primaryBtn, pressed && { opacity: 0.9 }]}
-              onPress={handlenewPassword}
+              onPress={() => void handleNewPassword()}
+              disabled={isChangingPassword}
             >
               <Text style={styles.primaryBtnText}>
-                {isChangingPassword ? "Updating…" : "Update password"}
+                {isChangingPassword ? "Sending…" : "Update password"}
               </Text>
             </Pressable>
           </View>
@@ -305,12 +430,23 @@ const styles = StyleSheet.create({
     borderColor: theme.border,
     padding: 18,
   },
+  helpText: {
+    fontSize: 13,
+    color: theme.textMuted,
+    lineHeight: 18,
+    marginTop: 8,
+  },
   label: {
     fontSize: 14,
     fontWeight: "600",
     color: theme.text,
     marginTop: 12,
     marginBottom: 6,
+  },
+  currentEmail: {
+    fontSize: 16,
+    fontWeight: "700",
+    color: theme.text,
   },
   input: {
     backgroundColor: theme.inputBg,
@@ -342,6 +478,13 @@ const styles = StyleSheet.create({
   reqRow: { flexDirection: "row", alignItems: "center", gap: 8, marginTop: 6 },
   reqText: { fontSize: 13, color: theme.textMuted, fontWeight: "500" },
   reqTextMet: { color: theme.success },
+  successText: {
+    marginTop: 10,
+    color: theme.success,
+    fontWeight: "600",
+    fontSize: 13,
+    lineHeight: 18,
+  },
   primaryBtn: {
     backgroundColor: theme.primary,
     borderRadius: 12,

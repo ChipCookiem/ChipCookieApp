@@ -1,4 +1,8 @@
 import {
+    customerNameFromUser,
+    isMissingCustomerNameColumn,
+} from "@/lib/customerProfile";
+import {
     INSTAGRAM_HANDLE,
     MAX_COOKIES,
     MIN_COOKIES,
@@ -49,6 +53,7 @@ export default function OrderScreen() {
   const [pickupAt, setPickupAt] = useState<Date | null>(null);
   const [showSuccessModal, setShowSuccessModal] = useState(false);
   const [placedOrderNumber, setPlacedOrderNumber] = useState("");
+  const [placedCustomerName, setPlacedCustomerName] = useState("");
   const [placedPickupLabel, setPlacedPickupLabel] = useState("");
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [showSignInModal, setShowSignInModal] = useState(false);
@@ -155,25 +160,36 @@ export default function OrderScreen() {
         ? sessionUser.user_metadata.expo_push_token
         : null;
 
+    const customerName = customerNameFromUser(sessionUser);
     let orderNumber = generateOrderNumber();
     let order: { id: number; order_number?: string | null } | null = null;
     let orderError: { message?: string } | null = null;
+    let includeCustomerName = !!customerName;
     for (let attempt = 0; attempt < 5; attempt += 1) {
       orderNumber = generateOrderNumber();
+      const insertRow: Record<string, unknown> = {
+        user_id: userId,
+        status: "pending",
+        order_number: orderNumber,
+        notes: pushToken ? `push_token:${pushToken}` : null,
+        pickup_at: pickupAt.toISOString(),
+      };
+      if (includeCustomerName) {
+        insertRow.customer_name = customerName;
+      }
       const inserted = await supabase
         .from("orders")
-        .insert({
-          user_id: userId,
-          status: "pending",
-          order_number: orderNumber,
-          notes: pushToken ? `push_token:${pushToken}` : null,
-          pickup_at: pickupAt.toISOString(),
-        })
+        .insert(insertRow)
         .select("*")
         .single();
       order = inserted.data as { id: number; order_number?: string | null } | null;
       orderError = inserted.error;
       if (!inserted.error && order) break;
+      if (includeCustomerName && isMissingCustomerNameColumn(inserted.error)) {
+        includeCustomerName = false;
+        attempt -= 1;
+        continue;
+      }
       const duplicate =
         inserted.error?.message?.toLowerCase().includes("duplicate") ||
         (inserted.error as { code?: string } | null)?.code === "23505";
@@ -216,6 +232,7 @@ export default function OrderScreen() {
     setSubmitting(false);
     const confirmedNumber = String(order.order_number ?? orderNumber);
     setPlacedOrderNumber(confirmedNumber);
+    setPlacedCustomerName(customerName);
     setPlacedPickupLabel(
       pickupAt.toLocaleString("en-US", {
         weekday: "long",
@@ -265,6 +282,11 @@ export default function OrderScreen() {
               <Text style={styles.orderBadgeLabel}>Order #</Text>
               <Text style={styles.orderBadgeValue}>{placedOrderNumber}</Text>
             </View>
+            {!!placedCustomerName && (
+              <Text style={styles.successBody} testID="placed-order-customer-name">
+                Name: {placedCustomerName}
+              </Text>
+            )}
             <Text style={styles.payTitle}>Payment</Text>
             <Text style={styles.successBody}>
               Zelle: {PAYMENT_ZELLE}{"\n"}
