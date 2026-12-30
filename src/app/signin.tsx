@@ -1,13 +1,12 @@
 import { ensureAllowlistedAdmin, isAdminEmail } from "@/lib/admin";
+import { requestPasswordResetEmail } from "@/lib/passwordReset";
 import { supabase } from "@/lib/supabase";
 import { Ionicons } from "@expo/vector-icons";
-import * as Linking from "expo-linking";
 import { router } from "expo-router";
 import React, { useState } from "react";
 import {
   Alert,
   Modal,
-  Platform,
   Pressable,
   StyleSheet,
   Text,
@@ -105,19 +104,7 @@ export default function SignIn() {
     }
 
     setSendingReset(true);
-    const configuredRedirect =
-      process.env.EXPO_PUBLIC_PASSWORD_RESET_REDIRECT_URL?.trim();
-    const fallbackRedirect =
-      Platform.OS === "web"
-        ? Linking.createURL("/reset-password")
-        : __DEV__
-          ? "http://localhost:8081/reset-password"
-          : "chipcookie://reset-password";
-    const redirectTo = configuredRedirect || fallbackRedirect;
-
-    const { error } = await supabase.auth.resetPasswordForEmail(trimmedEmail, {
-      redirectTo,
-    });
+    const { error } = await requestPasswordResetEmail(trimmedEmail);
     setSendingReset(false);
 
     if (error) {
@@ -127,7 +114,7 @@ export default function SignIn() {
 
     showNoticeModal(
       "Check your email",
-      "If an account exists for this email, we sent a password reset link.",
+      "If an account exists for this email, we sent a password reset link. Open that link to choose a new password.",
     );
   }
 

@@ -126,6 +126,10 @@ jest.mock('@/lib/supabase', () => ({
       signInWithPassword: jest.fn(),
       signOut: jest.fn(),
       getSession: jest.fn(),
+      resetPasswordForEmail: jest.fn(),
+      updateUser: jest.fn(),
+      setSession: jest.fn(),
+      exchangeCodeForSession: jest.fn(),
       onAuthStateChange: jest.fn(() => ({
         data: {
           subscription: {
