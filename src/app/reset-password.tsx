@@ -15,7 +15,7 @@ function paramsFromSegment(url: string, separator: "?" | "#") {
 }
 
 function firstString(...values: Array<string | null | undefined>) {
-  return values.find((v) => typeof v === "string" && v.length > 0);
+  return values.find((v): v is string => typeof v === "string" && v.length > 0);
 }
 
 export default function ResetPassword() {
@@ -28,7 +28,9 @@ export default function ResetPassword() {
     error_description?: string;
   }>();
   const hashParams = useMemo(() => {
-    if (typeof window === "undefined") return new URLSearchParams();
+    if (typeof window === "undefined" || !window.location?.hash) {
+      return new URLSearchParams();
+    }
     const hash = window.location.hash.startsWith("#")
       ? window.location.hash.slice(1)
       : window.location.hash;
@@ -38,59 +40,126 @@ export default function ResetPassword() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [preparing, setPreparing] = useState(true);
+  const [recoveryReady, setRecoveryReady] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
 
-    async function prepareRecoverySession() {
-      try {
-        const initialUrl = (await Linking.getInitialURL()) ?? "";
-        const queryParams = paramsFromSegment(initialUrl, "?");
-        const initialHashParams = paramsFromSegment(initialUrl, "#");
+    async function establishRecoveryFromTokens(
+      accessToken?: string,
+      refreshToken?: string,
+      code?: string,
+    ) {
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (error) throw error;
+        return true;
+      }
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) throw error;
+        return true;
+      }
+      return false;
+    }
 
-        const accessToken = firstString(
+    async function establishRecoveryFromUrl(url: string) {
+      const queryParams = paramsFromSegment(url, "?");
+      const urlHashParams = paramsFromSegment(url, "#");
+      return establishRecoveryFromTokens(
+        firstString(
           params.access_token,
           hashParams.get("access_token"),
           queryParams.get("access_token"),
-          initialHashParams.get("access_token"),
-        );
-        const refreshToken = firstString(
+          urlHashParams.get("access_token"),
+        ),
+        firstString(
           params.refresh_token,
           hashParams.get("refresh_token"),
           queryParams.get("refresh_token"),
-          initialHashParams.get("refresh_token"),
-        );
-        const code = firstString(
+          urlHashParams.get("refresh_token"),
+        ),
+        firstString(
           params.code,
           hashParams.get("code"),
           queryParams.get("code"),
-          initialHashParams.get("code"),
-        );
+          urlHashParams.get("code"),
+        ),
+      );
+    }
 
-        if (accessToken && refreshToken) {
-          const { error } = await supabase.auth.setSession({
-            access_token: accessToken,
-            refresh_token: refreshToken,
-          });
-          if (error) throw error;
-        } else if (code) {
-          const { error } = await supabase.auth.exchangeCodeForSession(code);
-          if (error) throw error;
+    async function prepareRecoverySession() {
+      try {
+        const initialUrl = (await Linking.getInitialURL()) ?? "";
+        const established = await establishRecoveryFromUrl(initialUrl);
+        if (!mounted) return;
+        if (established) {
+          setRecoveryReady(true);
+          setFormError(null);
+          return;
+        }
+
+        const linkError = firstString(
+          params.error_description,
+          params.error,
+          hashParams.get("error_description"),
+          hashParams.get("error"),
+        );
+        if (linkError) {
+          setFormError(`Reset link invalid: ${linkError}`);
         }
       } catch (error) {
         const message = error instanceof Error ? error.message : "Please request a new reset link.";
-        setFormError(`Reset link invalid: ${message}`);
+        if (mounted) setFormError(`Reset link invalid: ${message}`);
       } finally {
         if (mounted) setPreparing(false);
       }
     }
 
+    const { data: authSub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY" && mounted) {
+        setRecoveryReady(true);
+        setPreparing(false);
+        setFormError(null);
+      }
+    });
+
+    const linkSub = Linking.addEventListener("url", ({ url }) => {
+      void (async () => {
+        try {
+          const established = await establishRecoveryFromUrl(url);
+          if (!mounted) return;
+          if (established) {
+            setRecoveryReady(true);
+            setPreparing(false);
+            setFormError(null);
+          }
+        } catch (error) {
+          const message =
+            error instanceof Error ? error.message : "Please request a new reset link.";
+          if (mounted) setFormError(`Reset link invalid: ${message}`);
+        }
+      })();
+    });
+
     void prepareRecoverySession();
     return () => {
       mounted = false;
+      authSub.subscription.unsubscribe();
+      linkSub.remove();
     };
-  }, [hashParams, params.access_token, params.code, params.refresh_token]);
+  }, [
+    hashParams,
+    params.access_token,
+    params.code,
+    params.error,
+    params.error_description,
+    params.refresh_token,
+  ]);
 
   const meetsMinPasswordLength = newPassword.length >= 6;
   const hasUppercaseLetter = /[A-Z]/.test(newPassword);
@@ -104,6 +173,13 @@ export default function ResetPassword() {
       return;
     }
     setFormError(null);
+
+    if (!recoveryReady) {
+      setFormError(
+        "Open the confirmation link from your email first. After that link opens this screen, enter a new password and confirm it.",
+      );
+      return;
+    }
 
     if (!newPassword || !confirmPassword) {
       setFormError("Please fill out both password fields.");
@@ -120,6 +196,14 @@ export default function ResetPassword() {
       if (!hasSpecialCharacter) missingRequirements.push("At least one special character");
 
       setFormError(`Please include: ${missingRequirements.join(", ")}.`);
+      return;
+    }
+
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
+      setFormError(
+        "The reset session is not active. Open the confirmation email link again, then choose a new password.",
+      );
       return;
     }
 
@@ -142,7 +226,9 @@ export default function ResetPassword() {
       <View style={styles.card}>
         <Text style={styles.title}>Reset Password</Text>
         <Text style={styles.subtitle}>
-          Enter your new password to finish resetting your account.
+          {recoveryReady
+            ? "Enter your new password to finish resetting your account."
+            : "Open the confirmation email and tap the reset link. This screen finishes the password change only after that link opens the app."}
         </Text>
 
         <Text style={styles.label}>New password</Text>
